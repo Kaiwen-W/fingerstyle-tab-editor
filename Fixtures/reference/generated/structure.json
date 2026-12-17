@@ -808,6 +808,144 @@
       "tripletFeel": 0
     }
   ],
+  "measures": [
+    [
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": []
+          },
+          {
+            "beats": []
+          }
+        ]
+      }
+    ]
+  ],
   "tracks": [
     {
       "autoAccentuation": 0,

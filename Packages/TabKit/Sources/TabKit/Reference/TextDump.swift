@@ -20,7 +20,72 @@ public enum TextDump {
                 lines.append(row("bar \(index + 1)", events.joined(separator: ", ")))
             }
         }
+        for (index, track) in song.tracks.enumerated() where !track.isPercussion {
+            lines.append("")
+            lines.append("  track \(index + 1) tab (x = dead note, (n) = tied note)")
+            lines += asciiTab(track)
+        }
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: ASCII tab
+
+    /// Four bars per row, one line per string (highest first). Columns are the moments where any
+    /// beat starts, in either voice, so the spacing follows the rhythm.
+    private static func asciiTab(_ track: Track) -> [String] {
+        let strings = GP5MeasureCodec.usedStrings(track)
+        guard strings > 0 else { return [] }
+        var names = track.tuning.prefix(strings).map { pitchLetters(Int($0)) }
+        names[0] = names[0].lowercased()
+        let width = names.map(\.count).max() ?? 1
+        let bars = zip(track.measures, track.resolvedFrets()).map { measure, frets in
+            barColumns(measure, frets: frets, strings: strings)
+        }
+        var lines: [String] = []
+        for start in stride(from: 0, to: bars.count, by: 4) {
+            let group = bars[start..<min(start + 4, bars.count)]
+            lines.append("  bars \(start + 1)–\(start + group.count)")
+            for string in 0..<strings {
+                let name = names[string].padding(toLength: width, withPad: " ", startingAt: 0)
+                lines.append("  \(name)|" + group.map { $0[string] }.joined(separator: "|") + "|")
+            }
+        }
+        return lines
+    }
+
+    /// One text per string for a bar.
+    private static func barColumns(_ measure: Measure, frets: [[[Int]]], strings: Int) -> [String] {
+        var cells: [Int: [Int: String]] = [:]  // tick -> string -> text
+        for (voice, voiceFrets) in zip(measure.voices, frets) {
+            var tick = 0
+            for (beat, beatFrets) in zip(voice.beats, voiceFrets) {
+                var column = cells[tick] ?? [:]
+                for (note, fret) in zip(beat.notes, beatFrets) where column[note.string] == nil {
+                    switch note.value?.kind {
+                    case 3: column[note.string] = "x"
+                    case 2: column[note.string] = "(\(fret))"
+                    default: column[note.string] = "\(fret)"
+                    }
+                }
+                cells[tick] = column
+                tick += beat.ticks
+            }
+        }
+        guard !cells.isEmpty else { return Array(repeating: "---", count: strings) }
+        let ticks = cells.keys.sorted()
+        return (1...strings).map { string in
+            ticks.reduce("-") { text, tick in
+                let width = cells[tick]?.values.map(\.count).max() ?? 1
+                let cell = cells[tick]?[string] ?? ""
+                return text + cell.padding(toLength: max(width, 1), withPad: "-", startingAt: 0)
+                    + "-"
+            }
+        }
+    }
+
+    private static func pitchLetters(_ midi: Int) -> String {
+        let names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+        return names[((midi % 12) + 12) % 12]
     }
 
     public static func header(_ read: GP5.HeaderRead) -> String {

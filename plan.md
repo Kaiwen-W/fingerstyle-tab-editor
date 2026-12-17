@@ -186,10 +186,13 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] `tabtool dump` lists tracks (tuning lowest string first, capo) and each bar's changes: time signature, key, repeats, endings, markers, directions.
 - Prove: `scripts/test.sh GP5StructureTests` · `scripts/tabtool dump gp5-examples/soft-spot.gp5`
 
-**S1.4 Beats and notes (no effects yet)**
-- Tests first (`GP5BeatTests`): durations, dots, tuplets, rests, both voices, frets, ties and dead notes match PyGuitarPro.
-- [ ] They match for all fixtures.
-- [ ] `tabtool dump` prints ASCII tab that you can check against the song.
+**S1.4 Beats and notes** — done 2026-12-17
+- Tests first (`GP5BeatTests`, `TabDumpTests`): durations, dots, tuplets, rests, both voices, frets, ties and dead notes match PyGuitarPro.
+- [x] They match for all fixtures.
+- [x] Every technique is read too: the file can't be walked without decoding them. Their checks against PyGuitarPro are S1.5.
+- [x] **Whole files are reproduced byte for byte** (all four fixtures). This was planned for S1.6; it already holds. Data after the last bar and a missing final byte are both kept as found.
+- [x] `tabtool dump` prints ASCII tab (both voices merged, ties as `(n)`, dead notes as `x`).
+- Found a PyGuitarPro 0.11 bug: a tied note can resolve against an identical earlier beat (no-punctuation bar 47 beat 9; MuseScore confirms fret 3). Our reference tooling patches that one function. The patch changes exactly that one value, and a test pins it.
 - Prove: `scripts/test.sh GP5BeatTests` · `scripts/tabtool dump gp5-examples/soft-spot.gp5`
 
 **S1.5 Effects, chords, mix-table changes** (adds `scripts/pygp make-fixtures`)

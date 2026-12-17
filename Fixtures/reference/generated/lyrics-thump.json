@@ -728,6 +728,170 @@
       "tripletFeel": 0
     }
   ],
+  "measures": [
+    [
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": [
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 0,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 2,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 3,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 5,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "beats": []
+          }
+        ]
+      },
+      {
+        "lineBreak": 0,
+        "voices": [
+          {
+            "beats": [
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 3,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 2,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 0,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "dotted": false,
+                "duration": 4,
+                "notes": [
+                  {
+                    "string": 2,
+                    "type": 1,
+                    "value": 0,
+                    "velocity": 95
+                  }
+                ],
+                "status": 1,
+                "tuplet": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "beats": []
+          }
+        ]
+      }
+    ]
+  ],
   "tracks": [
     {
       "autoAccentuation": 0,

@@ -10,6 +10,44 @@ public enum ReferenceJSON {
             "measureHeaders": .array(
                 song.measureHeaders.indices.map { measureHeader(song, index: $0) }),
             "tracks": .array(song.tracks.map { track($0, version: song.header.version) }),
+            "measures": .array(song.tracks.map(measures)),
+        ])
+    }
+
+    /// Basic note fields; techniques are added in S1.5.
+    static func measures(_ track: Track) -> JSONValue {
+        let frets = track.resolvedFrets()
+        return .array(
+            zip(track.measures, frets).map { measure, measureFrets in
+                .object([
+                    "voices": .array(
+                        zip(measure.voices, measureFrets).map { voice, voiceFrets in
+                            .object([
+                                "beats": .array(zip(voice.beats, voiceFrets).map(beat))
+                            ])
+                        }),
+                    "lineBreak": number(measure.lineBreak ?? 0),
+                ])
+            })
+    }
+
+    private static func beat(_ beat: Beat, frets: [Int]) -> JSONValue {
+        let shift = Int(beat.duration) + 2
+        let ratio = beat.tupletRatio
+        return .object([
+            "status": number(beat.status ?? 1),
+            "duration": .number((0..<31).contains(shift) ? 1 << shift : 0),
+            "dotted": .bool(beat.isDotted),
+            "tuplet": .array([.number(ratio.enters), .number(ratio.times)]),
+            "notes": .array(
+                zip(beat.notes, frets).map { note, fret in
+                    .object([
+                        "string": .number(note.string), "value": .number(fret),
+                        "type": number(note.value?.kind ?? 1),
+                        // PyGuitarPro: 95 (forte) when the note stores no dynamic.
+                        "velocity": .number(note.dynamic.map { 15 + 16 * Int($0) - 16 } ?? 95),
+                    ])
+                }),
         ])
     }
 

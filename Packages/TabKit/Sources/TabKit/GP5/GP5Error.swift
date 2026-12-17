@@ -7,9 +7,15 @@ public enum GP5Error: Error, Equatable, CustomStringConvertible {
     case unsupportedVersion(String)
     case wrongCount(String, expected: Int, actual: Int)
     case valueOutOfRange(String, value: Int)
+    case invalidValue(String, value: Int, offset: Int)
+    case invalidSong(String)
 
     public var description: String {
         switch self {
+        case .invalidValue(let what, let value, let offset):
+            "unknown \(what) \(value) at byte \(offset)"
+        case .invalidSong(let problem):
+            "can't save: \(problem)"
         case .valueOutOfRange(let what, let value):
             "can't save: \(what) \(value) doesn't fit in the GP5 format"
         case .unsupportedVersion(let found):

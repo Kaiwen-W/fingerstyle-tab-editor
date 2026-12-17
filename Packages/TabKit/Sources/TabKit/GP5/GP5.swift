@@ -1,6 +1,6 @@
 /// Reading and writing GP5 files.
 public enum GP5 {
-    /// Reads the song: header, bar headers and tracks. (Notes arrive in S1.4.)
+    /// Reads a whole GP5 file. Throws `GP5Error` (never crashes) on damaged or unsupported files.
     public static func read(_ bytes: [UInt8]) throws(GP5Error) -> Song {
         var input = ByteReader(bytes)
         let head = try GP5HeaderCodec.read(&input)
@@ -13,11 +13,13 @@ public enum GP5 {
         }
         let measureHeaders = try GP5StructureCodec.readMeasureHeaders(
             count: Int(head.measureCount), &input)
-        let (tracks, trailer) = try GP5StructureCodec.readTracks(
+        var (tracks, trailer) = try GP5StructureCodec.readTracks(
             count: Int(head.trackCount), version: head.header.version, &input)
+        try GP5MeasureCodec.readMeasures(
+            into: &tracks, barCount: measureHeaders.count, version: head.header.version, &input)
         return Song(
             header: head.header, measureHeaders: measureHeaders, tracks: tracks,
-            trackListTrailer: trailer)
+            trackListTrailer: trailer, trailingBytes: try input.readBytes(input.remaining))
     }
 
     public static func write(_ song: Song) throws(GP5Error) -> [UInt8] {
@@ -28,6 +30,10 @@ public enum GP5 {
         try GP5StructureCodec.writeMeasureHeaders(song.measureHeaders, to: &output)
         try GP5StructureCodec.writeTracks(
             song.tracks, trailer: song.trackListTrailer, version: song.header.version, to: &output)
+        try GP5MeasureCodec.writeMeasures(
+            song.tracks, barCount: song.measureHeaders.count, version: song.header.version,
+            to: &output)
+        output.writeBytes(song.trailingBytes)
         return output.bytes
     }
 

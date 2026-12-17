@@ -19,6 +19,31 @@ import guitarpro
 from guitarpro import models as m
 from guitarpro.gp5 import GP5File
 
+def _tied_note_value(self, note):
+    """PyGuitarPro 0.11's getTiedNoteValue, finding the current voice and beat by identity.
+
+    The original uses list.index(), which compares by equality: an identical earlier beat makes a
+    tie resolve from the wrong place. Seen in no-punctuation.gp5 bar 47 beat 9 (PyGuitarPro says
+    fret 0; MuseScore reads D#4 tied from D#4, i.e. fret 3). Everything else is unchanged.
+    """
+    measure = note.beat.voice.measure
+    voice_index = next(i for i, v in enumerate(measure.voices) if v is note.beat.voice)
+    for i, measure in enumerate(reversed(measure.track.measures)):
+        voice = measure.voices[voice_index]
+        if i == 0:
+            beats = voice.beats[:next(j for j, b in enumerate(voice.beats) if b is note.beat)]
+        else:
+            beats = voice.beats
+        for beat in reversed(beats):
+            if beat.status != m.BeatStatus.empty:
+                for previous in beat.notes:
+                    if previous.string == note.string:
+                        return previous.value
+    return -1
+
+
+GP5File.getTiedNoteValue = _tied_note_value
+
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE_SOURCES = ["gp5-examples", "Fixtures/generated"]
 GP5_VERSIONS = {"FICHIER GUITAR PRO v5.00": (5, 0, 0), "FICHIER GUITAR PRO v5.10": (5, 1, 0)}
@@ -348,13 +373,35 @@ def read_tracks(r, song, count, channels):
     return result
 
 
+def read_measures(r, song):
+    """Bars per track: voices, beats and notes (basic fields; techniques come in S1.5)."""
+    r.readMeasures(song)
+
+    def note_json(note):
+        # value: PyGuitarPro replaces a tied note's stored fret with the fret it continues.
+        # velocity: 95 (forte) when the note stores no dynamic.
+        return {"string": note.string, "value": note.value, "type": note.type.value,
+                "velocity": note.velocity}
+
+    def beat_json(beat):
+        d = beat.duration
+        return {"status": beat.status.value, "duration": d.value, "dotted": d.isDotted,
+                "tuplet": [d.tuplet.enters, d.tuplet.times],
+                "notes": [note_json(n) for n in beat.notes]}
+
+    return [[{"voices": [{"beats": [beat_json(b) for b in voice.beats]} for voice in measure.voices],
+              "lineBreak": measure.lineBreak.value}
+             for measure in track.measures] for track in song.tracks]
+
+
 def reference(path):
     with open(path, "rb") as stream:
         r = GP5File(stream, "cp1252")
         header, song, channels, measure_count, track_count = read_header(r)
         measure_headers = read_measure_headers(r, song, measure_count)
         tracks = read_tracks(r, song, track_count, channels)
-    return {"header": header, "measureHeaders": measure_headers, "tracks": tracks}
+        measures = read_measures(r, song)
+    return {"header": header, "measureHeaders": measure_headers, "tracks": tracks, "measures": measures}
 
 
 def to_json(value):

@@ -6,6 +6,8 @@ public struct Song: Equatable, Sendable {
     public var tracks: [Track]
     /// Filler after the track list: 2 bytes in 5.00 files, 1 in 5.10.
     public var trackListTrailer: [UInt8]
+    /// Anything stored after the last bar; kept as read.
+    public var trailingBytes: [UInt8] = []
 
     /// The time signature in effect in a bar (0-based index). Bars that don't store one
     /// carry over the previous bar's.
@@ -94,6 +96,8 @@ public struct Track: Equatable, Sendable {
     /// 12 bytes Guitar Pro stores but nobody has decoded.
     public var reserved: [UInt8]
     public var rse: TrackRSE
+    /// One per bar header.
+    public var measures: [Measure] = []
 
     /// Open-string pitches (MIDI notes), lowest string first.
     public var openStrings: [Int32] {
