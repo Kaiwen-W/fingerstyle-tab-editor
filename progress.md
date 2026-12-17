@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M1 — GP5 open and save.** Autonomous run S1.1→S1.7 approved by the user (stop before S2.1, which needs mockups). S1.1–S1.5 done. Next: **S1.6** (writer round trip through PyGuitarPro and MuseScore).
+**M1 — GP5 open and save.** Autonomous run S1.1→S1.7 approved by the user (stop before S2.1, which needs mockups). S1.1–S1.6 done. Next: **S1.7** (damaged and hostile files).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -16,10 +16,11 @@ _Last updated: 2026-12-17_
 - S1.3: bar headers + tracks (`Song`, `MeasureHeader`, `Track`, `GP5StructureCodec`); `GP5.read/write`; generated `structure.gp5`; dump lists tracks and bar events.
 - S1.4: bars/voices/beats/notes incl. all techniques (`Measure`, `GP5MeasureCodec`); whole files reproduced byte for byte; ASCII tab in dump; PyGuitarPro tie-lookup bug patched in `tools/pygp` (no-punctuation bar 47).
 - S1.5: every technique compared with PyGuitarPro (`ReferenceJSONNotes`); generated `techniques.gp5`/`techniques-500.gp5` (44 techniques); technique marks in the ASCII tab.
+- S1.6: edited songs round-trip exactly; `tabtool roundtrip [--edit]`; `scripts/writer-check.sh` (PyGuitarPro MATCH + MuseScore opens edited files) runs in `check.sh`.
 - Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
 
 ## Next
-- S1.6: files we write must be read by PyGuitarPro (MATCH) and open in MuseScore; `tabtool roundtrip`. (Byte-exact rewriting already holds since S1.4.)
+- S1.7: mutation tests (every fixture cut at 200 lengths + 1,000 seeded byte flips: throw or read, never crash/hang, < 1 s each); sane limits on counts; `Fixtures/broken/` with readable errors.
 - A one-off resume is scheduled in this session for 08:51 local (session-only; lost if the session closes).
 
 ## Open questions

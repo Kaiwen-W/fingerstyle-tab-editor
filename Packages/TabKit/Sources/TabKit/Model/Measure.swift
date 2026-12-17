@@ -64,9 +64,14 @@ public struct Fingering: Equatable, Sendable {
     public var right: Int8
 }
 
-/// Note techniques. Flag bits for on/off techniques are kept as read; bits for techniques that
-/// carry data are recomputed from whether the data is present.
+/// Note techniques. `flags1`/`flags2` hold the on/off technique bits (and any unknown bits) as
+/// read; the bits that say "data follows" are not stored here: they follow from the optionals.
 public struct NoteEffects: Equatable, Sendable {
+    /// Bend 0x01, grace 0x10.
+    static let dataBits1: UInt8 = 0x11
+    /// Tremolo picking 0x04, slide 0x08, harmonic 0x10, trill 0x20.
+    static let dataBits2: UInt8 = 0x3C
+
     public var flags1: UInt8 = 0
     public var flags2: UInt8 = 0
     public var bend: Bend?
@@ -122,6 +127,11 @@ public struct Trill: Equatable, Sendable {
 
 /// Beat techniques; flag bits handled as in `NoteEffects`.
 public struct BeatEffects: Equatable, Sendable {
+    /// Slap 0x20, stroke 0x40.
+    static let dataBits1: UInt8 = 0x60
+    /// Pick stroke 0x02, tremolo bar 0x04.
+    static let dataBits2: UInt8 = 0x06
+
     public var flags1: UInt8 = 0
     public var flags2: UInt8 = 0
     /// 1 tapping, 2 slapping, 3 popping.

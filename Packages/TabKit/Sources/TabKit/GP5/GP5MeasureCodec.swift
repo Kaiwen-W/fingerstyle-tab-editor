@@ -198,18 +198,22 @@ enum GP5MeasureCodec {
     }
 
     private static func readNoteEffects(_ input: inout ByteReader) throws(GP5Error) -> NoteEffects {
-        var effects = NoteEffects(flags1: try input.readU8(), flags2: try input.readU8())
-        if effects.flags1 & 0x01 != 0 { effects.bend = try readBend(&input) }
-        if effects.flags1 & 0x10 != 0 {
+        let flags1 = try input.readU8()
+        let flags2 = try input.readU8()
+        // The model keeps only on/off bits; "data follows" bits are implied by the data.
+        var effects = NoteEffects(
+            flags1: flags1 & ~NoteEffects.dataBits1, flags2: flags2 & ~NoteEffects.dataBits2)
+        if flags1 & 0x01 != 0 { effects.bend = try readBend(&input) }
+        if flags1 & 0x10 != 0 {
             effects.grace = Grace(
                 fret: try input.readU8(), dynamic: try input.readU8(),
                 transition: try input.readU8(),
                 duration: try input.readU8(), flags: try input.readU8())
         }
-        if effects.flags2 & 0x04 != 0 { effects.tremoloPicking = try input.readI8() }
-        if effects.flags2 & 0x08 != 0 { effects.slide = try input.readU8() }
-        if effects.flags2 & 0x10 != 0 { effects.harmonic = try readHarmonic(&input) }
-        if effects.flags2 & 0x20 != 0 {
+        if flags2 & 0x04 != 0 { effects.tremoloPicking = try input.readI8() }
+        if flags2 & 0x08 != 0 { effects.slide = try input.readU8() }
+        if flags2 & 0x10 != 0 { effects.harmonic = try readHarmonic(&input) }
+        if flags2 & 0x20 != 0 {
             effects.trill = Trill(fret: try input.readI8(), period: try input.readI8())
         }
         return effects
@@ -218,10 +222,10 @@ enum GP5MeasureCodec {
     private static func writeNoteEffects(_ effects: NoteEffects, to output: inout ByteWriter)
         throws(GP5Error)
     {
-        var flags1 = effects.flags1 & ~0x11
+        var flags1 = effects.flags1 & ~NoteEffects.dataBits1
         if effects.bend != nil { flags1 |= 0x01 }
         if effects.grace != nil { flags1 |= 0x10 }
-        var flags2 = effects.flags2 & ~0x3C
+        var flags2 = effects.flags2 & ~NoteEffects.dataBits2
         if effects.tremoloPicking != nil { flags2 |= 0x04 }
         if effects.slide != nil { flags2 |= 0x08 }
         if effects.harmonic != nil { flags2 |= 0x10 }
@@ -302,23 +306,26 @@ enum GP5MeasureCodec {
     // MARK: Beat effects
 
     private static func readBeatEffects(_ input: inout ByteReader) throws(GP5Error) -> BeatEffects {
-        var effects = BeatEffects(flags1: try input.readU8(), flags2: try input.readU8())
-        if effects.flags1 & 0x20 != 0 { effects.slap = try input.readI8() }
-        if effects.flags2 & 0x04 != 0 { effects.tremoloBar = try readBend(&input) }
-        if effects.flags1 & 0x40 != 0 {
+        let flags1 = try input.readU8()
+        let flags2 = try input.readU8()
+        var effects = BeatEffects(
+            flags1: flags1 & ~BeatEffects.dataBits1, flags2: flags2 & ~BeatEffects.dataBits2)
+        if flags1 & 0x20 != 0 { effects.slap = try input.readI8() }
+        if flags2 & 0x04 != 0 { effects.tremoloBar = try readBend(&input) }
+        if flags1 & 0x40 != 0 {
             effects.stroke = Stroke(down: try input.readI8(), up: try input.readI8())
         }
-        if effects.flags2 & 0x02 != 0 { effects.pickStroke = try input.readI8() }
+        if flags2 & 0x02 != 0 { effects.pickStroke = try input.readI8() }
         return effects
     }
 
     private static func writeBeatEffects(_ effects: BeatEffects, to output: inout ByteWriter)
         throws(GP5Error)
     {
-        var flags1 = effects.flags1 & ~0x60
+        var flags1 = effects.flags1 & ~BeatEffects.dataBits1
         if effects.slap != nil { flags1 |= 0x20 }
         if effects.stroke != nil { flags1 |= 0x40 }
-        var flags2 = effects.flags2 & ~0x06
+        var flags2 = effects.flags2 & ~BeatEffects.dataBits2
         if effects.pickStroke != nil { flags2 |= 0x02 }
         if effects.tremoloBar != nil { flags2 |= 0x04 }
         output.writeU8(flags1)

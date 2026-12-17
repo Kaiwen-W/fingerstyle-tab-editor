@@ -18,6 +18,9 @@ xcodegen generate --quiet
 step "Engine: build + test (swift test)"
 swift test --package-path Packages/TabKit
 
+step "Files we write: identical when unchanged; PyGuitarPro and MuseScore read edited ones"
+scripts/writer-check.sh
+
 step "App: build + test (xcodebuild)"
 scripts/test-app.sh
 

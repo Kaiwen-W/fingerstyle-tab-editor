@@ -13,6 +13,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Fix formatting: `scripts/format.sh`
 - Our reading of a file: `scripts/tabtool dump <file.gp5>` (plain text) or `scripts/tabtool json <file.gp5>`
 - Our reading vs PyGuitarPro's (prints MATCH or differences): `scripts/compare.sh <file.gp5>`
+- Open → save check: `scripts/tabtool roundtrip <in.gp5> --out out/x.gp5 [--edit]`; all fixtures through PyGuitarPro + MuseScore: `scripts/writer-check.sh`
 - Reference GP5 reader (PyGuitarPro): `scripts/pygp inventory <file.gp5>`; regenerate test files: `scripts/pygp make-fixtures Fixtures/generated`, then `scripts/pygp references` (rewrites `Fixtures/reference/`; only when the reference reader or fixtures change)
 - Does MuseScore open a file, and what does it see: `scripts/musescore-check.sh <file.gp5>`
 - Full check before every commit (must print `ALL CHECKS PASSED`): `scripts/check.sh`

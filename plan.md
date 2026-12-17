@@ -203,11 +203,12 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] The ASCII dump shows technique marks with a legend (`5h`, `5b`, `5~`, `5/`, `<5>`, `[5]`, `{5}`, `(5)`, `x`, `5m`, `5r`).
 - Prove: `scripts/test.sh GP5EffectTests` · `for f in gp5-examples/*.gp5 Fixtures/generated/*.gp5; do scripts/compare.sh "$f"; done`
 
-**S1.6 Writer and full round trip**
-- Tests first (`GP5RoundTripTests`): for every fixture, read → write → read gives an equal song; PyGuitarPro reads our written file and `MATCH`es.
-- [ ] Every fixture round-trips `IDENTICAL`.
-- [ ] Every file we write passes `scripts/musescore-check.sh`.
-- Prove: `scripts/test.sh GP5RoundTripTests` · `scripts/tabtool roundtrip gp5-examples/soft-spot.gp5 --out out/soft-spot.gp5` · `scripts/musescore-check.sh out/soft-spot.gp5`
+**S1.6 Writer and full round trip** — done 2026-12-17 (adds `tabtool roundtrip`, `scripts/writer-check.sh`)
+- Tests first (`GP5RoundTripTests`): for every fixture, read → write → read gives an equal song; also after a fixed set of test edits (`WriterExercise`). Those edits change title, tempo, a marker, a key, `(T)` text, a chord name, a fret and a bend, and remove a note and some effects.
+- [x] Every fixture round-trips `IDENTICAL` (byte for byte).
+- [x] Every edited file reopens exactly as edited, `MATCH`es PyGuitarPro, and opens in MuseScore with the edits visible. `check.sh` runs this for all six fixtures.
+- Found and fixed: the model stored "data follows" bits twice (raw flag byte and data presence). They're now derived from the data only.
+- Prove: `scripts/test.sh GP5RoundTripTests` · `scripts/tabtool roundtrip gp5-examples/soft-spot.gp5 --out out/soft-spot.gp5` · `scripts/writer-check.sh`
 
 **S1.7 Damaged and hostile files**
 - Tests first (`GP5RobustnessTests`): every fixture cut at 200 evenly spaced lengths, plus 1,000 seeded random byte flips. The reader either throws or returns a song: it never crashes or hangs, and each case takes under 1 s. Absurd counts (e.g. 2 billion bars) throw before allocating memory.

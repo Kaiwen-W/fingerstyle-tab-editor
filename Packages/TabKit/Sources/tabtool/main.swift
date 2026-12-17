@@ -2,8 +2,11 @@ import Foundation
 import TabKit
 
 let usage = """
-    usage: tabtool dump <file.gp5>   what the file contains, in plain text
-           tabtool json <file.gp5>   our reading as JSON (compare with `scripts/pygp json`)
+    usage: tabtool dump <file.gp5>                          what the file contains, in plain text
+           tabtool json <file.gp5>                          our reading as JSON (compare with `scripts/pygp json`)
+           tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
+           tabtool roundtrip <file.gp5> --out <out.gp5> --edit
+                                                            same, after a fixed set of test edits
     """
 
 func fail(_ message: String, code: Int32) -> Never {
@@ -11,25 +14,67 @@ func fail(_ message: String, code: Int32) -> Never {
     exit(code)
 }
 
-let arguments = Array(CommandLine.arguments.dropFirst())
-guard arguments.count == 2, ["dump", "json"].contains(arguments[0]) else {
-    fail(usage, code: 2)
-}
-let (command, path) = (arguments[0], arguments[1])
-
-let bytes: [UInt8]
-do {
-    bytes = Array(try Data(contentsOf: URL(fileURLWithPath: path)))
-} catch {
-    fail("error: can't open \(path): \(error.localizedDescription)", code: 1)
-}
-
-do {
-    let song = try GP5.read(bytes)
-    switch command {
-    case "dump": print(TextDump.song(song))
-    default: print(ReferenceJSON.document(song).prettyPrinted())
+func readBytes(_ path: String) -> [UInt8] {
+    do {
+        return Array(try Data(contentsOf: URL(fileURLWithPath: path)))
+    } catch {
+        fail("error: can't open \(path): \(error.localizedDescription)", code: 1)
     }
-} catch {
-    fail("error: \(path): \(error)", code: 1)
+}
+
+func save(_ bytes: [UInt8], to path: String) {
+    let url = URL(fileURLWithPath: path)
+    do {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(bytes).write(to: url)
+    } catch {
+        fail("error: can't write \(path): \(error.localizedDescription)", code: 1)
+    }
+}
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+guard let command = arguments.first, arguments.count >= 2 else { fail(usage, code: 2) }
+let path = arguments[1]
+
+switch command {
+case "dump", "json":
+    guard arguments.count == 2 else { fail(usage, code: 2) }
+    do {
+        let song = try GP5.read(readBytes(path))
+        print(
+            command == "dump" ? TextDump.song(song) : ReferenceJSON.document(song).prettyPrinted())
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+case "roundtrip":
+    let options = Array(arguments.dropFirst(2))
+    guard let outIndex = options.firstIndex(of: "--out"), outIndex + 1 < options.count,
+        options.allSatisfy({ ["--out", "--edit"].contains($0) || $0 == options[outIndex + 1] })
+    else { fail(usage, code: 2) }
+    let out = options[outIndex + 1]
+    let original = readBytes(path)
+    do {
+        var song = try GP5.read(original)
+        if options.contains("--edit") {
+            try WriterExercise.apply(to: &song)
+            let written = try GP5.write(song)
+            save(written, to: out)
+            guard try GP5.read(written) == song else {
+                fail("PROBLEM: \(out) doesn't reopen exactly as edited", code: 1)
+            }
+            print("EDITED and saved to \(out); it reopens exactly as edited")
+        } else {
+            let report = RoundTrip.report(original)
+            save(try GP5.write(song), to: out)
+            print(report)
+            if !report.hasPrefix("IDENTICAL") { exit(1) }
+        }
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+default:
+    fail(usage, code: 2)
 }
