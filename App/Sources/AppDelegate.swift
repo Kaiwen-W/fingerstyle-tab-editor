@@ -1,5 +1,6 @@
 import AppKit
 import TabKit
+import TabRender
 
 @main
 @MainActor
@@ -107,6 +108,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             window.layoutIfNeeded()
             controller.score.animatesScrolling = false
+            if let style = options.rhythm {
+                // Shown, not saved: the user's setting stays as it is.
+                controller.score.rhythm = style
+                controller.rhythmControl.selectedSegment =
+                    RhythmStyle.allCases.firstIndex(of: style) ?? 1
+            }
             if let percent = options.zoomPercent {
                 controller.score.zoom = CGFloat(percent) / 100
             }

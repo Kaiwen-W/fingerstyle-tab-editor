@@ -26,6 +26,10 @@ final class ScoreView: NSView {
     var zoom: CGFloat = 1 {
         didSet { if zoom != oldValue { relayout() } }
     }
+    /// How rhythm is drawn (S2.3). Changing it lays the tab out again.
+    var rhythm: RhythmStyle = .aboveAndBelow {
+        didSet { if rhythm != oldValue { relayout() } }
+    }
     /// A trackpad pinch: how much bigger (0.1 = 10%) or smaller (negative) to make the tab.
     var onMagnify: ((CGFloat) -> Void)?
 
@@ -112,7 +116,8 @@ final class ScoreView: NSView {
             x: left, y: bylineLabel.frame.maxY + 12, width: max(0, right - left), height: 1)
 
         tabOrigin = CGPoint(x: left, y: separator.frame.maxY + 18)
-        layout = TabLayout(song: song, track: trackIndex, width: max(100, (right - left) / zoom))
+        layout = TabLayout(
+            song: song, track: trackIndex, width: max(100, (right - left) / zoom), rhythm: rhythm)
         contentHeight = tabOrigin.y + layout.height * zoom + 12
         highlight?.removeFromSuperview()
         highlight = nil

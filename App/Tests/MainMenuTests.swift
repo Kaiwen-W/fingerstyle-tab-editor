@@ -49,6 +49,20 @@ import Testing
         #expect(alternate.isHidden && alternate.allowsKeyEquivalentWhenHidden)
     }
 
+    @Test func viewMenuSwitchesTheRhythmStyle() throws {
+        let rhythm = try #require(try item("View", "Rhythm").submenu)
+        #expect(
+            rhythm.items.map(\.title)
+                == ["One Line Under the Tab", "Melody Above, Thumb Below", "Stems on the Numbers"])
+        #expect(rhythm.items.map(\.keyEquivalent) == ["1", "2", "3"])
+        #expect(rhythm.items.map(\.tag) == [0, 1, 2])
+        #expect(
+            rhythm.items.allSatisfy {
+                $0.action == #selector(DocumentWindowController.setRhythmStyle(_:))
+                    && $0.keyEquivalentModifierMask == .command
+            })
+    }
+
     @Test func quitIsInTheAppMenu() throws {
         let appMenu = try #require(menu.items.first?.submenu)
         let quit = try #require(appMenu.items.first { $0.title == "Quit Tab Editor" })

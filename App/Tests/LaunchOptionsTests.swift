@@ -1,4 +1,5 @@
 import Foundation
+import TabRender
 import Testing
 
 @testable import TabEditor
@@ -80,6 +81,14 @@ import Testing
         }
         #expect(throws: LaunchOptions.ParseError.badNumber("--jump", "0")) {
             try LaunchOptions.parse(["TabEditor", "--jump", "0"])
+        }
+    }
+
+    @Test func rhythmStyleForScreenshots() throws {
+        let options = try LaunchOptions.parse(["TabEditor", "--rhythm", "numbers"])
+        #expect(options.rhythm == .onNumbers)
+        #expect(throws: LaunchOptions.ParseError.badRhythm("loud")) {
+            try LaunchOptions.parse(["TabEditor", "--rhythm", "loud"])
         }
     }
 

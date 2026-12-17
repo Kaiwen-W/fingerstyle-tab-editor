@@ -1,17 +1,27 @@
 import AppKit
 import TabKit
+import TabRender
 
 /// The window for one song: the sidebar (track picker, sections, summary) beside the score area.
 /// Titled "Song — Artist", with the file name underneath.
-final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
+final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
+    NSMenuItemValidation
+{
     let sidebar: SidebarViewController
     let score: ScoreViewController
     private let overview: SongOverview
+    private let rhythmSetting: RhythmSetting
 
     let zoomControl = NSSegmentedControl()
+    /// Toolbar buttons for the three rhythm styles, in `RhythmStyle.allCases` order.
+    let rhythmControl = NSSegmentedControl()
 
-    init(song: Song, overview: SongOverview, fileName: String) {
+    init(
+        song: Song, overview: SongOverview, fileName: String,
+        rhythm: RhythmSetting = .shared
+    ) {
         self.overview = overview
+        rhythmSetting = rhythm
         sidebar = SidebarViewController(overview: overview)
         score = ScoreViewController(song: song, overview: overview)
 
@@ -61,12 +71,98 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         zoomControl.target = self
         zoomControl.action = #selector(zoomControlClicked)
         showZoom(score.zoom)
+
+        rhythmControl.segmentCount = RhythmStyle.allCases.count
+        rhythmControl.trackingMode = .selectOne
+        for (index, style) in RhythmStyle.allCases.enumerated() {
+            rhythmControl.setImage(Self.icon(for: style), forSegment: index)
+            rhythmControl.setWidth(30, forSegment: index)
+            rhythmControl.setToolTip("\(Self.title(of: style)) (⌘\(index + 1))", forSegment: index)
+        }
+        rhythmControl.target = self
+        rhythmControl.action = #selector(rhythmControlClicked)
+        score.rhythm = rhythm.style
+        rhythmControl.selectedSegment = RhythmStyle.allCases.firstIndex(of: rhythm.style) ?? 1
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(rhythmSettingChanged), name: RhythmSetting.didChange,
+            object: rhythm)
     }
 
     required init?(coder: NSCoder) { nil }
 
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
         overview.windowTitle
+    }
+
+    // MARK: Rhythm style (View menu and toolbar)
+
+    /// View › Rhythm; the item's tag is the style's place in `RhythmStyle.allCases`.
+    @objc func setRhythmStyle(_ sender: NSMenuItem) {
+        choose(styleAt: sender.tag)
+    }
+
+    @objc func rhythmControlClicked(_ sender: NSSegmentedControl) {
+        choose(styleAt: sender.selectedSegment)
+    }
+
+    private func choose(styleAt index: Int) {
+        guard RhythmStyle.allCases.indices.contains(index) else { return }
+        rhythmSetting.style = RhythmStyle.allCases[index]  // every window follows
+    }
+
+    @objc private func rhythmSettingChanged(_ notification: Notification) {
+        score.rhythm = rhythmSetting.style
+        rhythmControl.selectedSegment =
+            RhythmStyle.allCases.firstIndex(of: rhythmSetting.style) ?? 1
+    }
+
+    /// Ticks the style in use in View › Rhythm.
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(setRhythmStyle(_:)) {
+            let current = RhythmStyle.allCases.firstIndex(of: rhythmSetting.style)
+            menuItem.state = menuItem.tag == current ? .on : .off
+        }
+        return true
+    }
+
+    static func title(of style: RhythmStyle) -> String {
+        switch style {
+        case .underTab: "One Line Under the Tab"
+        case .aboveAndBelow: "Melody Above, Thumb Below"
+        case .onNumbers: "Stems on the Numbers"
+        }
+    }
+
+    /// Small pictures of the three styles: three strings, with stems below, above and below, or
+    /// through them.
+    static func icon(for style: RhythmStyle) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 16), flipped: true) { _ in
+            NSColor.black.setFill()
+            for y in [5.0, 8, 11] {
+                NSRect(x: 1, y: y, width: 16, height: 1).fill()
+            }
+            let stems: [(x: CGFloat, from: CGFloat, to: CGFloat)]
+            switch style {
+            case .underTab:
+                stems = [(5, 12.5, 16), (12, 12.5, 16)]
+            case .aboveAndBelow:
+                stems = [(5, 0, 3.5), (12, 0, 3.5), (5, 12.5, 16), (12, 12.5, 16)]
+            case .onNumbers:
+                stems = [(5, 0, 7), (12, 0, 7), (5, 10, 16), (12, 10, 16)]
+            }
+            for stem in stems {
+                NSRect(x: stem.x, y: stem.from, width: 1.2, height: stem.to - stem.from).fill()
+            }
+            // Beams at the far ends.
+            let beamYs: [CGFloat] = style == .underTab ? [14.5] : [0, 14.5]
+            for y in beamYs {
+                NSRect(x: 5, y: y, width: 8.2, height: 1.5).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = title(of: style)
+        return image
     }
 
     // MARK: Zoom (View menu and toolbar)
@@ -103,7 +199,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     // MARK: Toolbar: the sidebar button above the sidebar; zoom on the right.
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .zoom]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .rhythm, .zoom]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -115,15 +211,23 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
-        guard itemIdentifier == .zoom else { return nil }
-        let item = NSToolbarItem(itemIdentifier: .zoom)
-        item.view = zoomControl
-        item.label = "Zoom"
-        item.toolTip = "Zoom"
+        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        switch itemIdentifier {
+        case .zoom:
+            item.view = zoomControl
+            item.label = "Zoom"
+        case .rhythm:
+            item.view = rhythmControl
+            item.label = "Rhythm"
+        default:
+            return nil
+        }
+        item.toolTip = item.label
         return item
     }
 }
 
 extension NSToolbarItem.Identifier {
     static let zoom = NSToolbarItem.Identifier("zoom")
+    static let rhythm = NSToolbarItem.Identifier("rhythm")
 }

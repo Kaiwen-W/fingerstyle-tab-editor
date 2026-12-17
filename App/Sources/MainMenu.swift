@@ -1,4 +1,5 @@
 import AppKit
+import TabRender
 
 /// The menu bar: Tab Editor, File, View, Window.
 @MainActor
@@ -56,6 +57,16 @@ enum MainMenu {
             withTitle: "Show Sidebar", action: #selector(NSSplitViewController.toggleSidebar(_:)),
             keyEquivalent: "s"
         ).keyEquivalentModifierMask = [.control, .command]
+        menu.addItem(.separator())
+        let rhythm = NSMenu(title: "Rhythm")
+        for (index, style) in RhythmStyle.allCases.enumerated() {
+            rhythm.addItem(
+                withTitle: DocumentWindowController.title(of: style),
+                action: #selector(DocumentWindowController.setRhythmStyle(_:)),
+                keyEquivalent: "\(index + 1)"
+            ).tag = index
+        }
+        menu.addItem(withTitle: "Rhythm", action: nil, keyEquivalent: "").submenu = rhythm
         menu.addItem(.separator())
         let zoomIn = #selector(DocumentWindowController.zoomIn(_:))
         menu.addItem(withTitle: "Zoom In", action: zoomIn, keyEquivalent: "+")

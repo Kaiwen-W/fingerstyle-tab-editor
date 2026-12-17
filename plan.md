@@ -111,7 +111,7 @@ Raw           byte blobs for any section we read but don't interpret
 ## 3. Milestones
 
 ### UI slices start with mockups
-Before any tests or code, slices that change what you see start with 2–3 concrete mockup options. You say what to keep, add or improve, and only that gets built. These slices are S2.1–S2.7, S3.1, S3.4, S3.7, S3.8, S4.1–S4.4, S5.4–S5.6, S6.1–S6.3 and S7.1.
+Before any tests or code, slices that change what you see start with 2–3 concrete mockup options. You say what to keep, add or improve, and only that gets built. These slices are S2.1–S2.3, S2.5–S2.7, S3.1, S3.4, S3.7, S3.8, S4.1–S4.4, S5.4–S5.6, S6.1–S6.3 and S7.1.
 
 ### Definition of done (every slice)
 1. The slice's tests are written first, run, and shown failing for the right reason.
@@ -127,7 +127,7 @@ Before any tests or code, slices that change what you see start with 2–3 concr
 | `scripts/tabtool roundtrip F.gp5 --out out/F.gp5` | `IDENTICAL`, or a plain-language list of what changed |
 | `scripts/compare.sh F.gp5` | `MATCH` if our reading equals PyGuitarPro's, otherwise the differences |
 | `scripts/musescore-check.sh F.gp5` | MuseScore 4.7.8 converts the file to PDF + MusicXML in `out/`; fails if MuseScore can't open it |
-| `scripts/tabtool render F.gp5 --out out/` | PNG images of the score |
+| `scripts/tabtool render F.gp5 --out out/ [--rhythm under\|split\|numbers]` | PNG images of the score (with rhythm in one of the three styles) |
 | `scripts/tabtool events F.gp5` | Playback as a readable list: time, string/fret, pitch, length |
 | `scripts/review.sh` | One HTML page with every approved snapshot (and any failing ones side by side) |
 | `scripts/app-screenshot.sh out/app.png [light\|dark] [F.gp5 [--zoom 150] [--jump 25]]` | Screenshot of the real app window: the song's window (zoomed, or jumped to a bar as a section click does), or the error alert for a broken file (plus `-details.png`); with no file (or `--recent F.gp5…`), the Recent window |
@@ -257,15 +257,28 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] The app shows the tab of your songs (light and dark screenshots, zoomed and jumped). Pinch, ⌘+/⌘−/⌘0 and the jump glide are tested in code; trying them live is yours.
 - Prove: `scripts/test.sh TabLayoutTests` · `scripts/tabtool render gp5-examples/soft-spot.gp5 --out out/` · `scripts/review.sh` · `scripts/test-app.sh` · `scripts/app-screenshot.sh out/tab.png dark gp5-examples/soft-spot.gp5`
 
-**S2.3 Rhythm under the tab** (adds Bravura)
-- Tests first (`RhythmLayoutTests`): stems, beams, flags, dots, tuplet brackets and rests are placed correctly; beams group by time signature; one snapshot per rhythm fixture.
-- [ ] Tests pass; you approve the snapshots.
-- Prove: `scripts/test.sh RhythmLayoutTests` · `scripts/review.sh`
+**S2.3 Rhythm and two voices, in three switchable styles** (adds Bravura; S2.4 merged in) — done 2026-12-17
+- Your choices from the mockups (2026-12-17): all three styles, switchable in the app:
+  - A "One Line Under the Tab": a stem for every moment something is plucked, either voice, under the tab
+  - B "Melody Above, Thumb Below" (the default): voice 1's rhythm above the tab, voice 2's below
+  - C "Stems on the Numbers": voice 1's stems go up from its highest number, voice 2's down from its lowest; half and whole notes are circled
+  - the switch: three buttons in the toolbar and View › Rhythm (⌘1 ⌘2 ⌘3); one setting for all songs, remembered by the app (never written into .gp5 files)
+- In every style: beams follow the grouping stored in the file (by beat when none is stored); flags on lone eighths and sixteenths; dots; rests (per voice in B and C); triplets and other tuplets get their number; half notes get a short stem in A and B, whole notes none. In B and C, a beat that only holds a note gets a tie arc from the note it holds. Symbols (rests, flags, tuplet numbers) are drawn with Bravura.
+- S2.4 (two voices and ties) is folded in, since styles B and C are the two-voice view. Voice 1 wins where both voices play the same string at once (as in S2.2).
+- Tests first (`RhythmLayoutTests`):
+  - A: one stem per plucked moment, at its column, below the strings; held-only moments get none
+  - B: voice 1 marks above the strings, voice 2 below; one stem per sounding beat
+  - C: stems start at their voice's outer number and never cross a number
+  - beams follow the file's grouping; a lone eighth gets a flag; sixteenths get a second beam, or a short one when alone
+  - dots, rests (right value, at their beat), half/whole notes, tuplet numbers, tie arcs (B and C only)
+  - every rhythm mark stays inside its line, clear of the bar numbers and section names
+  - snapshots: each style on Soft Spot, B on No Punctuation, the triplet fixture
+- App tests: the toolbar buttons and View › Rhythm switch the style in every open window; ⌘1–⌘3; the choice is remembered (tests use their own settings store, never yours); B by default.
+- [x] Tests pass; you approved the five rhythm snapshots (2026-12-17).
+- [x] Light and dark screenshots of the three styles in the app.
+- Prove: `scripts/test.sh RhythmLayoutTests` · `scripts/review.sh` · `scripts/tabtool render gp5-examples/soft-spot.gp5 --out out/ --rhythm split` · `scripts/test-app.sh`
 
-**S2.4 Two voices and ties**
-- Tests first (`VoiceLayoutTests`): voice 1 stems up, voice 2 down; beats at the same time align; tied notes are drawn as tied; snapshots.
-- [ ] Tests pass; you approve the snapshots.
-- Prove: `scripts/test.sh VoiceLayoutTests` · `scripts/review.sh`
+**S2.4 Two voices and ties** — merged into S2.3 (2026-12-17).
 
 **S2.5 Bar-level marks**
 - Tests first (`BarMarkLayoutTests`): time/key signatures, tempo marks, repeats, 1st/2nd endings, D.S./D.C./Coda/Segno/Fine, tuning + capo at the start; snapshots. (Section names moved to S2.2.)

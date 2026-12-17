@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M2 — Show the tab.** S2.1 and S2.2 (basic tab layout, option B) are done. Next: **S2.3** (rhythm under the tab, adds Bravura), a UI slice, so it starts with mockups; waiting for the user.
+**M2 — Show the tab.** S2.1, S2.2 (basic tab layout, option B) and S2.3 (rhythm, all three styles with a switch; S2.4 folded in) are done. Next is S2.5 (bar-level marks), which starts with mockups; ask before starting it.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -23,10 +23,13 @@ _Last updated: 2026-12-17_
 
 - S2.2 (snapshots `basic`, `basic-dark` approved by the user 2026-12-17): engine library `TabRender` (`TabStyle`, `BarSpacing`, `TabLayout`, `TabDrawing`, `TabImage`, `TabFonts`); `tabtool render`; `scripts/review.sh` + our own snapshot helper (`Tests/TabKitTests/Support/Snapshot.swift`); app `ScoreView` (scrolling page: header + tab), zoom (toolbar, View menu, pinch), section jumps with a highlight, sidebar follows the scroll; `--zoom`/`--jump` screenshot options.
 
+- S2.3 (snapshots `rhythm-under`, `rhythm-split`, `rhythm-numbers`, `rhythm-split-busy`, `rhythm-tuplets` approved by the user 2026-12-17): Bravura 1.482 in `TabRender/Resources` (OFL licence beside it); `RhythmStyle` (A under the tab, B voice 1 above / voice 2 below, C stems on the numbers); `RhythmLayout.swift` (stems, beams by the file's grouping, flags, dots, rests, tuplets, tie arcs, circles); drawing with Bravura glyphs; `tabtool render --rhythm`; app: toolbar switch + View › Rhythm (⌘1–⌘3), `RhythmSetting` remembered in the app's preferences (default B), `--rhythm` screenshot option.
+
 ## Next
-- S2.3 (rhythm under the tab, adds Bravura, a font: ask first): mockups first.
+- S2.5 (bar-level marks: time/key signatures, tempo, repeats, endings, D.S./Coda…): mockups first.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
+- Your checks for S2.3: the toolbar switch and ⌘1–⌘3 in the real app, and that the style is still chosen after quitting and reopening (needs `scripts/build-app.sh` again, with your OK).
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
@@ -45,3 +48,5 @@ _Last updated: 2026-12-17_
 - A momentary `NSSegmentedControl` ignores `selectedSegment` set in code (reads back -1): tests call the click handler with a segment number instead.
 - AppKit's source-list selection highlight is a material that renders solid black in window pictures; the sidebar draws its own grey selection (`SectionRowView`).
 - The toolbar's blur over scrolled content doesn't render in window pictures, so jumped-to screenshots show the tab behind the window title; the real window blurs it.
+- No macOS font has the Unicode music symbols (rests etc.); Bravura's SMuFL code points (U+E000…) are used instead.
+- App tests that change the rhythm style use their own `UserDefaults` suite (`RhythmSwitchTests`), so the test run never changes the user's real setting.

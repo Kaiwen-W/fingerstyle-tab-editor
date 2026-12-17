@@ -1,4 +1,5 @@
 import Foundation
+import TabRender
 
 /// Command-line flags the app understands. Anything else (Xcode and macOS add their own) is ignored.
 ///
@@ -9,6 +10,8 @@ import Foundation
 ///                               instead of the real recent files (repeatable)
 ///     --zoom <percent>          with --open: zoom the tab (e.g. 150)
 ///     --jump <bar>              with --open: jump to this bar (1 = the first), as a section click does
+///     --rhythm under|split|numbers  with --open: draw rhythm in that style (the saved setting
+///                               is left alone)
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -18,6 +21,7 @@ struct LaunchOptions: Equatable {
         case missingValue(String)
         case badAppearance(String)
         case badNumber(String, String)
+        case badRhythm(String)
 
         var description: String {
             switch self {
@@ -25,6 +29,8 @@ struct LaunchOptions: Equatable {
             case .badAppearance(let value): "unknown appearance '\(value)' (use light or dark)"
             case .badNumber(let flag, let value):
                 "\(flag) needs a whole number above 0, not '\(value)'"
+            case .badRhythm(let value):
+                "unknown rhythm style '\(value)' (use under, split or numbers)"
             }
         }
     }
@@ -35,6 +41,7 @@ struct LaunchOptions: Equatable {
     var recentURLs: [URL] = []
     var zoomPercent: Int?
     var jumpBar: Int?
+    var rhythm: RhythmStyle?
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -66,6 +73,11 @@ struct LaunchOptions: Equatable {
                 index += 1
             case "--jump":
                 options.jumpBar = try number(after: index, in: arguments, for: argument)
+                index += 1
+            case "--rhythm":
+                let name = try value(after: index, in: arguments, for: argument)
+                guard let style = RhythmStyle(rawValue: name) else { throw .badRhythm(name) }
+                options.rhythm = style
                 index += 1
             default:
                 break

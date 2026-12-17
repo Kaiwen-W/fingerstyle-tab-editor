@@ -1,5 +1,6 @@
 import AppKit
 import TabKit
+import TabRender
 
 /// The area right of the sidebar: a scrolling page with the song header and the tab. Handles
 /// zoom, jumping to a bar, and reports which bar is at the top as you scroll.
@@ -74,6 +75,19 @@ final class ScoreViewController: NSViewController {
                 scroll(toBar: bar, animated: false)
             }
             onZoomChange?(clamped)
+        }
+    }
+
+    /// How rhythm is drawn. The bar at the top stays at the top.
+    var rhythm: RhythmStyle {
+        get { scoreView.rhythm }
+        set {
+            guard newValue != scoreView.rhythm else { return }
+            let bar = topBar
+            scoreView.rhythm = newValue
+            if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
+                scroll(toBar: bar, animated: false)
+            }
         }
     }
 

@@ -7,13 +7,13 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 ## Commands
 - Setup on a fresh clone: `scripts/bootstrap.sh`
 - Run the app: `scripts/run.sh`
-- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] | --recent file.gp5…]`, then open the PNG
+- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] [--rhythm under|split|numbers] | --recent file.gp5…]`, then open the PNG
 - Build and install the app to `~/Applications/Tab Editor.app`: `scripts/build-app.sh`
 - Test one engine suite: `scripts/test.sh <SuiteName>` (add `--release` for performance tests)
 - App tests: `scripts/test-app.sh`
 - Fix formatting: `scripts/format.sh`
 - Our reading of a file: `scripts/tabtool dump <file.gp5>` (plain text) or `scripts/tabtool json <file.gp5>`
-- The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark]`
+- The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark] [--rhythm under|split|numbers]`
 - Snapshot review page (approved vs new/changed images): `scripts/review.sh [--open]`; approve a new image only when the user says so: `scripts/review.sh --approve <name>`
 - Our reading vs PyGuitarPro's (prints MATCH or differences): `scripts/compare.sh <file.gp5>`
 - Open → save check: `scripts/tabtool roundtrip <in.gp5> --out out/x.gp5 [--edit]`; all fixtures through PyGuitarPro + MuseScore: `scripts/writer-check.sh`
