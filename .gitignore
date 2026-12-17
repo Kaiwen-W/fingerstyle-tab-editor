@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+
+# Secrets: never commit env files (the example has placeholder names only)
+.env*
+!.env.example
+
+# Generated from project.yml by XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+App/Info.plist
+
+# Build output
+build/
+DerivedData/
+xcuserdata/
+.build/
+.swiftpm/
+
+# Python test tooling
+.venv/
+__pycache__/
+*.pyc
+
+# Tool output (renders, round-trip files, PDFs)
+out/
+
+# Sound banks are large and live outside the repo
+*.sf2
+*.sf3
+*.dls
+
+# Backups the app writes next to saved files
+*.gp5.bak
