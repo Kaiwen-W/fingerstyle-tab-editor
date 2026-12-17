@@ -3,7 +3,7 @@ import Testing
 
 @testable import TabEditor
 
-/// The menu bar: File › Open…, Open Recent, Close; View › Show Sidebar.
+/// The menu bar: File › Open…, Open Recent, Close; View › Show Sidebar, zoom.
 @MainActor
 @Suite struct MainMenuTests {
     private let menu = MainMenu.make()
@@ -29,6 +29,24 @@ import Testing
         #expect(toggle.action == #selector(NSSplitViewController.toggleSidebar(_:)))
         #expect(toggle.keyEquivalent == "s")
         #expect(toggle.keyEquivalentModifierMask == [.control, .command])
+    }
+
+    @Test func viewMenuZooms() throws {
+        let zoomIn = try item("View", "Zoom In")
+        #expect(zoomIn.action == #selector(DocumentWindowController.zoomIn(_:)))
+        #expect(zoomIn.keyEquivalent == "+")
+        #expect(zoomIn.keyEquivalentModifierMask == .command)
+        let zoomOut = try item("View", "Zoom Out")
+        #expect(zoomOut.action == #selector(DocumentWindowController.zoomOut(_:)))
+        #expect(zoomOut.keyEquivalent == "-")
+        let actual = try item("View", "Actual Size")
+        #expect(actual.action == #selector(DocumentWindowController.actualSize(_:)))
+        #expect(actual.keyEquivalent == "0")
+        // ⌘= also zooms in, so Shift isn't needed for ⌘+.
+        let view = try #require(menu.items.first { $0.title == "View" }?.submenu)
+        let alternate = try #require(view.items.first { $0.keyEquivalent == "=" })
+        #expect(alternate.action == zoomIn.action)
+        #expect(alternate.isHidden && alternate.allowsKeyEquivalentWhenHidden)
     }
 
     @Test func quitIsInTheAppMenu() throws {

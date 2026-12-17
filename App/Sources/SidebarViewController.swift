@@ -2,7 +2,8 @@ import AppKit
 import TabKit
 
 /// Down the left of the song window: the track picker, the song's sections with their bar
-/// numbers, and a one-line summary. (Clicking a section jumps there once the tab is drawn, S2.2.)
+/// numbers, and a one-line summary. Clicking a section jumps there; as the tab scrolls, the
+/// section at the top is selected.
 final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     let trackPopUp = NSPopUpButton()
     let trackDetail = NSTextField(wrappingLabelWithString: "")
@@ -11,6 +12,10 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     let summary = NSTextField(wrappingLabelWithString: "")
     /// Called when another guitar track is chosen.
     var onTrackChange: ((SongOverview.GuitarTrack) -> Void)?
+    /// Called with a section's first bar (0-based) when it's clicked or chosen with the keyboard.
+    var onSectionChosen: ((Int) -> Void)?
+    /// True while the list follows the scroll, so that doesn't count as choosing a section.
+    private var isFollowingScroll = false
 
     private let overview: SongOverview
 
@@ -38,9 +43,12 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         sectionsTable.addTableColumn(NSTableColumn(identifier: .init("section")))
         sectionsTable.headerView = nil
         sectionsTable.style = .sourceList
+        sectionsTable.selectionHighlightStyle = .none  // SectionRowView draws it
         sectionsTable.rowHeight = 24
         sectionsTable.dataSource = self
         sectionsTable.delegate = self
+        sectionsTable.target = self
+        sectionsTable.action = #selector(sectionClicked)
         sectionsTable.reloadData()
         let sectionsScroll = NSScrollView()
         sectionsScroll.documentView = sectionsTable
@@ -101,8 +109,38 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
 
     // MARK: Section list
 
+    /// Selects the section that `bar` (0-based) belongs to, without jumping.
+    func showSection(containingBar bar: Int) {
+        guard let row = overview.sections.lastIndex(where: { $0.bar - 1 <= bar }),
+            row != sectionsTable.selectedRow
+        else { return }
+        isFollowingScroll = true
+        sectionsTable.selectRowIndexes([row], byExtendingSelection: false)
+        sectionsTable.scrollRowToVisible(row)
+        isFollowingScroll = false
+    }
+
+    /// A click jumps even to the section that is already selected.
+    @objc private func sectionClicked() {
+        let row = sectionsTable.clickedRow
+        guard overview.sections.indices.contains(row) else { return }
+        onSectionChosen?(overview.sections[row].bar - 1)
+    }
+
+    /// Arrow keys (and code) choose a section; clicks are handled by `sectionClicked`.
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        let row = sectionsTable.selectedRow
+        let isClick = [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type)
+        guard !isFollowingScroll, !isClick, overview.sections.indices.contains(row) else { return }
+        onSectionChosen?(overview.sections[row].bar - 1)
+    }
+
     func numberOfRows(in tableView: NSTableView) -> Int {
         overview.sections.count
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        SectionRowView()
     }
 
     func tableView(
@@ -115,6 +153,22 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         cell.nameLabel.stringValue = section.name
         cell.barLabel.stringValue = "bar \(section.bar)"
         return cell
+    }
+}
+
+/// Marks the section you're in with a quiet grey (the system's colour for a selection that isn't
+/// focused), as in the mockup. AppKit's own sidebar highlight is switched off: it is a material
+/// that comes out black when the window is drawn into a picture.
+final class SectionRowView: NSTableRowView {
+    override var isSelected: Bool {
+        didSet { needsDisplay = true }
+    }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        guard isSelected else { return }
+        NSColor.unemphasizedSelectedContentBackgroundColor.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 10, dy: 0), xRadius: 6, yRadius: 6).fill()
     }
 }
 

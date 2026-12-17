@@ -25,6 +25,8 @@ targets:
     dependencies:
       - package: TabKit
         product: TabKit
+      - package: TabKit
+        product: TabRender
     info:
       path: App/Info.plist
       properties:

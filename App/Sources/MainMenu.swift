@@ -56,6 +56,19 @@ enum MainMenu {
             withTitle: "Show Sidebar", action: #selector(NSSplitViewController.toggleSidebar(_:)),
             keyEquivalent: "s"
         ).keyEquivalentModifierMask = [.control, .command]
+        menu.addItem(.separator())
+        let zoomIn = #selector(DocumentWindowController.zoomIn(_:))
+        menu.addItem(withTitle: "Zoom In", action: zoomIn, keyEquivalent: "+")
+        // ⌘= does the same, so ⌘+ works without Shift.
+        let alternate = menu.addItem(withTitle: "Zoom In", action: zoomIn, keyEquivalent: "=")
+        alternate.isHidden = true
+        alternate.allowsKeyEquivalentWhenHidden = true
+        menu.addItem(
+            withTitle: "Zoom Out", action: #selector(DocumentWindowController.zoomOut(_:)),
+            keyEquivalent: "-")
+        menu.addItem(
+            withTitle: "Actual Size", action: #selector(DocumentWindowController.actualSize(_:)),
+            keyEquivalent: "0")
         return menu
     }
 

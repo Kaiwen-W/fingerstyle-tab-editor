@@ -7,6 +7,8 @@ import Foundation
 ///     --open <file.gp5>         with --screenshot: that song's window (or its error alert)
 ///     --recent <file.gp5>       with --screenshot: list this file in the Recent window
 ///                               instead of the real recent files (repeatable)
+///     --zoom <percent>          with --open: zoom the tab (e.g. 150)
+///     --jump <bar>              with --open: jump to this bar (1 = the first), as a section click does
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -15,11 +17,14 @@ struct LaunchOptions: Equatable {
     enum ParseError: Error, Equatable, CustomStringConvertible {
         case missingValue(String)
         case badAppearance(String)
+        case badNumber(String, String)
 
         var description: String {
             switch self {
             case .missingValue(let flag): "\(flag) needs a value"
             case .badAppearance(let value): "unknown appearance '\(value)' (use light or dark)"
+            case .badNumber(let flag, let value):
+                "\(flag) needs a whole number above 0, not '\(value)'"
             }
         }
     }
@@ -28,6 +33,8 @@ struct LaunchOptions: Equatable {
     var appearance: Appearance?
     var openURL: URL?
     var recentURLs: [URL] = []
+    var zoomPercent: Int?
+    var jumpBar: Int?
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -54,12 +61,29 @@ struct LaunchOptions: Equatable {
                 let path = try value(after: index, in: arguments, for: argument)
                 options.recentURLs.append(URL(fileURLWithPath: path))
                 index += 1
+            case "--zoom":
+                options.zoomPercent = try number(after: index, in: arguments, for: argument)
+                index += 1
+            case "--jump":
+                options.jumpBar = try number(after: index, in: arguments, for: argument)
+                index += 1
             default:
                 break
             }
             index += 1
         }
         return options
+    }
+
+    /// A whole number above 0.
+    private static func number(
+        after index: Int,
+        in arguments: [String],
+        for flag: String
+    ) throws(ParseError) -> Int {
+        let text = try value(after: index, in: arguments, for: flag)
+        guard let number = Int(text), number > 0 else { throw .badNumber(flag, text) }
+        return number
     }
 
     private static func value(

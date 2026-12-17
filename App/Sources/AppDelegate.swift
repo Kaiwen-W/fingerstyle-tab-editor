@@ -84,8 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case noWindow
     }
 
-    /// The song's window when `--open` is given (or, for a file that can't be opened, its alert),
-    /// otherwise the Recent window.
+    /// The song's window when `--open` is given, zoomed and jumped as `--zoom`/`--jump` say (or,
+    /// for a file that can't be opened, its alert), otherwise the Recent window.
     private func saveScreenshot(to url: URL) throws {
         guard let file = options.openURL else {
             let urls =
@@ -100,8 +100,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             let document = try TabDocument(contentsOf: file, ofType: TabDocument.typeIdentifier)
             document.makeWindowControllers()
-            guard let window = document.windowControllers.first?.window else {
+            guard let controller = document.windowControllers.first as? DocumentWindowController,
+                let window = controller.window
+            else {
                 throw ScreenshotError.noWindow
+            }
+            window.layoutIfNeeded()
+            controller.score.animatesScrolling = false
+            if let percent = options.zoomPercent {
+                controller.score.zoom = CGFloat(percent) / 100
+            }
+            if let bar = options.jumpBar {
+                controller.score.jump(toBar: bar - 1)
             }
             try WindowSnapshot.write(window, to: url)
         } catch let failure as OpenFailure {

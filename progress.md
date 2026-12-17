@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M2 — Show the tab.** S2.1 (app opens a file) is done. Next: **S2.2** (basic tab layout), a UI slice, so it starts with mockups of how the tab is drawn; waiting for the user.
+**M2 — Show the tab.** S2.1 and S2.2 (basic tab layout, option B) are done. Next: **S2.3** (rhythm under the tab, adds Bravura), a UI slice, so it starts with mockups; waiting for the user.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -21,9 +21,12 @@ _Last updated: 2026-12-17_
 - Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
 - S2.1: the app opens .gp5 files (File › Open, Open Recent, Finder) into a window with the sidebar (track picker, sections, summary) and the song header; broken files get the style-2 alert; starting without a file shows the Recent window. Engine `SongOverview`; app `TabDocument`, `TabDocumentController`, `DocumentWindowController`, sidebar/score views, `OpenFailure(+Alert)`, `RecentTabsWindowController`, `MainMenu`. `scripts/build-app.sh` (installs to ~/Applications); `scripts/app-screenshot.sh` takes a file or `--recent` files.
 
+- S2.2 (snapshots `basic`, `basic-dark` approved by the user 2026-12-17): engine library `TabRender` (`TabStyle`, `BarSpacing`, `TabLayout`, `TabDrawing`, `TabImage`, `TabFonts`); `tabtool render`; `scripts/review.sh` + our own snapshot helper (`Tests/TabKitTests/Support/Snapshot.swift`); app `ScoreView` (scrolling page: header + tab), zoom (toolbar, View menu, pinch), section jumps with a highlight, sidebar follows the scroll; `--zoom`/`--jump` screenshot options.
+
 ## Next
-- S2.2 (UI): mockups of how the tab itself is drawn (fret numbers on six lines, bar lines, spacing, line breaks), then tests. Also arrives in S2.2: clicking a section jumps to it, and zoom.
-- Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed; File › Open Recent.
+- S2.3 (rhythm under the tab, adds Bravura, a font: ask first): mockups first.
+- Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
+- Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
@@ -38,3 +41,7 @@ _Last updated: 2026-12-17_
 - AppKit hands document-open errors to `presentError` wrapped in its own error ("The document … could not be opened"); ours is the underlying error (`OpenFailure.find(in:)`).
 - Alerts have a see-through background that is empty offscreen; alert screenshots paint the window colour behind them.
 - A test that indexes into an empty list crashes the app-test host and `xcodebuild test` then hangs; use `try #require` before indexing.
+- New York (the Mac's serif) can't be requested by name; `TabFonts` loads it from `/System/Library/Fonts/NewYork.ttf` (0.2 ms), falling back to Iowan Old Style.
+- A momentary `NSSegmentedControl` ignores `selectedSegment` set in code (reads back -1): tests call the click handler with a segment number instead.
+- AppKit's source-list selection highlight is a material that renders solid black in window pictures; the sidebar draws its own grey selection (`SectionRowView`).
+- The toolbar's blur over scrolled content doesn't render in window pictures, so jumped-to screenshots show the tab behind the window title; the real window blurs it.

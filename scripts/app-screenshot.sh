@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Build the app and save a PNG of a window, without showing it on screen.
-# Usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5]
+# Usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 [--zoom <percent>] [--jump <bar>]]
 #        scripts/app-screenshot.sh <out.png> [light|dark] --recent <file.gp5>...
 #   no file:     the Recent window (with the app's real recent list)
 #   file.gp5:    that song's window; for a file that can't be opened, its error alert, plus
 #                <out>-details.png with the details folded out
+#   --zoom:      zoom the tab first (e.g. 150)
+#   --jump:      jump to that bar first, as clicking its section does (it shows highlighted)
 #   --recent:    the Recent window listing these files instead of the real list
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 usage() {
-    echo "usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 | --recent file.gp5...]" >&2
+    echo "usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 [--zoom N] [--jump BAR] | --recent file.gp5...]" >&2
     exit 2
 }
 [[ $# -ge 1 ]] || usage
@@ -26,10 +28,14 @@ if [[ $# -ge 1 && $1 == --recent ]]; then
     shift
     [[ $# -ge 1 ]] || usage
     for file in "$@"; do extra+=(--recent "$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"); done
-elif [[ $# -eq 1 ]]; then
+elif [[ $# -ge 1 ]]; then
     extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
-elif [[ $# -gt 1 ]]; then
-    usage
+    shift
+    while [[ $# -ge 2 && ( $1 == --zoom || $1 == --jump ) ]]; do
+        extra+=("$1" "$2")
+        shift 2
+    done
+    [[ $# -eq 0 ]] || usage
 fi
 
 mkdir -p "$(dirname "$out_arg")"

@@ -33,10 +33,10 @@ final class TabDocument: NSDocument {
     }
 
     override func makeWindowControllers() {
-        guard let overview else { return }
+        guard let song, let overview else { return }
         addWindowController(
             DocumentWindowController(
-                overview: overview, fileName: fileURL?.lastPathComponent ?? ""))
+                song: song, overview: overview, fileName: fileURL?.lastPathComponent ?? ""))
     }
 
     /// "Tracks: Bass (4 strings), Drums (drums)".

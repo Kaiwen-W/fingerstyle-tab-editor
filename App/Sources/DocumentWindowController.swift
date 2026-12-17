@@ -8,10 +8,12 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     let score: ScoreViewController
     private let overview: SongOverview
 
-    init(overview: SongOverview, fileName: String) {
+    let zoomControl = NSSegmentedControl()
+
+    init(song: Song, overview: SongOverview, fileName: String) {
         self.overview = overview
         sidebar = SidebarViewController(overview: overview)
-        score = ScoreViewController(overview: overview)
+        score = ScoreViewController(song: song, overview: overview)
 
         let split = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
@@ -40,6 +42,25 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         window.toolbar = toolbar
 
         sidebar.onTrackChange = { [weak self] track in self?.score.show(track) }
+        sidebar.onSectionChosen = { [weak self] bar in self?.score.jump(toBar: bar) }
+        score.onTopBarChange = { [weak self] bar in self?.sidebar.showSection(containingBar: bar) }
+        score.onZoomChange = { [weak self] zoom in self?.showZoom(zoom) }
+
+        zoomControl.segmentCount = 3
+        zoomControl.trackingMode = .momentary
+        zoomControl.setImage(
+            NSImage(systemSymbolName: "minus", accessibilityDescription: "Zoom Out"), forSegment: 0)
+        zoomControl.setImage(
+            NSImage(systemSymbolName: "plus", accessibilityDescription: "Zoom In"), forSegment: 2)
+        zoomControl.setWidth(28, forSegment: 0)
+        zoomControl.setWidth(48, forSegment: 1)
+        zoomControl.setWidth(28, forSegment: 2)
+        zoomControl.setToolTip("Zoom Out (⌘−)", forSegment: 0)
+        zoomControl.setToolTip("Actual Size (⌘0)", forSegment: 1)
+        zoomControl.setToolTip("Zoom In (⌘+)", forSegment: 2)
+        zoomControl.target = self
+        zoomControl.action = #selector(zoomControlClicked)
+        showZoom(score.zoom)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -48,10 +69,41 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         overview.windowTitle
     }
 
-    // MARK: Toolbar: just the sidebar button, above the sidebar.
+    // MARK: Zoom (View menu and toolbar)
+
+    @objc func zoomIn(_ sender: Any?) {
+        score.zoomIn()
+    }
+
+    @objc func zoomOut(_ sender: Any?) {
+        score.zoomOut()
+    }
+
+    @objc func actualSize(_ sender: Any?) {
+        score.resetZoom()
+    }
+
+    @objc func zoomControlClicked(_ sender: NSSegmentedControl) {
+        zoomSegmentClicked(sender.selectedSegment)
+    }
+
+    /// − zooms out, the percentage goes back to 100%, + zooms in.
+    func zoomSegmentClicked(_ segment: Int) {
+        switch segment {
+        case 0: score.zoomOut()
+        case 2: score.zoomIn()
+        default: score.resetZoom()
+        }
+    }
+
+    private func showZoom(_ zoom: CGFloat) {
+        zoomControl.setLabel("\(Int((zoom * 100).rounded()))%", forSegment: 1)
+    }
+
+    // MARK: Toolbar: the sidebar button above the sidebar; zoom on the right.
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .zoom]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -63,6 +115,15 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
-        nil  // only the system's own items so far
+        guard itemIdentifier == .zoom else { return nil }
+        let item = NSToolbarItem(itemIdentifier: .zoom)
+        item.view = zoomControl
+        item.label = "Zoom"
+        item.toolTip = "Zoom"
+        return item
     }
+}
+
+extension NSToolbarItem.Identifier {
+    static let zoom = NSToolbarItem.Identifier("zoom")
 }

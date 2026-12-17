@@ -91,7 +91,7 @@ Raw           byte blobs for any section we read but don't interpret
 | Bravura (SMuFL) font bundled | Standard music symbols with positioning data; OFL licence. |
 | XcodeGen generates the Xcode project (`project.yml` committed, `.xcodeproj` not) | The project is a short, reviewable text file. |
 | Swift 6 language mode, warnings are errors | The compiler is the type checker; nothing slips through as a warning. |
-| Swift Testing + swift-snapshot-testing; `swift format lint --strict` | Built-in or widely used; one check script runs everything. |
+| Swift Testing + our own small PNG snapshot helper (S2.2); `swift format lint --strict` | Built-in or our own; one check script runs everything; approving a snapshot is an explicit command. |
 | `.bak`: before overwriting `X.gp5`, copy it to `X.gp5.bak` if that doesn't exist yet | The original is always recoverable while the writer is young. |
 | PDF goes to `~/Downloads/<title>.pdf`, then `<title> 2.pdf`… | Your choice; never overwrites. |
 | App has a `--screenshot <png>` launch option; images saved in sRGB | App screenshots for review without screen-recording permissions; identical on any display. |
@@ -130,7 +130,7 @@ Before any tests or code, slices that change what you see start with 2–3 concr
 | `scripts/tabtool render F.gp5 --out out/` | PNG images of the score |
 | `scripts/tabtool events F.gp5` | Playback as a readable list: time, string/fret, pitch, length |
 | `scripts/review.sh` | One HTML page with every approved snapshot (and any failing ones side by side) |
-| `scripts/app-screenshot.sh out/app.png [light\|dark] [F.gp5]` | Screenshot of the real app window: the song's window, or the error alert for a broken file (plus `-details.png`); with no file (or `--recent F.gp5…`), the Recent window |
+| `scripts/app-screenshot.sh out/app.png [light\|dark] [F.gp5 [--zoom 150] [--jump 25]]` | Screenshot of the real app window: the song's window (zoomed, or jumped to a bar as a section click does), or the error alert for a broken file (plus `-details.png`); with no file (or `--recent F.gp5…`), the Recent window |
 
 Other commands:
 - Setup on a fresh clone: `scripts/bootstrap.sh`
@@ -235,11 +235,27 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] A broken file shows an error alert (tests + light/dark screenshots of the alert, closed and with details).
 - Prove: `scripts/test-app.sh` · `scripts/build-app.sh` · `scripts/app-screenshot.sh out/app.png light gp5-examples/soft-spot.gp5` · `scripts/app-screenshot.sh out/broken.png light Fixtures/broken/truncated.gp5` · `scripts/app-screenshot.sh out/recent.png light --recent gp5-examples/*.gp5`
 
-**S2.2 Basic tab layout** (adds swift-snapshot-testing, `tabtool render`, `scripts/review.sh`)
-- Tests first (`TabLayoutTests`): bars flow into lines within the page width; beats run left to right with spacing growing with duration; fret numbers sit on the right string; no fret numbers overlap; snapshot `basic`.
-- [ ] Numeric tests pass and you approve the `basic` snapshot.
-- [ ] The app shows the tab of your songs.
-- Prove: `scripts/test.sh TabLayoutTests` · `scripts/tabtool render gp5-examples/soft-spot.gp5 --out out/` · `scripts/review.sh`
+**S2.2 Basic tab layout** (adds the `TabRender` library, `tabtool render`, `scripts/review.sh`) — done 2026-12-17
+- Your choices from the mockups (2026-12-17), option B:
+  - notes get room by length (a quarter more than an eighth); each line stretched to the full width
+  - every section starts a new line with its name, its bars shared evenly between its lines (8 bars → 4 + 4)
+  - string names (e B G D A E) at the start of each line; a bar number on every bar
+  - held (tied) notes hidden; dead notes as `x`; fret numbers in New York (the Mac's serif font)
+  - dark mode: the tab follows (light numbers on the dark window)
+  - section names above the tab now (moved forward from S2.5), since jumping lands on them
+  - zoom 50–200% (toolbar − / +, ⌘+ / ⌘− / ⌘0, pinch); bars re-flow to the window width
+  - clicking a section scrolls its line to the top and highlights its first bar for about a second; the sidebar follows as you scroll
+- Both voices are drawn together (where both play the same string at once, voice 1 is shown); telling them apart is S2.3–S2.4. The space under each line is kept for rhythm (S2.3).
+- Snapshots are compared by a small helper of our own instead of swift-snapshot-testing: no extra dependency, and approving is an explicit step (`scripts/review.sh --approve <name>`). New or changed images go to `out/snapshots/` and the test fails until approved.
+- Two commits: (1) engine layout + drawing + `tabtool render` + snapshot; (2) the app shows it, with zoom and section jumps.
+- Tests first:
+  - `BarSpacingTests`: longer notes get more room (a quarter √2 × an eighth); numbers never get closer than their widths allow; a line squeezed below its natural width shrinks only the extra room
+  - `TabLayoutTests`: every bar appears once, in order; lines stay within the width; each section starts a line and is split evenly; fret numbers sit on their string at their beat; held notes are hidden; no two numbers overlap and no string line runs through a number (every fixture, widths 250–1100); bar numbers and section names don't collide; snapshot `basic`
+  - `SnapshotTests`: the comparison helper itself
+  - App (`ScoreViewTests`): the window shows the tab; zoom steps, limits and re-flow; menu and toolbar zoom; section click scrolls and highlights; scrolling updates the sidebar; tab colours follow dark mode
+- [x] Numeric tests pass and you approved the `basic` and `basic-dark` snapshots (2026-12-17).
+- [x] The app shows the tab of your songs (light and dark screenshots, zoomed and jumped). Pinch, ⌘+/⌘−/⌘0 and the jump glide are tested in code; trying them live is yours.
+- Prove: `scripts/test.sh TabLayoutTests` · `scripts/tabtool render gp5-examples/soft-spot.gp5 --out out/` · `scripts/review.sh` · `scripts/test-app.sh` · `scripts/app-screenshot.sh out/tab.png dark gp5-examples/soft-spot.gp5`
 
 **S2.3 Rhythm under the tab** (adds Bravura)
 - Tests first (`RhythmLayoutTests`): stems, beams, flags, dots, tuplet brackets and rests are placed correctly; beams group by time signature; one snapshot per rhythm fixture.
@@ -252,7 +268,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh VoiceLayoutTests` · `scripts/review.sh`
 
 **S2.5 Bar-level marks**
-- Tests first (`BarMarkLayoutTests`): time/key signatures, tempo marks, repeats, 1st/2nd endings, D.S./D.C./Coda/Segno/Fine, section markers, tuning + capo at the start; snapshots.
+- Tests first (`BarMarkLayoutTests`): time/key signatures, tempo marks, repeats, 1st/2nd endings, D.S./D.C./Coda/Segno/Fine, tuning + capo at the start; snapshots. (Section names moved to S2.2.)
 - [ ] Tests pass; you approve the snapshots.
 - Prove: `scripts/test.sh BarMarkLayoutTests` · `scripts/review.sh`
 

@@ -66,6 +66,23 @@ import Testing
             ])
     }
 
+    @Test func zoomAndJumpForScreenshots() throws {
+        let options = try LaunchOptions.parse([
+            "TabEditor", "--open", "/tmp/song.gp5", "--zoom", "150", "--jump", "25",
+        ])
+        #expect(options.zoomPercent == 150)
+        #expect(options.jumpBar == 25)
+    }
+
+    @Test func zoomMustBeANumber() {
+        #expect(throws: LaunchOptions.ParseError.badNumber("--zoom", "big")) {
+            try LaunchOptions.parse(["TabEditor", "--zoom", "big"])
+        }
+        #expect(throws: LaunchOptions.ParseError.badNumber("--jump", "0")) {
+            try LaunchOptions.parse(["TabEditor", "--jump", "0"])
+        }
+    }
+
     @Test func openWithoutPathIsAnError() {
         #expect(throws: LaunchOptions.ParseError.missingValue("--open")) {
             try LaunchOptions.parse(["TabEditor", "--open"])
