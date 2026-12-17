@@ -32,7 +32,36 @@ extension Track {
     }
 }
 
+extension NoteValue {
+    public var isTie: Bool { kind == 2 }
+    public var isDead: Bool { kind == 3 }
+}
+
+public enum StrumDirection: Equatable, Sendable {
+    case up, down
+}
+
+extension Chord {
+    /// Fret per string (highest first) for a track with `strings` strings; -1 = not played.
+    public func frets(strings: Int) -> [Int32] {
+        let stored: [Int32] =
+            switch format {
+            case .old(_, let frets): frets
+            case .new(let chord): chord.frets
+            }
+        return (0..<max(0, strings)).map { $0 < stored.count ? stored[$0] : -1 }
+    }
+}
+
 extension Beat {
+    /// GP5 stores the two strum bytes swapped: a non-zero "up" byte is a downward strum.
+    public var strum: StrumDirection? {
+        guard let stroke = effects?.stroke else { return nil }
+        if stroke.up > 0 { return .down }
+        if stroke.down > 0 { return .up }
+        return nil
+    }
+
     /// Length in ticks (a quarter note is 960). Empty beats take no time.
     public var ticks: Int {
         guard status != 0 else { return 0 }

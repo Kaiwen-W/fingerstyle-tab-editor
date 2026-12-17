@@ -105,6 +105,17 @@ import Testing
                 """))
     }
 
+    @Test func techniqueMarksShowInTheTab() throws {
+        let text = TextDump.song(
+            try GP5.read(Array(RepoFiles.data("Fixtures/generated/techniques.gp5"))))
+        for mark in [
+            "5h", "5r", "5m", "5~", "{5}", "x", "(5)", "5b", "5/", "5\\/", "/\\5", "<5>", "[5]",
+        ] {
+            #expect(text.contains(mark), "missing \(mark)")
+        }
+        #expect(text.contains("h hammer/pull"))  // the legend explains the marks
+    }
+
     @Test func tiesDeadNotesAndBothVoicesShowInTheTab() throws {
         let text = TextDump.song(
             try GP5.read(Array(RepoFiles.data("gp5-examples/no-punctuation.gp5"))))

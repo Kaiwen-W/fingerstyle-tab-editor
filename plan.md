@@ -195,10 +195,12 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Found a PyGuitarPro 0.11 bug: a tied note can resolve against an identical earlier beat (no-punctuation bar 47 beat 9; MuseScore confirms fret 3). Our reference tooling patches that one function. The patch changes exactly that one value, and a test pins it.
 - Prove: `scripts/test.sh GP5BeatTests` · `scripts/tabtool dump gp5-examples/soft-spot.gp5`
 
-**S1.5 Effects, chords, mix-table changes** (adds `scripts/pygp make-fixtures`)
-- Tests first (`GP5EffectTests`): one generated fixture per technique; every note/beat effect, chord diagram and mix-table change matches PyGuitarPro.
-- [ ] `scripts/compare.sh` prints `MATCH` for every real and generated fixture.
-- [ ] The ASCII dump shows technique marks.
+**S1.5 Effects, chords, mix-table changes** — done 2026-12-17
+- Tests first (`GP5EffectTests`, plus technique fields in `GP5BeatTests`): every note/beat effect, chord diagram and mix-table change matches PyGuitarPro.
+- [x] Generated `techniques.gp5` (5.10) and `techniques-500.gp5` (5.00): 44 techniques, one per beat; both open in MuseScore. (The first version had a lone triplet and an overfull bar, which MuseScore rejects. Fixed in the generator.)
+- [x] `scripts/compare.sh` prints `MATCH` on every section for all six fixtures.
+- [x] Each technique sits under the right name in our model (hammer, bend, harmonics, strum direction, chord frets, mix tempo…).
+- [x] The ASCII dump shows technique marks with a legend (`5h`, `5b`, `5~`, `5/`, `<5>`, `[5]`, `{5}`, `(5)`, `x`, `5m`, `5r`).
 - Prove: `scripts/test.sh GP5EffectTests` · `for f in gp5-examples/*.gp5 Fixtures/generated/*.gp5; do scripts/compare.sh "$f"; done`
 
 **S1.6 Writer and full round trip**

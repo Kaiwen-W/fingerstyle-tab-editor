@@ -736,68 +736,282 @@
           {
             "beats": [
               {
+                "chord": {
+                  "add": false,
+                  "barres": [],
+                  "bass": 9,
+                  "eleventh": 0,
+                  "extension": 0,
+                  "fifth": 0,
+                  "fingerings": [
+                    -2,
+                    -2,
+                    -2,
+                    -2,
+                    -2,
+                    -2,
+                    -2
+                  ],
+                  "firstFret": 0,
+                  "name": "Am",
+                  "newFormat": true,
+                  "ninth": 0,
+                  "omissions": [
+                    true,
+                    true,
+                    true,
+                    true,
+                    true,
+                    true,
+                    true
+                  ],
+                  "root": 9,
+                  "sharp": true,
+                  "show": false,
+                  "strings": [
+                    -1,
+                    -1,
+                    -1,
+                    -1,
+                    -1,
+                    -1
+                  ],
+                  "tonality": 0,
+                  "type": 4
+                },
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 0,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1
                 ]
               },
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 2,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": "(T)",
                 "tuplet": [
                   1,
                   1
                 ]
               },
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 3,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1
                 ]
               },
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 5,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1
@@ -816,68 +1030,240 @@
           {
             "beats": [
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 3,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1
                 ]
               },
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 2,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1
                 ]
               },
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 0,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1
                 ]
               },
               {
+                "chord": null,
+                "display": {
+                  "beamDirection": 0,
+                  "breakBeam": false,
+                  "breakSecondary": 0,
+                  "breakSecondaryTuplet": false,
+                  "forceBeam": false,
+                  "forceBracket": false,
+                  "tupletBracket": 0
+                },
                 "dotted": false,
                 "duration": 4,
+                "effects": {
+                  "fadeIn": false,
+                  "pickStroke": 0,
+                  "rasgueado": false,
+                  "slap": 0,
+                  "stroke": [
+                    0,
+                    0
+                  ],
+                  "tremoloBar": null,
+                  "vibrato": false
+                },
+                "mixTableChange": null,
                 "notes": [
                   {
+                    "accent": false,
+                    "bend": null,
+                    "durationPercent": "1.0",
+                    "ghost": false,
+                    "grace": null,
+                    "hammer": false,
+                    "harmonic": null,
+                    "heavyAccent": false,
+                    "leftFinger": -1,
+                    "letRing": false,
+                    "palmMute": false,
+                    "rightFinger": -1,
+                    "slides": [],
+                    "staccato": false,
                     "string": 2,
+                    "swapAccidentals": false,
+                    "tremoloPicking": null,
+                    "trill": null,
                     "type": 1,
                     "value": 0,
-                    "velocity": 95
+                    "velocity": 95,
+                    "vibrato": false
                   }
                 ],
+                "octave": 0,
                 "status": 1,
+                "text": null,
                 "tuplet": [
                   1,
                   1

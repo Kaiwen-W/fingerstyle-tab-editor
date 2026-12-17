@@ -22,7 +22,10 @@ public enum TextDump {
         }
         for (index, track) in song.tracks.enumerated() where !track.isPercussion {
             lines.append("")
-            lines.append("  track \(index + 1) tab (x = dead note, (n) = tied note)")
+            lines.append("  track \(index + 1) tab")
+            lines.append(
+                "  marks: h hammer/pull, b bend, ~ vibrato, / \\ slides, m palm mute, r let ring, "
+                    + "x dead, (n) tie, {n} ghost, <n> natural harmonic, [n] other harmonic")
             lines += asciiTab(track)
         }
         return lines.joined(separator: "\n")
@@ -61,11 +64,7 @@ public enum TextDump {
             for (beat, beatFrets) in zip(voice.beats, voiceFrets) {
                 var column = cells[tick] ?? [:]
                 for (note, fret) in zip(beat.notes, beatFrets) where column[note.string] == nil {
-                    switch note.value?.kind {
-                    case 3: column[note.string] = "x"
-                    case 2: column[note.string] = "(\(fret))"
-                    default: column[note.string] = "\(fret)"
-                    }
+                    column[note.string] = cellText(note, fret: fret)
                 }
                 cells[tick] = column
                 tick += beat.ticks
@@ -81,6 +80,37 @@ public enum TextDump {
                     + "-"
             }
         }
+    }
+
+    /// A note as ASCII tab: the fret with technique marks around it (see the legend).
+    private static func cellText(_ note: Note, fret: Int) -> String {
+        if note.value?.isDead == true { return "x" }
+        let effects = note.effects
+        var core = "\(fret)"
+        if note.value?.isTie == true {
+            core = "(\(fret))"
+        } else if note.isGhost {
+            core = "{\(fret)}"
+        }
+        switch effects?.harmonic {
+        case .natural: core = "<\(fret)>"
+        case .some: core = "[\(fret)]"
+        case nil: break
+        }
+        let slide = effects?.slide ?? 0
+        var prefix = ""
+        if slide & 0x10 != 0 { prefix += "/" }  // slide in from below
+        if slide & 0x20 != 0 { prefix += "\\" }  // slide in from above
+        var suffix = ""
+        if effects?.isHammer == true { suffix += "h" }
+        if effects?.bend != nil { suffix += "b" }
+        if effects?.isVibrato == true { suffix += "~" }
+        if slide & 0x03 != 0 { suffix += "/" }  // slide to the next note
+        if slide & 0x04 != 0 { suffix += "\\" }  // slide out downwards
+        if slide & 0x08 != 0 { suffix += "/" }  // slide out upwards
+        if effects?.isPalmMute == true { suffix += "m" }
+        if effects?.isLetRing == true { suffix += "r" }
+        return prefix + core + suffix
     }
 
     private static func pitchLetters(_ midi: Int) -> String {

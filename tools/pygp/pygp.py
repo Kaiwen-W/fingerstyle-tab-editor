@@ -374,24 +374,105 @@ def read_tracks(r, song, count, channels):
 
 
 def read_measures(r, song):
-    """Bars per track: voices, beats and notes (basic fields; techniques come in S1.5)."""
+    """Bars per track: voices, beats and notes with every technique, as PyGuitarPro reads them."""
     r.readMeasures(song)
+    is_510 = r.versionTuple > (5, 0, 0)
+    string_counts = [len(track.strings) for track in song.tracks]
+
+    def bend_json(bend):
+        # Points are as PyGuitarPro converts them: position 0-12, value in semitones (rounded).
+        if bend is None:
+            return None
+        return {"type": bend.type.value, "value": bend.value,
+                "points": [[p.position, p.value, p.vibrato] for p in bend.points]}
+
+    def harmonic_json(h):
+        if h is None:
+            return None
+        if isinstance(h, m.ArtificialHarmonic):
+            return {"type": h.type, "pitch": [h.pitch.just, h.pitch.accidental], "octave": h.octave.value}
+        if isinstance(h, m.TappedHarmonic):
+            return {"type": h.type, "fret": h.fret}
+        return {"type": h.type}
 
     def note_json(note):
+        e = note.effect
+        g, tp, tr = e.grace, e.tremoloPicking, e.trill
         # value: PyGuitarPro replaces a tied note's stored fret with the fret it continues.
-        # velocity: 95 (forte) when the note stores no dynamic.
-        return {"string": note.string, "value": note.value, "type": note.type.value,
-                "velocity": note.velocity}
+        # velocity: 95 (forte) when the note stores no dynamic. type: 0 when not stored.
+        return {
+            "string": note.string, "value": note.value, "type": note.type.value, "velocity": note.velocity,
+            "heavyAccent": e.heavyAccentuatedNote, "ghost": e.ghostNote, "accent": e.accentuatedNote,
+            "leftFinger": e.leftHandFinger.value, "rightFinger": e.rightHandFinger.value,
+            "durationPercent": repr(note.durationPercent), "swapAccidentals": note.swapAccidentals,
+            "hammer": e.hammer, "letRing": e.letRing, "staccato": e.staccato, "palmMute": e.palmMute,
+            "vibrato": e.vibrato, "bend": bend_json(e.bend),
+            "grace": None if g is None else {
+                "fret": g.fret, "velocity": g.velocity, "transition": g.transition.value,
+                "duration": g.duration, "isDead": g.isDead, "isOnBeat": g.isOnBeat},
+            "tremoloPicking": None if tp is None else tp.duration.value,
+            "slides": [slide.value for slide in e.slides],
+            "harmonic": harmonic_json(e.harmonic),
+            "trill": None if tr is None else {"fret": tr.fret, "duration": tr.duration.value},
+        }
 
-    def beat_json(beat):
-        d = beat.duration
-        return {"status": beat.status.value, "duration": d.value, "dotted": d.isDotted,
-                "tuplet": [d.tuplet.enters, d.tuplet.times],
-                "notes": [note_json(n) for n in beat.notes]}
+    def chord_json(c, strings):
+        if c is None:
+            return None
+        result = {"newFormat": c.newFormat, "name": c.name, "firstFret": c.firstFret,
+                  "strings": list(c.strings)}
+        if c.newFormat:
+            result.update({
+                "sharp": c.sharp, "root": c.root.just, "type": c.type.value,
+                "extension": c.extension.value, "bass": c.bass.just, "tonality": c.tonality.value,
+                "add": c.add, "fifth": c.fifth.value, "ninth": c.ninth.value,
+                "eleventh": c.eleventh.value, "barres": [[b.fret, b.start, b.end] for b in c.barres],
+                "omissions": list(c.omissions), "fingerings": [f.value for f in c.fingerings],
+                "show": c.show})
+        return result
 
-    return [[{"voices": [{"beats": [beat_json(b) for b in voice.beats]} for voice in measure.voices],
+    def mix_json(t):
+        if t is None:
+            return None
+        def item(i):
+            return None if i is None else [i.value, i.duration, i.allTracks]
+        return {
+            "instrument": None if t.instrument is None else t.instrument.value,
+            "rse": None if t.instrument is None else [
+                t.rse.instrument, t.rse.unknown, t.rse.soundBank, t.rse.effectNumber],
+            "volume": item(t.volume), "balance": item(t.balance), "chorus": item(t.chorus),
+            "reverb": item(t.reverb), "phaser": item(t.phaser), "tremolo": item(t.tremolo),
+            "tempo": item(t.tempo), "tempoName": t.tempoName, "hideTempo": t.hideTempo,
+            "wah": [t.wah.value, t.wah.display], "useRSE": t.useRSE,
+            "rseEffect": t.rse.effect if is_510 else None,
+            "rseEffectCategory": t.rse.effectCategory if is_510 else None,
+        }
+
+    def beat_json(beat, strings):
+        d, e, dsp = beat.duration, beat.effect, beat.display
+        stroke = e.stroke
+        return {
+            "status": beat.status.value, "duration": d.value, "dotted": d.isDotted,
+            "tuplet": [d.tuplet.enters, d.tuplet.times],
+            "notes": [note_json(n) for n in beat.notes],
+            "text": beat.text, "octave": beat.octave.value,
+            "display": {
+                "breakBeam": dsp.breakBeam, "forceBeam": dsp.forceBeam,
+                "beamDirection": dsp.beamDirection.value, "tupletBracket": dsp.tupletBracket.value,
+                "breakSecondary": dsp.breakSecondary, "breakSecondaryTuplet": dsp.breakSecondaryTuplet,
+                "forceBracket": dsp.forceBracket},
+            "effects": {
+                "vibrato": e.vibrato, "fadeIn": e.fadeIn, "slap": e.slapEffect.value,
+                "tremoloBar": bend_json(e.tremoloBar),
+                "stroke": [0, 0] if stroke is None else [stroke.direction.value, stroke.value],
+                "rasgueado": e.hasRasgueado, "pickStroke": e.pickStroke.value},
+            "chord": chord_json(e.chord, strings),
+            "mixTableChange": mix_json(e.mixTableChange),
+        }
+
+    return [[{"voices": [{"beats": [beat_json(b, strings) for b in voice.beats]} for voice in measure.voices],
               "lineBreak": measure.lineBreak.value}
-             for measure in track.measures] for track in song.tracks]
+             for measure in track.measures] for track, strings in zip(song.tracks, string_counts)]
 
 
 def reference(path):
@@ -501,6 +582,137 @@ def make_structure_fixture(folder):
     print(f"wrote {target}")
 
 
+def technique_beats():
+    """(label, customise(beat, note, voice)) for one beat each; the note starts as fret 5, string 3.
+    A customiser may return extra beats to place right after its beat."""
+    e = lambda note: note.effect  # noqa: E731
+    def chord(beat, note, voice):
+        perfect = m.ChordAlteration.perfect
+        beat.effect.chord = m.Chord(
+            length=6, sharp=True, root=m.PitchClass(0), type=m.ChordType.major,
+            extension=m.ChordExtension.none, bass=m.PitchClass(0), tonality=perfect, add=False,
+            name="C", fifth=perfect, ninth=perfect, eleventh=perfect, firstFret=1,
+            strings=[0, 1, 0, 2, 3, -1], barres=[m.Barre(fret=1, start=1, end=2)],
+            omissions=[True] * 7, fingerings=[m.Fingering.index] + [m.Fingering(-2)] * 6,
+            show=True, newFormat=True)
+
+    def mix(beat, note, voice):
+        change = m.MixTableChange(tempo=m.MixTableItem(90, 2), tempoName="Slower",
+                                  volume=m.MixTableItem(10, 1, allTracks=True), hideTempo=False)
+        change.wah = m.WahEffect(value=-1, display=False)
+        beat.effect.mixTableChange = change
+
+    def strum(direction):
+        def apply(beat, note, voice):
+            for string, fret in [(2, 5), (1, 5)]:
+                beat.notes.append(m.Note(beat, value=fret, string=string, type=m.NoteType.normal))
+            beat.effect.stroke = m.BeatStroke(direction, m.Duration.sixteenth)
+        return apply
+
+    def tie(beat, note, voice):
+        note.type = m.NoteType.tie
+
+    def rest(beat, note, voice):
+        beat.notes.clear()
+        beat.status = m.BeatStatus.rest
+
+    def dotted(beat, note, voice):
+        """A dotted eighth then a sixteenth: one beat, so the bar stays full but not overfull."""
+        beat.duration = m.Duration(value=8, isDotted=True)
+        after = m.Beat(voice, duration=m.Duration(value=16), status=m.BeatStatus.normal)
+        after.notes.append(m.Note(after, value=7, string=3, type=m.NoteType.normal))
+        return [after]
+
+    def triplet(beat, note, voice):
+        """A complete group of three triplet eighths (a lone triplet note makes MuseScore fail)."""
+        beat.duration = m.Duration(value=8, tuplet=m.Tuplet(3, 2))
+        extra = []
+        for fret in (7, 8):
+            more = m.Beat(voice, duration=m.Duration(value=8, tuplet=m.Tuplet(3, 2)), status=m.BeatStatus.normal)
+            more.notes.append(m.Note(more, value=fret, string=3, type=m.NoteType.normal))
+            extra.append(more)
+        return extra
+
+    return [
+        ("hammer", lambda b, n, v: setattr(e(n), "hammer", True)),
+        ("let ring", lambda b, n, v: setattr(e(n), "letRing", True)),
+        ("staccato", lambda b, n, v: setattr(e(n), "staccato", True)),
+        ("palm mute", lambda b, n, v: setattr(e(n), "palmMute", True)),
+        ("vibrato", lambda b, n, v: setattr(e(n), "vibrato", True)),
+        ("heavy accent", lambda b, n, v: setattr(e(n), "heavyAccentuatedNote", True)),
+        ("accent", lambda b, n, v: setattr(e(n), "accentuatedNote", True)),
+        ("ghost", lambda b, n, v: setattr(e(n), "ghostNote", True)),
+        ("dead", lambda b, n, v: setattr(n, "type", m.NoteType.dead)),
+        ("tie", tie),
+        ("fingering", lambda b, n, v: (setattr(e(n), "leftHandFinger", m.Fingering.index),
+                                       setattr(e(n), "rightHandFinger", m.Fingering.middle))),
+        ("dynamic pp", lambda b, n, v: setattr(n, "velocity", m.Velocities.pianissimo)),
+        ("bend", lambda b, n, v: setattr(e(n), "bend", m.BendEffect(
+            type=m.BendType.bend, value=100,
+            points=[m.BendPoint(0, 0), m.BendPoint(6, 2), m.BendPoint(12, 2, vibrato=True)]))),
+        ("grace", lambda b, n, v: setattr(e(n), "grace", m.GraceEffect(
+            fret=3, duration=16, transition=m.GraceEffectTransition.hammer,
+            velocity=m.Velocities.mezzoForte, isOnBeat=True))),
+        ("tremolo picking", lambda b, n, v: setattr(e(n), "tremoloPicking",
+                                                    m.TremoloPickingEffect(duration=m.Duration(value=16)))),
+        ("shift slide", lambda b, n, v: setattr(e(n), "slides", [m.SlideType.shiftSlideTo])),
+        ("legato slide", lambda b, n, v: setattr(e(n), "slides", [m.SlideType.legatoSlideTo])),
+        ("slide out", lambda b, n, v: setattr(e(n), "slides", [m.SlideType.outDownwards, m.SlideType.outUpwards])),
+        ("slide in", lambda b, n, v: setattr(e(n), "slides", [m.SlideType.intoFromBelow, m.SlideType.intoFromAbove])),
+        ("natural harmonic", lambda b, n, v: setattr(e(n), "harmonic", m.NaturalHarmonic())),
+        ("artificial harmonic", lambda b, n, v: setattr(e(n), "harmonic", m.ArtificialHarmonic(
+            pitch=m.PitchClass(4, 1), octave=m.Octave.ottava))),
+        ("tapped harmonic", lambda b, n, v: setattr(e(n), "harmonic", m.TappedHarmonic(fret=12))),
+        ("pinch harmonic", lambda b, n, v: setattr(e(n), "harmonic", m.PinchHarmonic())),
+        ("semi harmonic", lambda b, n, v: setattr(e(n), "harmonic", m.SemiHarmonic())),
+        ("trill", lambda b, n, v: setattr(e(n), "trill", m.TrillEffect(fret=7, duration=m.Duration(value=32)))),
+        ("strum down", strum(m.BeatStrokeDirection.down)),
+        ("strum up", strum(m.BeatStrokeDirection.up)),
+        ("rasgueado", lambda b, n, v: setattr(b.effect, "hasRasgueado", True)),
+        ("pick stroke", lambda b, n, v: setattr(b.effect, "pickStroke", m.BeatStrokeDirection.up)),
+        ("tapping", lambda b, n, v: setattr(b.effect, "slapEffect", m.SlapEffect.tapping)),
+        ("slapping", lambda b, n, v: setattr(b.effect, "slapEffect", m.SlapEffect.slapping)),
+        ("popping", lambda b, n, v: setattr(b.effect, "slapEffect", m.SlapEffect.popping)),
+        ("fade in", lambda b, n, v: setattr(b.effect, "fadeIn", True)),
+        ("wide vibrato", lambda b, n, v: setattr(b.effect, "vibrato", True)),
+        ("tremolo bar", lambda b, n, v: setattr(b.effect, "tremoloBar", m.BendEffect(
+            type=m.BendType.dip, value=50, points=[m.BendPoint(0, 0), m.BendPoint(6, -2), m.BendPoint(12, 0)]))),
+        ("chord diagram", chord),
+        ("text", lambda b, n, v: setattr(b, "text", "Close, like speech")),
+        ("mix: tempo and volume", mix),
+        ("triplet", triplet),
+        ("dotted", dotted),
+        ("rest", rest),
+        ("8va", lambda b, n, v: setattr(b, "octave", m.Octave.ottava)),
+        ("short note", lambda b, n, v: setattr(n, "durationPercent", 0.5)),
+        ("swap accidentals", lambda b, n, v: setattr(n, "swapAccidentals", True)),
+    ]
+
+
+def make_techniques_fixtures(folder):
+    """One technique per quarter-note beat (4 per bar), written as GP 5.10 and 5.00."""
+    spec = technique_beats()
+    for version, name in [((5, 1, 0), "techniques.gp5"), ((5, 0, 0), "techniques-500.gp5")]:
+        song = guitarpro.Song()
+        song.title = "Techniques fixture"
+        song.versionTuple = version
+        track = song.tracks[0]
+        track.name = "Guitar"
+        for _ in range((len(spec) + 3) // 4 - 1):
+            song.newMeasure()
+        for index, (label, customise) in enumerate(spec):
+            voice = track.measures[index // 4].voices[0]
+            beat = m.Beat(voice, duration=m.Duration(value=4), status=m.BeatStatus.normal)
+            note = m.Note(beat, value=5, string=3, type=m.NoteType.normal)
+            beat.notes.append(note)
+            extra = customise(beat, note, voice)
+            voice.beats.append(beat)
+            voice.beats.extend(extra if isinstance(extra, list) else [])
+        target = Path(folder) / name
+        guitarpro.write(song, str(target))
+        print(f"wrote {target} ({len(spec)} techniques)")
+
+
 def main(argv):
     commands = {"inventory", "roundtrip", "make-fixtures", "json", "references", "compare"}
     if len(argv) < 2 or argv[1] not in commands:
@@ -515,6 +727,7 @@ def main(argv):
     elif command == "make-fixtures" and len(args) == 1:
         make_lyrics_thump_fixture(args[0])
         make_structure_fixture(args[0])
+        make_techniques_fixtures(args[0])
     elif command == "json" and len(args) == 1:
         sys.stdout.write(to_json(reference(args[0])))
     elif command == "references" and args in ([], ["--check"]):
