@@ -1,0 +1,335 @@
+import CoreGraphics
+import CoreText
+import TabKit
+
+/// Where everything in one track's tab goes, as plain numbers (points, top-left origin, y down).
+/// Drawing (`TabDrawing`) only paints what this says, so the layout can be tested without pixels.
+public struct TabLayout: Sendable, Equatable {
+    /// One line of tab: a label row (bar numbers, section name), the strings, and room for rhythm.
+    public struct Line: Sendable, Equatable {
+        public var top: CGFloat
+        public var height: CGFloat
+        /// x where the strings start (right of the string names) and end (the last bar line).
+        public var staffLeft: CGFloat
+        public var staffRight: CGFloat
+        /// y of each string, highest string first.
+        public var stringYs: [CGFloat]
+        /// The parts of each string's line that are drawn: gaps are left around numbers.
+        public var stringSegments: [[ClosedRange<CGFloat>]]
+        public var bars: [Bar]
+        public var labels: [Label]
+
+        public var staffTop: CGFloat { stringYs.first ?? top }
+        public var staffBottom: CGFloat { stringYs.last ?? top }
+    }
+
+    public struct Bar: Sendable, Equatable {
+        /// 0-based bar number in the song.
+        public var index: Int
+        /// x of the bar lines before and after it.
+        public var left: CGFloat
+        public var right: CGFloat
+        public var notes: [NoteMark]
+    }
+
+    /// A fret number (or `x` for a dead note) on a string.
+    public struct NoteMark: Sendable, Equatable {
+        /// 1 = highest string.
+        public var string: Int
+        public var text: String
+        /// The number's box: as wide as the text, as tall as a digit, centred on the string.
+        /// Its bottom edge is the text's baseline.
+        public var frame: CGRect
+    }
+
+    public struct Label: Sendable, Equatable {
+        public enum Kind: Sendable, Equatable {
+            case barNumber, sectionName, stringName
+        }
+
+        public var kind: Kind
+        public var text: String
+        /// The text's box (as tall as a capital letter); its bottom edge is the baseline.
+        public var frame: CGRect
+        /// Section names are drawn in a box this size.
+        public var box: CGRect?
+    }
+
+    public var width: CGFloat
+    public var style: TabStyle
+    public var lines: [Line] = []
+
+    /// Lays out track `track` of `song` in lines `width` points wide.
+    public init(song: Song, track: Int, width: CGFloat, style: TabStyle = .standard) {
+        self.width = width
+        self.style = style
+        guard song.tracks.indices.contains(track) else { return }
+        var builder = Builder(song: song, track: song.tracks[track], style: style)
+        lines = builder.lines(width: width)
+    }
+
+    public var height: CGFloat { lines.last.map { $0.top + $0.height } ?? 0 }
+
+    public func lineIndex(ofBar bar: Int) -> Int? {
+        lines.firstIndex { line in line.bars.contains { $0.index == bar } }
+    }
+
+    /// The line at height `y` (the first or last line when `y` is above or below them all).
+    public func lineIndex(atY y: CGFloat) -> Int? {
+        guard !lines.isEmpty else { return nil }
+        return lines.firstIndex { y < $0.top + $0.height } ?? lines.count - 1
+    }
+
+    /// The area a bar covers, from its label row to its lowest string.
+    public func barFrame(_ bar: Int) -> CGRect? {
+        guard let line = lineIndex(ofBar: bar).map({ lines[$0] }),
+            let found = line.bars.first(where: { $0.index == bar })
+        else { return nil }
+        return CGRect(
+            x: found.left, y: line.top, width: found.right - found.left,
+            height: line.staffBottom + 4 - line.top)
+    }
+}
+
+/// Builds the lines: measures each bar, breaks the bars into lines, places everything.
+private struct Builder {
+    /// A bar measured but not yet placed on a line.
+    struct MeasuredBar {
+        struct Note {
+            var string: Int
+            var text: String
+            var width: CGFloat
+        }
+
+        var index: Int
+        /// The notes drawn in each column, left to right.
+        var columns: [[Note]]
+        var spacing: BarSpacing
+    }
+
+    let song: Song
+    let track: Track
+    let style: TabStyle
+    let fonts: TabFonts
+    let stringCount: Int
+    private var widths: [String: CGFloat] = [:]
+
+    init(song: Song, track: Track, style: TabStyle) {
+        self.song = song
+        self.track = track
+        self.style = style
+        fonts = TabFonts(style: style)
+        stringCount = track.openStrings.count
+    }
+
+    mutating func lines(width: CGFloat) -> [TabLayout.Line] {
+        guard stringCount > 0 else { return [] }
+        let frets = track.resolvedFrets()
+        let count = min(song.measureHeaders.count, track.measures.count)
+        let bars = (0..<count).map { measure(bar: $0, frets: frets[$0]) }
+        let available = max(1, width - style.stringNamesWidth)
+        var lines: [TabLayout.Line] = []
+        var top: CGFloat = 0
+        for group in groups(bars, available: available) {
+            let line = place(group.map { bars[$0] }, top: top, available: available)
+            lines.append(line)
+            top += line.height
+        }
+        return lines
+    }
+
+    // MARK: Measuring a bar
+
+    /// The bar's columns: every moment a beat starts, in either voice. Held (tied) notes are not
+    /// drawn; where both voices play the same string at once, voice 1's note is shown.
+    private mutating func measure(bar index: Int, frets: [[[Int]]]) -> MeasuredBar {
+        let signature = song.timeSignature(ofBar: index)
+        let barDuration = Int(signature.numerator) * 3840 / max(1, Int(signature.denominator))
+        var texts: [Int: [Int: String]] = [:]  // tick -> string -> text
+        for (voice, voiceFrets) in zip(track.measures[index].voices, frets) {
+            var tick = 0
+            for (beat, beatFrets) in zip(voice.beats, voiceFrets) where beat.status != 0 {
+                var column = texts[tick] ?? [:]
+                for (note, fret) in zip(beat.notes, beatFrets)
+                where (1...stringCount).contains(note.string) && column[note.string] == nil
+                    && note.value?.isTie != true
+                {
+                    column[note.string] = note.value?.isDead == true ? "x" : "\(fret)"
+                }
+                texts[tick] = column
+                tick += beat.ticks
+            }
+        }
+        let ticks = texts.keys.sorted()
+        var columns: [[MeasuredBar.Note]] = []
+        var spacingColumns: [BarSpacing.Column] = []
+        for (position, tick) in ticks.enumerated() {
+            let next = position + 1 < ticks.count ? ticks[position + 1] : max(barDuration, tick)
+            let notes = (texts[tick] ?? [:]).sorted { $0.key < $1.key }.map {
+                MeasuredBar.Note(string: $0.key, text: $0.value, width: fretWidth($0.value))
+            }
+            columns.append(notes)
+            spacingColumns.append(
+                .init(duration: next - tick, textWidth: notes.map(\.width).max() ?? 0))
+        }
+        return MeasuredBar(
+            index: index, columns: columns,
+            spacing: BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style))
+    }
+
+    private mutating func fretWidth(_ text: String) -> CGFloat {
+        if let known = widths[text] { return known }
+        let width = TabFonts.width(text, font: fonts.fret)
+        widths[text] = width
+        return width
+    }
+
+    // MARK: Breaking into lines
+
+    /// Bar indices per line. Each section (from one marker to the next) starts a new line, and
+    /// its bars are shared evenly between as few lines as hold them.
+    private func groups(_ bars: [MeasuredBar], available: CGFloat) -> [[Int]] {
+        var starts =
+            [0] + song.measureHeaders.indices.filter { song.measureHeaders[$0].marker != nil }
+        starts = Array(Set(starts.filter { $0 < bars.count })).sorted()
+        var groups: [[Int]] = []
+        for (number, start) in starts.enumerated() {
+            let end = number + 1 < starts.count ? starts[number + 1] : bars.count
+            let section = Array(start..<end)
+            let natural = section.reduce(0) { $0 + bars[$1].spacing.naturalWidth }
+            var count = max(1, Int((natural / available).rounded(.up)))
+            while true {
+                let chunks = Self.split(section, into: count)
+                let fits = chunks.allSatisfy { chunk in
+                    chunk.reduce(0) { $0 + bars[$1].spacing.naturalWidth } <= available
+                }
+                if fits || count >= section.count {
+                    groups += chunks
+                    break
+                }
+                count += 1
+            }
+        }
+        return groups
+    }
+
+    /// `items` in `count` runs whose lengths differ by at most one (longer runs first).
+    static func split(_ items: [Int], into count: Int) -> [[Int]] {
+        let count = min(max(count, 1), max(items.count, 1))
+        let base = items.count / count
+        let extra = items.count % count
+        var runs: [[Int]] = []
+        var start = 0
+        for run in 0..<count {
+            let length = base + (run < extra ? 1 : 0)
+            runs.append(Array(items[start..<(start + length)]))
+            start += length
+        }
+        return runs
+    }
+
+    // MARK: Placing a line
+
+    private mutating func place(
+        _ group: [MeasuredBar], top: CGFloat, available: CGFloat
+    ) -> TabLayout.Line {
+        let fit = LineFit.fitting(group.map(\.spacing), into: available, style: style)
+        let staffTop = top + style.labelRowHeight
+        let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
+        let digitHeight = CTFontGetCapHeight(fonts.fret)
+        let staffLeft = style.stringNamesWidth
+        var x = staffLeft
+        var bars: [TabLayout.Bar] = []
+        for measured in group {
+            let placed = measured.spacing.placed(fit)
+            var notes: [TabLayout.NoteMark] = []
+            for (column, position) in zip(measured.columns, placed.positions) {
+                for note in column {
+                    let frame = CGRect(
+                        x: x + position - note.width / 2,
+                        y: stringYs[note.string - 1] - digitHeight / 2, width: note.width,
+                        height: digitHeight)
+                    notes.append(.init(string: note.string, text: note.text, frame: frame))
+                }
+            }
+            bars.append(
+                .init(index: measured.index, left: x, right: x + placed.width, notes: notes))
+            x += placed.width
+        }
+        let notes = bars.flatMap(\.notes)
+        let segments = (1...stringCount).map { string in
+            Self.segments(
+                from: staffLeft, to: x,
+                avoiding: notes.filter { $0.string == string }.map {
+                    ($0.frame.minX - style.lineClearance)...($0.frame.maxX + style.lineClearance)
+                })
+        }
+        return TabLayout.Line(
+            top: top,
+            height: style.labelRowHeight + CGFloat(stringCount - 1) * style.stringSpacing
+                + style.rhythmSpace,
+            staffLeft: staffLeft, staffRight: x, stringYs: stringYs, stringSegments: segments,
+            bars: bars,
+            labels: stringNames(at: stringYs) + barLabels(bars, top: top, staffLeft: staffLeft))
+    }
+
+    /// The parts of `left...right` outside every hole.
+    static func segments(
+        from left: CGFloat, to right: CGFloat, avoiding holes: [ClosedRange<CGFloat>]
+    ) -> [ClosedRange<CGFloat>] {
+        var result: [ClosedRange<CGFloat>] = []
+        var x = left
+        for hole in holes.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if hole.lowerBound > x { result.append(x...min(hole.lowerBound, right)) }
+            x = max(x, hole.upperBound)
+        }
+        if x < right { result.append(x...right) }
+        return result
+    }
+
+    /// e B G D A E (the top string in lower case), centred left of the strings.
+    private func stringNames(at stringYs: [CGFloat]) -> [TabLayout.Label] {
+        let capHeight = CTFontGetCapHeight(fonts.label)
+        return zip(track.tuning.prefix(stringCount), stringYs).enumerated().map { index, pair in
+            var name = SongOverview.noteName(Int(pair.0))
+            if index == 0 { name = name.lowercased() }
+            let width = TabFonts.width(name, font: fonts.label)
+            let frame = CGRect(
+                x: style.stringNamesWidth / 2 - width / 2, y: pair.1 - capHeight / 2,
+                width: width, height: capHeight)
+            return .init(kind: .stringName, text: name, frame: frame)
+        }
+    }
+
+    /// A number over every bar; a section's name in a box after the number of its first bar.
+    /// Numbers a long name would cover are left out.
+    private func barLabels(
+        _ bars: [TabLayout.Bar], top: CGFloat, staffLeft: CGFloat
+    ) -> [TabLayout.Label] {
+        let baseline = top + style.labelRowHeight - 7
+        let numberHeight = CTFontGetCapHeight(fonts.label)
+        let sectionHeight = CTFontGetCapHeight(fonts.section)
+        var labels: [TabLayout.Label] = []
+        var coveredUntil = -CGFloat.infinity
+        for (position, bar) in bars.enumerated() {
+            let text = "\(bar.index + 1)"
+            let number = CGRect(
+                x: position == 0 ? staffLeft : bar.left + 3, y: baseline - numberHeight,
+                width: TabFonts.width(text, font: fonts.label), height: numberHeight)
+            var after = number.minX
+            if number.minX >= coveredUntil {
+                labels.append(.init(kind: .barNumber, text: text, frame: number))
+                after = number.maxX
+            }
+            guard let marker = song.measureHeaders[bar.index].marker else { continue }
+            let name = SongOverview.sectionName(marker)
+            let frame = CGRect(
+                x: after + 5 + 4, y: baseline - sectionHeight,
+                width: TabFonts.width(name, font: fonts.section), height: sectionHeight)
+            let box = frame.insetBy(dx: -4, dy: -3)
+            labels.append(.init(kind: .sectionName, text: name, frame: frame, box: box))
+            coveredUntil = box.maxX + 4
+        }
+        return labels
+    }
+}

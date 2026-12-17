@@ -60,8 +60,7 @@ public struct SongOverview: Equatable, Sendable {
 
         sections = song.measureHeaders.enumerated().compactMap { index, bar in
             guard let marker = bar.marker else { return nil }
-            let name = marker.title.trimmed
-            return Section(name: name.isEmpty ? "Untitled section" : name, bar: index + 1)
+            return Section(name: Self.sectionName(marker), bar: index + 1)
         }
 
         let bars = song.measureHeaders.count
@@ -91,8 +90,14 @@ public struct SongOverview: Equatable, Sendable {
     /// E2 A2 D3 G3 B3 E4, lowest string first.
     private static let standardTuning: [Int32] = [40, 45, 50, 55, 59, 64]
 
+    /// A section's name as shown in the sidebar and above the tab.
+    public static func sectionName(_ marker: Marker) -> String {
+        let name = marker.title.trimmed
+        return name.isEmpty ? "Untitled section" : name
+    }
+
     /// Flats, as guitarists usually name lowered tunings (E♭ standard, drop D♭).
-    private static func noteName(_ midi: Int) -> String {
+    public static func noteName(_ midi: Int) -> String {
         let names = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
         return names[((midi % 12) + 12) % 12]
     }
