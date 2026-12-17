@@ -9,6 +9,9 @@ step() { printf '\n==> %s\n' "$1"; }
 step "Lint (swift format, strict)"
 swift format lint --strict --recursive --parallel Packages App
 
+step "PyGuitarPro reference files up to date"
+scripts/pygp references --check
+
 step "Generate Xcode project (xcodegen)"
 xcodegen generate --quiet
 

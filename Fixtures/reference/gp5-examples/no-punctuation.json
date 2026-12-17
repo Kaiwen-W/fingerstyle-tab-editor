@@ -1,0 +1,682 @@
+{
+  "header": {
+    "album": "",
+    "artist": "beabadoobee",
+    "copyright": "",
+    "directions": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "hideTempo": false,
+    "instructions": "Standard tuning. Capo 1. Frets and chord shapes relative to capo.",
+    "key": 1,
+    "lyrics": {
+      "lines": [
+        {
+          "startingMeasure": 1,
+          "text": ""
+        },
+        {
+          "startingMeasure": 1,
+          "text": ""
+        },
+        {
+          "startingMeasure": 1,
+          "text": ""
+        },
+        {
+          "startingMeasure": 1,
+          "text": ""
+        },
+        {
+          "startingMeasure": 1,
+          "text": ""
+        }
+      ],
+      "trackChoice": 0
+    },
+    "masterReverb": 0,
+    "measureCount": 83,
+    "midiChannels": [
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 0,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 0,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 0,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 0,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      },
+      {
+        "balance": 8,
+        "chorus": 0,
+        "instrument": 25,
+        "phaser": 0,
+        "reverb": 0,
+        "tremolo": 0,
+        "volume": 13
+      }
+    ],
+    "music": "",
+    "notice": [],
+    "octave": 0,
+    "pageSetup": {
+      "album": "%album%",
+      "artist": "%artist%",
+      "copyright": "Copyright %copyright%\nAll Rights Reserved - International Copyright Secured",
+      "headerAndFooter": 511,
+      "height": 297,
+      "marginBottom": 10,
+      "marginLeft": 10,
+      "marginRight": 10,
+      "marginTop": 15,
+      "music": "Music by %music%",
+      "pageNumber": "Page %N%/%P%",
+      "scoreSizeProportion": 100,
+      "subtitle": "%subtitle%",
+      "title": "%title%",
+      "width": 210,
+      "words": "Words by %words%",
+      "wordsAndMusic": "Words & Music by %WORDSMUSIC%"
+    },
+    "rseMaster": {
+      "equalizer": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "volume": 100
+    },
+    "subtitle": "Indie rev. 02 | Capo 1",
+    "tab": "",
+    "tempo": 100,
+    "tempoName": "Flowing",
+    "title": "No Punctuation",
+    "trackCount": 1,
+    "version": "FICHIER GUITAR PRO v5.10",
+    "words": ""
+  }
+}

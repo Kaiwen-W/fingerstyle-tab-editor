@@ -4,9 +4,15 @@ public enum GP5Error: Error, Equatable, CustomStringConvertible {
     case invalidLength(offset: Int, length: Int)
     case unencodableText(String)
     case textTooLong(String, limit: Int)
+    case unsupportedVersion(String)
+    case wrongCount(String, expected: Int, actual: Int)
 
     public var description: String {
         switch self {
+        case .unsupportedVersion(let found):
+            "not a Guitar Pro 5.00/5.10 file (it says \"\(found)\")"
+        case .wrongCount(let what, let expected, let actual):
+            "can't save: GP5 needs exactly \(expected) \(what), the song has \(actual)"
         case .unexpectedEnd(let offset, let needed):
             "file ends too early: needed \(needed) more bytes at byte \(offset)"
         case .invalidLength(let offset, let length):

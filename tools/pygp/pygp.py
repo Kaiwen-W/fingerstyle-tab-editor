@@ -4,14 +4,24 @@ Usage (via scripts/pygp):
   inventory <file-or-folder>...   what each GP5 file contains, in plain text
   roundtrip <in.gp5> <out.gp5>    read with PyGuitarPro and write straight back
   make-fixtures <folder>          write small generated GP5 files used by tests
+  json <file.gp5>                 PyGuitarPro's reading as reference JSON (same shape as `tabtool json`)
+  references [--check]            write (or check) Fixtures/reference/*.json for every test file
+  compare <ours.json> <ref.json>  print MATCH, or each difference, for the sections ours covers
 """
 
+import json
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
 import guitarpro
 from guitarpro import models as m
+from guitarpro.gp5 import GP5File
+
+ROOT = Path(__file__).resolve().parents[2]
+REFERENCE_SOURCES = ["gp5-examples", "Fixtures/generated"]
+GP5_VERSIONS = {"FICHIER GUITAR PRO v5.00": (5, 0, 0), "FICHIER GUITAR PRO v5.10": (5, 1, 0)}
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 DURATION_NAMES = {1: "whole", 2: "half", 4: "quarter", 8: "eighth", 16: "16th", 32: "32nd", 64: "64th"}
@@ -198,8 +208,145 @@ def make_lyrics_thump_fixture(folder):
     print(f"wrote {target}")
 
 
+# Reference JSON
+# ==============
+# Values are the raw numbers stored in the file. Where PyGuitarPro converts on reading, the
+# conversion is undone here. PyGuitarPro's field-by-field reader is used for the header because
+# its Song object drops parts of it (the 64 MIDI channels, octave, direction numbers).
+
+def header_reference(path):
+    with open(path, "rb") as stream:
+        r = GP5File(stream, "cp1252")
+        version = r.readVersion()
+        if version not in GP5_VERSIONS:
+            raise SystemExit(f"{path}: not a GP5 5.00/5.10 file ({version!r})")
+        r.versionTuple = GP5_VERSIONS[version]
+        is_510 = r.versionTuple > (5, 0, 0)
+        song = m.Song()
+        r.readInfo(song)
+        lyrics = r.readLyrics()
+        master = r.readRSEMasterEffect()
+        page = r.readPageSetup()
+        tempo_name = r.readIntByteSizeString()
+        tempo = r.readI32()
+        hide_tempo = r.readBool() if is_510 else False
+        key = r.readI8()
+        octave = r.readI32()
+        channels = r.readMidiChannels()
+        signs, from_signs = r.readDirections()
+        master_reverb = r.readI32()
+        measure_count = r.readI32()
+        track_count = r.readI32()
+
+    def raw_channel_byte(value):  # undoes PyGuitarPro's toChannelShort (value * 8)
+        return value // 8
+
+    return {
+        "version": version,
+        "title": song.title, "subtitle": song.subtitle, "artist": song.artist, "album": song.album,
+        "words": song.words, "music": song.music, "copyright": song.copyright, "tab": song.tab,
+        "instructions": song.instructions, "notice": list(song.notice),
+        "lyrics": {
+            "trackChoice": lyrics.trackChoice,
+            "lines": [{"startingMeasure": l.startingMeasure, "text": l.lyrics} for l in lyrics.lines],
+        },
+        "rseMaster": {
+            "volume": master.volume,
+            "equalizer": [round(-k * 10) for k in master.equalizer.knobs + [master.equalizer.gain]],
+        } if is_510 else None,
+        "pageSetup": {
+            "width": page.pageSize.x, "height": page.pageSize.y,
+            "marginLeft": page.pageMargin.left, "marginRight": page.pageMargin.right,
+            "marginTop": page.pageMargin.top, "marginBottom": page.pageMargin.bottom,
+            "scoreSizeProportion": round(page.scoreSizeProportion * 100),
+            "headerAndFooter": page.headerAndFooter,
+            "title": page.title, "subtitle": page.subtitle, "artist": page.artist, "album": page.album,
+            "words": page.words, "music": page.music, "wordsAndMusic": page.wordsAndMusic,
+            "copyright": page.copyright, "pageNumber": page.pageNumber,
+        },
+        "tempoName": tempo_name, "tempo": tempo, "hideTempo": hide_tempo,
+        "key": key, "octave": octave,
+        "midiChannels": [{
+            "instrument": c.instrument, "volume": raw_channel_byte(c.volume),
+            "balance": raw_channel_byte(c.balance), "chorus": raw_channel_byte(c.chorus),
+            "reverb": raw_channel_byte(c.reverb), "phaser": raw_channel_byte(c.phaser),
+            "tremolo": raw_channel_byte(c.tremolo),
+        } for c in channels],
+        "directions": list(signs.values()) + list(from_signs.values()),
+        "masterReverb": master_reverb,
+        "measureCount": measure_count, "trackCount": track_count,
+    }
+
+
+def reference(path):
+    return {"header": header_reference(path)}
+
+
+def to_json(value):
+    return json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def reference_path(source):
+    relative = Path(source).resolve().relative_to(ROOT)
+    return ROOT / "Fixtures/reference" / relative.parent.name / (relative.stem + ".json")
+
+
+def write_references(check):
+    stale = []
+    for folder in REFERENCE_SOURCES:
+        for source in sorted((ROOT / folder).glob("*.gp5")):
+            target = reference_path(source)
+            text = to_json(reference(source))
+            if check:
+                if not target.exists() or target.read_text(encoding="utf-8") != text:
+                    stale.append(str(target.relative_to(ROOT)))
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+                print(f"wrote {target.relative_to(ROOT)}")
+    if stale:
+        print("out of date (run scripts/pygp references): " + ", ".join(stale), file=sys.stderr)
+        return 1
+    if check:
+        print("reference files up to date")
+    return 0
+
+
+def differences(ours, ref, path=""):
+    if isinstance(ours, dict) and isinstance(ref, dict):
+        found = []
+        for key in sorted(set(ours) | set(ref)):
+            where = f"{path}.{key}" if path else key
+            if key not in ours or key not in ref:
+                found.append(f"{where}: only in {'ours' if key in ours else 'reference'}")
+            else:
+                found += differences(ours[key], ref[key], where)
+        return found
+    if isinstance(ours, list) and isinstance(ref, list):
+        found = [f"{path}: {len(ours)} items in ours, {len(ref)} in reference"] if len(ours) != len(ref) else []
+        for i, (a, b) in enumerate(zip(ours, ref)):
+            found += differences(a, b, f"{path}[{i}]")
+        return found
+    return [] if ours == ref and type(ours) is type(ref) else [f"{path}: ours {ours!r}, reference {ref!r}"]
+
+
+def compare(ours_path, ref_path):
+    ours = json.loads(Path(ours_path).read_text(encoding="utf-8"))
+    ref = json.loads(Path(ref_path).read_text(encoding="utf-8"))
+    sections = sorted(ours)
+    found = differences(ours, {key: ref.get(key) for key in sections})
+    if found:
+        print(f"DIFFERENT ({len(found)} differences in {', '.join(sections)}):")
+        for line in found[:50]:
+            print("  " + line)
+        return 1
+    print(f"MATCH ({', '.join(sections)})")
+    return 0
+
+
 def main(argv):
-    if len(argv) < 2 or argv[1] not in {"inventory", "roundtrip", "make-fixtures"}:
+    commands = {"inventory", "roundtrip", "make-fixtures", "json", "references", "compare"}
+    if len(argv) < 2 or argv[1] not in commands:
         print(__doc__, file=sys.stderr)
         return 2
     command, args = argv[1], argv[2:]
@@ -210,6 +357,12 @@ def main(argv):
         roundtrip(*args)
     elif command == "make-fixtures" and len(args) == 1:
         make_lyrics_thump_fixture(args[0])
+    elif command == "json" and len(args) == 1:
+        sys.stdout.write(to_json(reference(args[0])))
+    elif command == "references" and args in ([], ["--check"]):
+        return write_references(check=bool(args))
+    elif command == "compare" and len(args) == 2:
+        return compare(*args)
     else:
         print(__doc__, file=sys.stderr)
         return 2

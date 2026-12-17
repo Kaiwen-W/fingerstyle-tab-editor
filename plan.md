@@ -170,10 +170,13 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] Text is Windows-1252 via our own table, so all 256 byte values survive. Text GP5 can't hold is refused, never cut short. Padding after fixed-size text is not kept (same content, bytes may differ).
 - Prove: `scripts/test.sh ByteIOTests`
 
-**S1.2 Song header** (adds `tabtool dump`/`json`, `scripts/compare.sh`)
-- Tests first (`GP5HeaderTests`): for every real fixture, our header (version, metadata, lyrics, page setup, tempo, key, MIDI channels, directions, RSE master) equals PyGuitarPro's; header write → read is equal.
-- [ ] Every real fixture's header matches PyGuitarPro.
-- [ ] `tabtool dump` prints title, artist, tempo and tuning.
+**S1.2 Song header** (adds `tabtool dump`/`json`, `scripts/compare.sh`, `scripts/pygp references`) — done 2026-12-17
+- Tests first (`GP5HeaderTests`, `TextDumpTests`, `JSONValueTests`): for every fixture, our header (version, metadata, lyrics, page setup, tempo, key, MIDI channels, directions, RSE master) equals PyGuitarPro's (saved in `Fixtures/reference/`); header write → read is equal.
+- [x] Every fixture's header matches PyGuitarPro (`compare.sh` prints `MATCH (header)`).
+- [x] Written header bytes are identical to the originals for all three files.
+- [x] Fields PyGuitarPro drops (octave, the MIDI channels' spare bytes, the RSE reserved number) are kept and written back.
+- [x] `tabtool dump` prints title, artist, tempo, key, bars and lyrics. Tuning moves to S1.3, where tracks are read.
+- [x] `check.sh` fails if the reference files are out of date.
 - Prove: `scripts/test.sh GP5HeaderTests` · `scripts/tabtool dump gp5-examples/soft-spot.gp5`
 
 **S1.3 Bars and tracks**
