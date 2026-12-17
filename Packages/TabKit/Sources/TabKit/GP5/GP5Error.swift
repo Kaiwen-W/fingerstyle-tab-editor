@@ -6,9 +6,12 @@ public enum GP5Error: Error, Equatable, CustomStringConvertible {
     case textTooLong(String, limit: Int)
     case unsupportedVersion(String)
     case wrongCount(String, expected: Int, actual: Int)
+    case valueOutOfRange(String, value: Int)
 
     public var description: String {
         switch self {
+        case .valueOutOfRange(let what, let value):
+            "can't save: \(what) \(value) doesn't fit in the GP5 format"
         case .unsupportedVersion(let found):
             "not a Guitar Pro 5.00/5.10 file (it says \"\(found)\")"
         case .wrongCount(let what, let expected, let actual):

@@ -214,34 +214,33 @@ def make_lyrics_thump_fixture(folder):
 # conversion is undone here. PyGuitarPro's field-by-field reader is used for the header because
 # its Song object drops parts of it (the 64 MIDI channels, octave, direction numbers).
 
-def header_reference(path):
-    with open(path, "rb") as stream:
-        r = GP5File(stream, "cp1252")
-        version = r.readVersion()
-        if version not in GP5_VERSIONS:
-            raise SystemExit(f"{path}: not a GP5 5.00/5.10 file ({version!r})")
-        r.versionTuple = GP5_VERSIONS[version]
-        is_510 = r.versionTuple > (5, 0, 0)
-        song = m.Song()
-        r.readInfo(song)
-        lyrics = r.readLyrics()
-        master = r.readRSEMasterEffect()
-        page = r.readPageSetup()
-        tempo_name = r.readIntByteSizeString()
-        tempo = r.readI32()
-        hide_tempo = r.readBool() if is_510 else False
-        key = r.readI8()
-        octave = r.readI32()
-        channels = r.readMidiChannels()
-        signs, from_signs = r.readDirections()
-        master_reverb = r.readI32()
-        measure_count = r.readI32()
-        track_count = r.readI32()
+def read_header(r):
+    version = r.readVersion()
+    if version not in GP5_VERSIONS:
+        raise SystemExit(f"not a GP5 5.00/5.10 file ({version!r})")
+    r.versionTuple = GP5_VERSIONS[version]
+    is_510 = r.versionTuple > (5, 0, 0)
+    song = m.Song(tracks=[], measureHeaders=[])
+    r.readInfo(song)
+    lyrics = r.readLyrics()
+    master = r.readRSEMasterEffect()
+    page = r.readPageSetup()
+    tempo_name = r.readIntByteSizeString()
+    tempo = r.readI32()
+    hide_tempo = r.readBool() if is_510 else False
+    key = r.readI8()
+    octave = r.readI32()
+    channels = r.readMidiChannels()
+    signs, from_signs = r.readDirections()
+    master_reverb = r.readI32()
+    measure_count = r.readI32()
+    track_count = r.readI32()
 
     def raw_channel_byte(value):  # undoes PyGuitarPro's toChannelShort (value * 8)
         return value // 8
 
-    return {
+    # Built now: reading tracks later changes the shared channel objects.
+    header = {
         "version": version,
         "title": song.title, "subtitle": song.subtitle, "artist": song.artist, "album": song.album,
         "words": song.words, "music": song.music, "copyright": song.copyright, "tab": song.tab,
@@ -252,7 +251,7 @@ def header_reference(path):
         },
         "rseMaster": {
             "volume": master.volume,
-            "equalizer": [round(-k * 10) for k in master.equalizer.knobs + [master.equalizer.gain]],
+            "equalizer": raw_equalizer(master.equalizer),
         } if is_510 else None,
         "pageSetup": {
             "width": page.pageSize.x, "height": page.pageSize.y,
@@ -276,10 +275,86 @@ def header_reference(path):
         "masterReverb": master_reverb,
         "measureCount": measure_count, "trackCount": track_count,
     }
+    return header, song, channels, measure_count, track_count
+
+
+def raw_equalizer(equalizer):  # undoes PyGuitarPro's unpackVolumeValue (-value / 10)
+    return [round(-k * 10) for k in equalizer.knobs + [equalizer.gain]]
+
+
+def color(c):
+    return [c.r, c.g, c.b]
+
+
+def read_measure_headers(r, song, count):
+    """Each bar header as stored: fields absent from the file (flag bit clear) are None."""
+    result, previous = [], None
+    for number in range(1, count + 1):
+        header, flags = r.readMeasureHeader(number, song, previous)
+        song.addMeasureHeader(header)
+        previous = header
+        ts = header.timeSignature
+        result.append({
+            "numerator": ts.numerator if flags & 0x01 else None,
+            "denominator": ts.denominator.value if flags & 0x02 else None,
+            "isRepeatOpen": header.isRepeatOpen,
+            # PyGuitarPro subtracts 1 from the stored repeat count.
+            "repeatClose": header.repeatClose + 1 if flags & 0x08 else None,
+            "marker": {"title": header.marker.title, "color": color(header.marker.color)}
+            if flags & 0x20 else None,
+            "keyChange": list(header.keySignature.value) if flags & 0x40 else None,
+            "repeatAlternative": header.repeatAlternative if flags & 0x10 else None,
+            "hasDoubleBar": header.hasDoubleBar,
+            "beams": list(ts.beams) if flags & 0x03 else None,
+            "tripletFeel": header.tripletFeel.value,
+            "timeSignature": [ts.numerator, ts.denominator.value],  # in effect, inherited if absent
+        })
+    return result
+
+
+def read_tracks(r, song, count, channels):
+    r.readTracks(song, count, channels)  # also reads the blank bytes after the last track
+    is_510 = r.versionTuple > (5, 0, 0)
+    result = []
+    for t in song.tracks:
+        s, rse = t.settings, t.rse
+        result.append({
+            "isPercussionTrack": t.isPercussionTrack, "is12StringedGuitarTrack": t.is12StringedGuitarTrack,
+            "isBanjoTrack": t.isBanjoTrack, "isVisible": t.isVisible, "isSolo": t.isSolo,
+            "isMute": t.isMute, "useRSE": t.useRSE, "indicateTuning": t.indicateTuning,
+            "name": t.name, "tuning": [string.value for string in t.strings],
+            "port": t.port, "channel": t.channel.channel + 1,
+            # PyGuitarPro only records the effect channel for non-percussion channels.
+            "effectChannel": None if t.channel.isPercussionChannel else t.channel.effectChannel + 1,
+            "fretCount": t.fretCount, "capo": t.offset, "color": color(t.color),
+            "settings": {
+                "tablature": s.tablature, "notation": s.notation, "diagramsAreBelow": s.diagramsAreBelow,
+                "showRhythm": s.showRhythm, "forceHorizontal": s.forceHorizontal,
+                "forceChannels": s.forceChannels, "diagramList": s.diagramList,
+                "diagramsInScore": s.diagramsInScore, "autoLetRing": s.autoLetRing,
+                "autoBrush": s.autoBrush, "extendRhythmic": s.extendRhythmic,
+            },
+            "autoAccentuation": rse.autoAccentuation.value, "bank": t.channel.bank,
+            "humanize": rse.humanize, "clefTranspose": t.clefTranspose,
+            "clefTransposeSecondary": t.clefTransposeSecondary,
+            "rseInstrument": {
+                "instrument": rse.instrument.instrument, "unknown": rse.instrument.unknown,
+                "soundBank": rse.instrument.soundBank, "effectNumber": rse.instrument.effectNumber,
+            },
+            "rseEqualizer": raw_equalizer(rse.equalizer) if is_510 else None,
+            "rseEffect": rse.instrument.effect if is_510 else None,
+            "rseEffectCategory": rse.instrument.effectCategory if is_510 else None,
+        })
+    return result
 
 
 def reference(path):
-    return {"header": header_reference(path)}
+    with open(path, "rb") as stream:
+        r = GP5File(stream, "cp1252")
+        header, song, channels, measure_count, track_count = read_header(r)
+        measure_headers = read_measure_headers(r, song, measure_count)
+        tracks = read_tracks(r, song, track_count, channels)
+    return {"header": header, "measureHeaders": measure_headers, "tracks": tracks}
 
 
 def to_json(value):
@@ -344,6 +419,41 @@ def compare(ours_path, ref_path):
     return 0
 
 
+def make_structure_fixture(folder):
+    """Six bars, two tracks: repeats, 1st/2nd endings, key and time changes, directions, markers."""
+    song = guitarpro.Song()
+    song.title = "Structure fixture"
+    song.versionTuple = (5, 1, 0)
+    for _ in range(5):
+        song.newMeasure()
+    h = song.measureHeaders
+    h[0].marker = m.Marker(title="Intro", color=m.Color(0, 128, 255))
+    h[1].isRepeatOpen = True
+    h[1].direction = m.DirectionSign("Segno")
+    h[2].repeatClose = 2
+    h[2].repeatAlternative = 1
+    h[3].repeatAlternative = 2
+    h[3].direction = m.DirectionSign("Fine")
+    h[4].timeSignature = m.TimeSignature(numerator=3, denominator=m.Duration(value=4))
+    h[4].keySignature = m.KeySignature.DMajor
+    h[4].tripletFeel = m.TripletFeel.eighth
+    h[5].hasDoubleBar = True
+    h[5].fromDirection = m.DirectionSign("Da Segno al Fine")
+
+    guitar = song.tracks[0]
+    guitar.name = "Guitar (drop D, capo 2)"
+    guitar.strings[5].value = 38  # low E -> D
+    guitar.offset = 2
+    bass = m.Track(song, number=2, name="Bass", fretCount=20,
+                   strings=[m.GuitarString(n, v) for n, v in enumerate([43, 38, 33, 28], start=1)],
+                   channel=m.MidiChannel(channel=2, effectChannel=3, instrument=33))
+    bass.measures = [m.Measure(bass, header) for header in h]
+    song.tracks.append(bass)
+    target = Path(folder) / "structure.gp5"
+    guitarpro.write(song, str(target))
+    print(f"wrote {target}")
+
+
 def main(argv):
     commands = {"inventory", "roundtrip", "make-fixtures", "json", "references", "compare"}
     if len(argv) < 2 or argv[1] not in commands:
@@ -357,6 +467,7 @@ def main(argv):
         roundtrip(*args)
     elif command == "make-fixtures" and len(args) == 1:
         make_lyrics_thump_fixture(args[0])
+        make_structure_fixture(args[0])
     elif command == "json" and len(args) == 1:
         sys.stdout.write(to_json(reference(args[0])))
     elif command == "references" and args in ([], ["--check"]):

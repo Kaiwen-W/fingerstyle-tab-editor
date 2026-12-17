@@ -179,10 +179,11 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] `check.sh` fails if the reference files are out of date.
 - Prove: `scripts/test.sh GP5HeaderTests` · `scripts/tabtool dump gp5-examples/soft-spot.gp5`
 
-**S1.3 Bars and tracks**
-- Tests first (`GP5StructureTests`): bar count, time/key signatures, repeats, endings, markers, track names, tunings and capo match PyGuitarPro for every fixture.
-- [ ] They match for all fixtures.
-- [ ] `tabtool dump` lists bars with time signatures, markers and repeats.
+**S1.3 Bars and tracks** — done 2026-12-17
+- Tests first (`GP5StructureTests`, `StructureDumpTests`): bar count, time/key signatures, repeats, endings, markers, track names, tunings and capo match PyGuitarPro for every fixture.
+- [x] They match for all fixtures, including the new generated `structure.gp5`: two tracks, drop D, capo, repeats, 1st/2nd endings, key and time changes, triplet feel, Segno/Fine/D.S. al Fine, double bar.
+- [x] Bytes up to the notes are reproduced exactly, including filler bytes PyGuitarPro drops.
+- [x] `tabtool dump` lists tracks (tuning lowest string first, capo) and each bar's changes: time signature, key, repeats, endings, markers, directions.
 - Prove: `scripts/test.sh GP5StructureTests` · `scripts/tabtool dump gp5-examples/soft-spot.gp5`
 
 **S1.4 Beats and notes (no effects yet)**

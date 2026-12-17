@@ -25,10 +25,10 @@ do {
 }
 
 do {
-    let read = try GP5.readHeader(bytes)
+    let song = try GP5.read(bytes)
     switch command {
-    case "dump": print(TextDump.header(read))
-    default: print(ReferenceJSON.document(read).prettyPrinted())
+    case "dump": print(TextDump.song(song))
+    default: print(ReferenceJSON.document(song).prettyPrinted())
     }
 } catch {
     fail("error: \(path): \(error)", code: 1)

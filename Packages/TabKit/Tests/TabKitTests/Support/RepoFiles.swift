@@ -24,7 +24,8 @@ enum RepoFiles {
     static let realExamples = ["gp5-examples/soft-spot.gp5", "gp5-examples/no-punctuation.gp5"]
 
     /// Real files plus the generated ones; each has a PyGuitarPro reference in Fixtures/reference/.
-    static let allFixtures = realExamples + ["Fixtures/generated/lyrics-thump.gp5"]
+    static let allFixtures =
+        realExamples + ["Fixtures/generated/lyrics-thump.gp5", "Fixtures/generated/structure.gp5"]
 
     /// PyGuitarPro's reading of a fixture (written by `scripts/pygp references`).
     static func reference(for fixture: String) throws -> JSONValue {

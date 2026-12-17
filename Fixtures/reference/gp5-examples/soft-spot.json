@@ -663,5 +663,1581 @@
     "trackCount": 1,
     "version": "FICHIER GUITAR PRO v5.00",
     "words": ""
-  }
+  },
+  "measureHeaders": [
+    {
+      "beams": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "denominator": 4,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": [
+        1,
+        0
+      ],
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Intro"
+      },
+      "numerator": 4,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Verse 1"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Pre-chorus 1"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Chorus 1"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Chorus 1 - reply"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Verse 2"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Pre-chorus 2"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Chorus 2"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Chorus 2 - reply"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Vocalise"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Outro"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": null,
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    },
+    {
+      "beams": null,
+      "denominator": null,
+      "hasDoubleBar": false,
+      "isRepeatOpen": false,
+      "keyChange": null,
+      "marker": {
+        "color": [
+          32,
+          102,
+          115
+        ],
+        "title": "Let fade"
+      },
+      "numerator": null,
+      "repeatAlternative": null,
+      "repeatClose": null,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "tripletFeel": 0
+    }
+  ],
+  "tracks": [
+    {
+      "autoAccentuation": 0,
+      "bank": 0,
+      "capo": 4,
+      "channel": 1,
+      "clefTranspose": 0,
+      "clefTransposeSecondary": 0,
+      "color": [
+        26,
+        97,
+        110
+      ],
+      "effectChannel": 2,
+      "fretCount": 20,
+      "humanize": 0,
+      "indicateTuning": true,
+      "is12StringedGuitarTrack": false,
+      "isBanjoTrack": false,
+      "isMute": false,
+      "isPercussionTrack": false,
+      "isSolo": false,
+      "isVisible": true,
+      "name": "Steel guitar",
+      "port": 1,
+      "rseEffect": null,
+      "rseEffectCategory": null,
+      "rseEqualizer": null,
+      "rseInstrument": {
+        "effectNumber": -1,
+        "instrument": -1,
+        "soundBank": -1,
+        "unknown": -1
+      },
+      "settings": {
+        "autoBrush": false,
+        "autoLetRing": false,
+        "diagramList": false,
+        "diagramsAreBelow": false,
+        "diagramsInScore": false,
+        "extendRhythmic": false,
+        "forceChannels": false,
+        "forceHorizontal": false,
+        "notation": true,
+        "showRhythm": false,
+        "tablature": true
+      },
+      "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+      ],
+      "useRSE": false
+    }
+  ]
 }

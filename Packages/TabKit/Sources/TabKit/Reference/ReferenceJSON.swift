@@ -2,11 +2,84 @@
 /// so the two can be compared field by field. Numbers are the raw values stored in the file.
 /// Where PyGuitarPro changes a value on reading, the same change is applied here and commented.
 public enum ReferenceJSON {
-    public static func document(_ read: GP5.HeaderRead) -> JSONValue {
+    public static func document(_ song: Song) -> JSONValue {
         .object([
             "header": header(
-                read.header, measureCount: read.measureCount, trackCount: read.trackCount)
+                song.header, measureCount: Int32(song.measureHeaders.count),
+                trackCount: Int32(song.tracks.count)),
+            "measureHeaders": .array(
+                song.measureHeaders.indices.map { measureHeader(song, index: $0) }),
+            "tracks": .array(song.tracks.map { track($0, version: song.header.version) }),
         ])
+    }
+
+    static func measureHeader(_ song: Song, index: Int) -> JSONValue {
+        let bar = song.measureHeaders[index]
+        let effective = song.timeSignature(ofBar: index)
+        let storesTimeSignature = bar.numerator != nil || bar.denominator != nil
+        return .object([
+            "numerator": optional(bar.numerator), "denominator": optional(bar.denominator),
+            "isRepeatOpen": .bool(bar.isRepeatOpen), "repeatClose": optional(bar.repeatClose),
+            "marker": bar.marker.map {
+                .object(["title": .string($0.title), "color": color($0.color)])
+            }
+                ?? .null,
+            "keyChange": bar.keyChange.map { .array([number($0.root), number($0.type)]) } ?? .null,
+            "repeatAlternative": optional(bar.repeatAlternative),
+            "hasDoubleBar": .bool(bar.hasDoubleBar),
+            "beams": storesTimeSignature ? .array(bar.beams.map(number)) : .null,
+            "tripletFeel": number(bar.tripletFeel),
+            "timeSignature": .array([number(effective.numerator), number(effective.denominator)]),
+        ])
+    }
+
+    static func track(_ track: Track, version: GP5Version) -> JSONValue {
+        let flag = { (bit: UInt8) in JSONValue.bool(track.flags & bit != 0) }
+        let setting = { (bit: Int16) in JSONValue.bool(track.settingsFlags & bit != 0) }
+        let isV510 = version == .v510
+        let channelIndex = track.channel - 1
+        let used = max(0, min(Int(track.stringCount), track.tuning.count))
+        return .object([
+            // PyGuitarPro also treats any track on MIDI channel 10 as percussion.
+            "isPercussionTrack": .bool(track.flags & 0x01 != 0 || channelIndex == 9),
+            "is12StringedGuitarTrack": flag(0x02), "isBanjoTrack": flag(0x04),
+            "isVisible": flag(0x08),
+            "isSolo": flag(0x10), "isMute": flag(0x20), "useRSE": flag(0x40),
+            "indicateTuning": flag(0x80),
+            "name": .string(track.name), "tuning": .array(track.tuning.prefix(used).map(number)),
+            "port": number(track.port), "channel": number(track.channel),
+            // PyGuitarPro only records the effect channel for non-percussion channels.
+            "effectChannel": channelIndex % 16 == 9 ? .null : number(track.effectChannel),
+            "fretCount": number(track.fretCount), "capo": number(track.capo),
+            "color": color(track.color),
+            "settings": .object([
+                "tablature": setting(0x0001), "notation": setting(0x0002),
+                "diagramsAreBelow": setting(0x0004), "showRhythm": setting(0x0008),
+                "forceHorizontal": setting(0x0010), "forceChannels": setting(0x0020),
+                "diagramList": setting(0x0040), "diagramsInScore": setting(0x0080),
+                "autoLetRing": setting(0x0200), "autoBrush": setting(0x0400),
+                "extendRhythmic": setting(0x0800),
+            ]),
+            "autoAccentuation": number(track.autoAccentuation), "bank": number(track.bank),
+            "humanize": number(track.humanize), "clefTranspose": number(track.clefTranspose),
+            "clefTransposeSecondary": number(track.clefTransposeSecondary),
+            "rseInstrument": .object([
+                "instrument": number(track.rse.instrument), "unknown": number(track.rse.unknown),
+                "soundBank": number(track.rse.soundBank),
+                "effectNumber": number(track.rse.effectNumber),
+            ]),
+            "rseEqualizer": isV510 ? .array(track.rse.equalizer.map(number)) : .null,
+            "rseEffect": isV510 ? .string(track.rse.effect) : .null,
+            "rseEffectCategory": isV510 ? .string(track.rse.effectCategory) : .null,
+        ])
+    }
+
+    private static func color(_ color: Color) -> JSONValue {
+        .array([number(color.red), number(color.green), number(color.blue)])
+    }
+
+    private static func optional(_ value: (some BinaryInteger)?) -> JSONValue {
+        value.map(number) ?? .null
     }
 
     public static func header(_ h: SongHeader, measureCount: Int32, trackCount: Int32) -> JSONValue

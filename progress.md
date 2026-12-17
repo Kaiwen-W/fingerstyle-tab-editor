@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M1 — GP5 open and save.** Autonomous run S1.1→S1.7 approved by the user (stop before S2.1, which needs mockups). S1.1–S1.2 done. Next: **S1.3** (bars and tracks).
+**M1 — GP5 open and save.** Autonomous run S1.1→S1.7 approved by the user (stop before S2.1, which needs mockups). S1.1–S1.3 done. Next: **S1.4** (beats and notes, no effects).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -13,10 +13,11 @@ _Last updated: 2026-12-17_
 - S1.0 spike: PyGuitarPro 0.11 in `tools/pygp/.venv`; `scripts/pygp` (inventory, roundtrip, make-fixtures); `scripts/musescore-check.sh`; `Fixtures/generated/lyrics-thump.gp5`. Findings are in plan.md §4.
 - S1.1: `ByteReader`/`ByteWriter`/`CP1252`/`GP5Error` in `TabKit/GP5` (`ByteIOTests`).
 - S1.2: song header read/write (`SongHeader`, `GP5HeaderCodec`) matches PyGuitarPro and reproduces header bytes exactly; `tabtool dump/json`, `scripts/compare.sh`, `scripts/pygp json/references/compare`, `Fixtures/reference/`.
+- S1.3: bar headers + tracks (`Song`, `MeasureHeader`, `Track`, `GP5StructureCodec`); `GP5.read/write`; generated `structure.gp5`; dump lists tracks and bar events.
 - Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
 
 ## Next
-- S1.3: measure headers + tracks (time/key signatures, repeats, endings, markers, track names, tunings, capo); extend reference JSON on both sides; tuning in `tabtool dump`.
+- S1.4: measures → voices → beats → notes without effects (durations, dots, tuplets, rests, both voices, frets, ties, dead notes); ASCII tab in `tabtool dump`.
 - A one-off resume is scheduled in this session for 08:51 local (session-only; lost if the session closes).
 
 ## Open questions
