@@ -106,7 +106,7 @@ Raw           byte blobs for any section we read but don't interpret
 5. Lyrics rule (do syllables skip rests and tied notes?): settled in S1.0/S4.4 using MuseScore's importer as the reference.
 6. Playback scheduling (`AVAudioSequencer` or our own scheduler): settled in the S5.0 spike.
 7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled in S3.8.
-8. `no-punctuation.gp5` writes its chord names as plain beat text (157, e.g. `Cmaj7`); `soft-spot.gp5` uses real GP5 chords (110). Should the app treat chord-like beat text as chord names (same look; maybe offer to convert)? Settled in S4.3.
+8. ~~Chord names stored as plain beat text?~~ **Decided 2026-12-17:** chord-like beat text (e.g. `Cmaj7` in `no-punctuation.gp5`) is shown like a chord name, and the app offers to convert it into real GP5 chords (S4.3). MuseScore showing chord names as plain text is acceptable.
 
 ## 3. Milestones
 
@@ -325,6 +325,8 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - typing a name (e.g. `Am7`, `D/F#`, `Bb`) at the cursor stores it as that beat's GP5 chord; edit and remove work; all undoable
   - the name is drawn above its beat, aligned with it (snapshot); a fret diagram appears only when one is set
   - characters GP5 can't store are refused with a message (type `#` and `b` for sharp and flat)
+  - beat text that is a chord name (e.g. `Cmaj7`, `D7sus4`, `Bm/F#`) is drawn like a chord name; ordinary text ("Close, like speech") and `(T)` are not
+  - "Convert text chords" turns every chord-like beat text into a real GP5 chord with the same name, leaving other text untouched; one undo step reverts it all
   - survives save → reopen
 - [ ] Tests pass; you approve the snapshot.
 - [ ] MuseScore's output of a saved file shows each chord name above its beat (as text: MuseScore 4.7.8 doesn't turn GP5 chords into chord symbols).

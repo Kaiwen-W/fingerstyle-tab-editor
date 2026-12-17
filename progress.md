@@ -12,12 +12,12 @@ _Last updated: 2026-12-17_
 - S0.1: app screenshot mode + `scripts/app-screenshot.sh out/x.png [light|dark]`.
 - S1.0 spike: PyGuitarPro 0.11 in `tools/pygp/.venv`; `scripts/pygp` (inventory, roundtrip, make-fixtures); `scripts/musescore-check.sh`; `Fixtures/generated/lyrics-thump.gp5`. Findings are in plan.md §4.
 
+- Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
+
 ## Next
 - S1.1: GP5 byte reader/writer primitives in `TabKit`, tests first (`ByteIOTests`).
 
 ## Open questions
-- Chord names written as plain beat text (no-punctuation.gp5): treat as chord names? (plan.md Q8, settle in S4.3)
-- MuseScore 4.7.8 shows GP5 chord names as plain text, not chord symbols: acceptable?
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
 - From plan.md: paper size (M7), M8 hit codes, shortcut map (S3.1), tuning-change behaviour (S3.8), lyrics rule (S4.4), playback scheduling (S5.0).
 
