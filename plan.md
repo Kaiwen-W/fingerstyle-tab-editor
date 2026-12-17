@@ -130,7 +130,7 @@ Before any tests or code, slices that change what you see start with 2–3 concr
 | `scripts/tabtool render F.gp5 --out out/` | PNG images of the score |
 | `scripts/tabtool events F.gp5` | Playback as a readable list: time, string/fret, pitch, length |
 | `scripts/review.sh` | One HTML page with every approved snapshot (and any failing ones side by side) |
-| `scripts/app-screenshot.sh out/app.png [light\|dark] [F.gp5]` | Screenshot of the real app window (the file argument arrives in S2.1) |
+| `scripts/app-screenshot.sh out/app.png [light\|dark] [F.gp5]` | Screenshot of the real app window: the song's window, or the error alert for a broken file (plus `-details.png`); with no file (or `--recent F.gp5…`), the Recent window |
 
 Other commands:
 - Setup on a fresh clone: `scripts/bootstrap.sh`
@@ -219,11 +219,21 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M2 — Show the tab (read-only app)
 
-**S2.1 App opens a file** (adds `scripts/build-app.sh`; `scripts/app-screenshot.sh` gains the file argument)
-- Tests first (`DocumentTests`): opening a fixture loads the song; opening a broken fixture gives an error and leaves the file's bytes unchanged (hash before and after); the track picker lists only guitar tracks.
-- [ ] File > Open and double-clicking a .gp5 in Finder open a window titled with the song name.
-- [ ] A broken file shows an error alert.
-- Prove: `scripts/test-app.sh` · `scripts/build-app.sh` · `scripts/app-screenshot.sh out/app.png light gp5-examples/soft-spot.gp5`
+**S2.1 App opens a file** (adds `scripts/build-app.sh`; `scripts/app-screenshot.sh` gains the file argument) — built 2026-12-17; waiting on your Finder check
+- Your choices from the mockups (2026-12-17):
+  - layout B: a sidebar with the track picker, the song's sections (with bar numbers) and a summary line, beside the score area with the song header
+  - window title "Song — Artist", with the file name underneath
+  - error alert style 2: short message, technical details folded away, OK / Show in Finder
+  - starting without a file shows a small Recent window
+- Deferred to S2.2 (they need the drawn tab): clicking a section jumps to it; zoom.
+- A file with no 6-string guitar track (only bass or drums) gets the same alert. Closing the last song keeps the app running (⌘Q quits); the Dock icon brings the Recent window back.
+- Tests first:
+  - `SongOverviewTests` (engine): title line, header, guitar tracks only, sections, summary, fallbacks
+  - `DocumentTests`: opening a fixture loads the song; a broken fixture gives an error and leaves the file's bytes unchanged (hash before and after); the track picker lists only guitar tracks
+  - `OpenFailureAlertTests`, `RecentTabsTests`, `MainMenuTests`, plus `.gp5` registered as our document type
+- [ ] File > Open and double-clicking a .gp5 in Finder open a window titled with the song name. (Tested: .gp5 is registered as our type, and opened documents get the "Song — Artist" title. The real double-click needs you, after `scripts/build-app.sh`.)
+- [x] A broken file shows an error alert (tests + light/dark screenshots of the alert, closed and with details).
+- Prove: `scripts/test-app.sh` · `scripts/build-app.sh` · `scripts/app-screenshot.sh out/app.png light gp5-examples/soft-spot.gp5` · `scripts/app-screenshot.sh out/broken.png light Fixtures/broken/truncated.gp5` · `scripts/app-screenshot.sh out/recent.png light --recent gp5-examples/*.gp5`
 
 **S2.2 Basic tab layout** (adds swift-snapshot-testing, `tabtool render`, `scripts/review.sh`)
 - Tests first (`TabLayoutTests`): bars flow into lines within the page width; beats run left to right with spacing growing with duration; fret numbers sit on the right string; no fret numbers overlap; snapshot `basic`.

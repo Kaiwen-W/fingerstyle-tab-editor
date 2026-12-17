@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let engineVersion = TabKit.version
 
     private let options: LaunchOptions
-    private var window: NSWindow?
+    private var recentWindow: RecentTabsWindowController?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -24,34 +24,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if options.screenshotURL != nil {
             app.setActivationPolicy(.accessory)  // no Dock icon, no focus stealing
         }
+        // Made before anything else asks for one, so it becomes NSDocumentController.shared.
+        let documents = TabDocumentController()
         let delegate = AppDelegate(options: options)
+        documents.onDocumentAdded = { [weak delegate] in delegate?.closeRecentWindow() }
         app.delegate = delegate
-        withExtendedLifetime(delegate) { app.run() }
+        withExtendedLifetime((delegate, documents)) { app.run() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let appearance = options.appearance {
             NSApp.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
         }
-        NSApp.mainMenu = Self.makeMainMenu()
-        let window = makePlaceholderWindow()
-        self.window = window
+        let menu = MainMenu.make()
+        NSApp.mainMenu = menu
+        NSApp.windowsMenu = menu.items.last?.submenu
 
         if let url = options.screenshotURL {
             do {
-                try WindowSnapshot.write(window, to: url)
+                try saveScreenshot(to: url)
                 exit(0)
             } catch {
                 Self.fail("error: screenshot failed: \(error)", exitCode: 1)
             }
         }
-
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+    /// Asked at launch without a file, and when the Dock icon is clicked with no windows open.
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        options.screenshotURL == nil
+    }
+
+    /// Instead of a new empty song (editing comes later), show the Recent window.
+    func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        closeRecentWindow()
+        let controller = RecentTabsWindowController(
+            tabs: RecentTab.list(from: NSDocumentController.shared.recentDocumentURLs),
+            open: { TabDocumentController.open($0) },
+            openOther: { NSDocumentController.shared.openDocument(nil) })
+        recentWindow = controller
+        controller.showWindow(nil)
+        NSApp.activate()
+        return true
+    }
+
+    private func closeRecentWindow() {
+        recentWindow?.close()
+        recentWindow = nil
     }
 
     private static func fail(_ message: String, exitCode: Int32) -> Never {
@@ -59,33 +78,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         exit(exitCode)
     }
 
-    private static func makeMainMenu() -> NSMenu {
-        let appMenu = NSMenu()
-        appMenu.addItem(
-            withTitle: "Quit Tab Editor",
-            action: #selector(NSApplication.terminate(_:)),
-            keyEquivalent: "q"
-        )
-        let appMenuItem = NSMenuItem()
-        appMenuItem.submenu = appMenu
-        let mainMenu = NSMenu()
-        mainMenu.addItem(appMenuItem)
-        return mainMenu
+    // MARK: Screenshot mode
+
+    private enum ScreenshotError: Error {
+        case noWindow
     }
 
-    private func makePlaceholderWindow() -> NSWindow {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 200),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Tab Editor"
-        window.isReleasedWhenClosed = false
-        let label = NSTextField(labelWithString: "Tab Editor — engine \(Self.engineVersion)")
-        label.frame = NSRect(x: 20, y: 90, width: 440, height: 20)
-        window.contentView?.addSubview(label)
-        window.center()
-        return window
+    /// The song's window when `--open` is given (or, for a file that can't be opened, its alert),
+    /// otherwise the Recent window.
+    private func saveScreenshot(to url: URL) throws {
+        guard let file = options.openURL else {
+            let urls =
+                options.recentURLs.isEmpty
+                ? NSDocumentController.shared.recentDocumentURLs : options.recentURLs
+            let controller = RecentTabsWindowController(
+                tabs: RecentTab.list(from: urls), open: { _ in }, openOther: {})
+            guard let window = controller.window else { throw ScreenshotError.noWindow }
+            try WindowSnapshot.write(window, to: url)
+            return
+        }
+        do {
+            let document = try TabDocument(contentsOf: file, ofType: TabDocument.typeIdentifier)
+            document.makeWindowControllers()
+            guard let window = document.windowControllers.first?.window else {
+                throw ScreenshotError.noWindow
+            }
+            try WindowSnapshot.write(window, to: url)
+        } catch let failure as OpenFailure {
+            // The alert as it first appears, then with the details folded out. Alerts are
+            // see-through; the window colour stands in for whatever is behind them.
+            let shown = OpenFailureAlert(failure)
+            let detailsURL = url.deletingLastPathComponent()
+                .appendingPathComponent(
+                    url.deletingPathExtension().lastPathComponent + "-details.png")
+            shown.alert.layout()
+            try WindowSnapshot.write(shown.alert.window, to: url, backdrop: .windowBackgroundColor)
+            shown.toggleDetails()
+            try WindowSnapshot.write(
+                shown.alert.window, to: detailsURL, backdrop: .windowBackgroundColor)
+        }
     }
 }

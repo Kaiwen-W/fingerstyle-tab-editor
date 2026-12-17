@@ -48,4 +48,27 @@ import Testing
             try LaunchOptions.parse(["TabEditor", "--appearance", "purple"])
         }
     }
+
+    @Test func openFlagTakesAFile() throws {
+        let options = try LaunchOptions.parse([
+            "TabEditor", "--screenshot", "/tmp/shot.png", "--open", "/tmp/song.gp5",
+        ])
+        #expect(options.openURL == URL(fileURLWithPath: "/tmp/song.gp5"))
+    }
+
+    @Test func recentFlagCanRepeat() throws {
+        let options = try LaunchOptions.parse([
+            "TabEditor", "--recent", "/tmp/a.gp5", "--recent", "/tmp/b.gp5",
+        ])
+        #expect(
+            options.recentURLs == [
+                URL(fileURLWithPath: "/tmp/a.gp5"), URL(fileURLWithPath: "/tmp/b.gp5"),
+            ])
+    }
+
+    @Test func openWithoutPathIsAnError() {
+        #expect(throws: LaunchOptions.ParseError.missingValue("--open")) {
+            try LaunchOptions.parse(["TabEditor", "--open"])
+        }
+    }
 }

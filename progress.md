@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M1 — GP5 open and save: done.** Next: **M2, starting with S2.1** (app opens a file). It's a UI slice, so it starts with mockup options for the user to choose from; waiting for the user.
+**M2 — Show the tab.** S2.1 (app opens a file) is done. Next: **S2.2** (basic tab layout), a UI slice, so it starts with mockups of how the tab is drawn; waiting for the user.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -19,9 +19,11 @@ _Last updated: 2026-12-17_
 - S1.6: edited songs round-trip exactly; `tabtool roundtrip [--edit]`; `scripts/writer-check.sh` (PyGuitarPro MATCH + MuseScore opens edited files) runs in `check.sh`.
 - S1.7: ~2,200 damaged-file cases never crash or hang; impossible counts refused before allocating; `Fixtures/broken/` errors are one readable line.
 - Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
+- S2.1: the app opens .gp5 files (File › Open, Open Recent, Finder) into a window with the sidebar (track picker, sections, summary) and the song header; broken files get the style-2 alert; starting without a file shows the Recent window. Engine `SongOverview`; app `TabDocument`, `TabDocumentController`, `DocumentWindowController`, sidebar/score views, `OpenFailure(+Alert)`, `RecentTabsWindowController`, `MainMenu`. `scripts/build-app.sh` (installs to ~/Applications); `scripts/app-screenshot.sh` takes a file or `--recent` files.
 
 ## Next
-- S2.1 (UI): show 2–3 mockups of the document window (title, track picker, empty score area, error alert) and get the user's choices before tests.
+- S2.2 (UI): mockups of how the tab itself is drawn (fret numbers on six lines, bar lines, spacing, line breaks), then tests. Also arrives in S2.2: clicking a section jumps to it, and zoom.
+- Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed; File › Open Recent.
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
@@ -33,3 +35,6 @@ _Last updated: 2026-12-17_
 - AppKit's `NSBitmapImageRep.colorAt` labels colours with the wrong colour space: read raw components from sRGB images, never `usingColorSpace(.sRGB)`.
 - PyGuitarPro's `Fingering` has a hidden value `unknown` (-2) that doesn't show up when listing the enum; real fingers are 0–4.
 - MuseScore's command-line converter crashes (segfault) on some broken files; `musescore-check.sh` still reports them as failures.
+- AppKit hands document-open errors to `presentError` wrapped in its own error ("The document … could not be opened"); ours is the underlying error (`OpenFailure.find(in:)`).
+- Alerts have a see-through background that is empty offscreen; alert screenshots paint the window colour behind them.
+- A test that indexes into an empty list crashes the app-test host and `xcodebuild test` then hangs; use `try #require` before indexing.

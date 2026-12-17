@@ -2,8 +2,11 @@ import Foundation
 
 /// Command-line flags the app understands. Anything else (Xcode and macOS add their own) is ignored.
 ///
-///     --screenshot <path.png>   draw the window into a PNG, then quit
+///     --screenshot <path.png>   draw a window into a PNG, then quit
 ///     --appearance light|dark   force light or dark mode
+///     --open <file.gp5>         with --screenshot: that song's window (or its error alert)
+///     --recent <file.gp5>       with --screenshot: list this file in the Recent window
+///                               instead of the real recent files (repeatable)
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -23,6 +26,8 @@ struct LaunchOptions: Equatable {
 
     var screenshotURL: URL?
     var appearance: Appearance?
+    var openURL: URL?
+    var recentURLs: [URL] = []
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -40,6 +45,14 @@ struct LaunchOptions: Equatable {
                     throw .badAppearance(name)
                 }
                 options.appearance = appearance
+                index += 1
+            case "--open":
+                let path = try value(after: index, in: arguments, for: argument)
+                options.openURL = URL(fileURLWithPath: path)
+                index += 1
+            case "--recent":
+                let path = try value(after: index, in: arguments, for: argument)
+                options.recentURLs.append(URL(fileURLWithPath: path))
                 index += 1
             default:
                 break

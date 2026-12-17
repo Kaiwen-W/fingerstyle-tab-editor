@@ -39,6 +39,27 @@ import Testing
         #expect(pixel.blueComponent < 0.01)
     }
 
+    @Test func backdropShowsBehindSeeThroughWindows() throws {
+        // Alerts have a see-through glass background; offscreen there's nothing behind it.
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.contentView = FillView(color: .clear)
+        let blue = NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
+        let data = try WindowSnapshot.pngData(of: window, backdrop: blue)
+        let image = try #require(NSBitmapImageRep(data: data))
+        #expect(image.colorSpace == .sRGB)
+        var pixel = [Int](repeating: 0, count: 4)
+        image.getPixel(&pixel, atX: image.pixelsWide / 2, y: image.pixelsHigh / 2)
+        #expect(pixel == [0, 0, 255, 255])
+    }
+
     @Test func writeCreatesFoldersAndAPNGFile() throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("WindowSnapshotTests-\(UUID().uuidString)")

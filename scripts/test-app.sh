@@ -23,7 +23,8 @@ fi
 
 summary=$(xcrun xcresulttool get test-results summary --path "$bundle" --compact)
 count() { grep -o "\"$1\":[0-9]*" <<<"$summary" | head -1 | cut -d: -f2; }
-echo "App tests: $(count passedTests) passed, $(count failedTests) failed, $(count skippedTests) skipped (of $(count totalTestCount))"
+# A test run with several inputs counts once per input in passed/failed, once in the total.
+echo "App tests: $(count passedTests) passed, $(count failedTests) failed, $(count skippedTests) skipped ($(count totalTestCount) tests; one with several inputs counts once per input)"
 if [[ "$(count totalTestCount)" -eq 0 ]]; then
     echo "error: no app tests ran" >&2
     exit 1

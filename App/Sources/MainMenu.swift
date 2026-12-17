@@ -1,0 +1,118 @@
+import AppKit
+
+/// The menu bar: Tab Editor, File, View, Window.
+@MainActor
+enum MainMenu {
+    static func make() -> NSMenu {
+        let main = NSMenu()
+        for menu in [appMenu(), fileMenu(), viewMenu(), windowMenu()] {
+            let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
+            item.submenu = menu
+            main.addItem(item)
+        }
+        return main
+    }
+
+    private static func appMenu() -> NSMenu {
+        let menu = NSMenu(title: "Tab Editor")
+        menu.addItem(
+            withTitle: "About Tab Editor",
+            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Hide Tab Editor", action: #selector(NSApplication.hide(_:)),
+            keyEquivalent: "h")
+        menu.addItem(
+            withTitle: "Hide Others",
+            action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h"
+        ).keyEquivalentModifierMask = [.option, .command]
+        menu.addItem(
+            withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)),
+            keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Quit Tab Editor", action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q")
+        return menu
+    }
+
+    private static func fileMenu() -> NSMenu {
+        let menu = NSMenu(title: "File")
+        menu.addItem(
+            withTitle: "Open…", action: #selector(NSDocumentController.openDocument(_:)),
+            keyEquivalent: "o")
+        menu.addItem(withTitle: "Open Recent", action: nil, keyEquivalent: "").submenu =
+            RecentMenu.make()
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        return menu
+    }
+
+    private static func viewMenu() -> NSMenu {
+        let menu = NSMenu(title: "View")
+        // The split view renames this to "Hide Sidebar" while the sidebar shows.
+        menu.addItem(
+            withTitle: "Show Sidebar", action: #selector(NSSplitViewController.toggleSidebar(_:)),
+            keyEquivalent: "s"
+        ).keyEquivalentModifierMask = [.control, .command]
+        return menu
+    }
+
+    private static func windowMenu() -> NSMenu {
+        let menu = NSMenu(title: "Window")
+        menu.addItem(
+            withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)),
+            keyEquivalent: "m")
+        menu.addItem(
+            withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)),
+            keyEquivalent: "")
+        return menu
+    }
+}
+
+/// File › Open Recent, rebuilt from the system's recent-files list each time it opens.
+@MainActor
+final class RecentMenu: NSObject, NSMenuDelegate {
+    private static let shared = RecentMenu()
+
+    static func make() -> NSMenu {
+        let menu = NSMenu(title: "Open Recent")
+        menu.delegate = shared
+        return menu
+    }
+
+    /// One item per file, then Clear Menu (greyed out when there's nothing to clear).
+    static func fill(_ menu: NSMenu, with urls: [URL]) {
+        menu.removeAllItems()
+        for url in urls {
+            let item = NSMenuItem(
+                title: url.lastPathComponent, action: #selector(openRecent(_:)), keyEquivalent: "")
+            item.target = shared
+            item.representedObject = url
+            menu.addItem(item)
+        }
+        if !urls.isEmpty { menu.addItem(.separator()) }
+        let clear = NSMenuItem(
+            title: "Clear Menu", action: urls.isEmpty ? nil : #selector(clearRecent(_:)),
+            keyEquivalent: "")
+        clear.target = shared
+        menu.addItem(clear)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        Self.fill(menu, with: NSDocumentController.shared.recentDocumentURLs)
+    }
+
+    @objc private func openRecent(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        TabDocumentController.open(url)
+    }
+
+    @objc private func clearRecent(_ sender: Any?) {
+        NSDocumentController.shared.clearRecentDocuments(sender)
+    }
+}

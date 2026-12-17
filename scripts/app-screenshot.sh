@@ -1,25 +1,53 @@
 #!/usr/bin/env bash
-# Build the app and save a PNG of its window, without showing it on screen.
-# Usage: scripts/app-screenshot.sh <out.png> [light|dark]   (default: light)
+# Build the app and save a PNG of a window, without showing it on screen.
+# Usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5]
+#        scripts/app-screenshot.sh <out.png> [light|dark] --recent <file.gp5>...
+#   no file:     the Recent window (with the app's real recent list)
+#   file.gp5:    that song's window; for a file that can't be opened, its error alert, plus
+#                <out>-details.png with the details folded out
+#   --recent:    the Recent window listing these files instead of the real list
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "usage: scripts/app-screenshot.sh <out.png> [light|dark]" >&2
+usage() {
+    echo "usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 | --recent file.gp5...]" >&2
     exit 2
+}
+[[ $# -ge 1 ]] || usage
+out_arg=$1
+shift
+appearance=light
+if [[ $# -ge 1 && ( $1 == light || $1 == dark ) ]]; then
+    appearance=$1
+    shift
 fi
-appearance=${2:-light}
-mkdir -p "$(dirname "$1")"
-out="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
-rm -f "$out"
+extra=()
+if [[ $# -ge 1 && $1 == --recent ]]; then
+    shift
+    [[ $# -ge 1 ]] || usage
+    for file in "$@"; do extra+=(--recent "$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"); done
+elif [[ $# -eq 1 ]]; then
+    extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
+elif [[ $# -gt 1 ]]; then
+    usage
+fi
+
+mkdir -p "$(dirname "$out_arg")"
+out="$(cd "$(dirname "$out_arg")" && pwd)/$(basename "$out_arg")"
+details="${out%.png}-details.png"
+rm -f "$out" "$details"
 
 scripts/build.sh
 build/DerivedData/Build/Products/Debug/TabEditor.app/Contents/MacOS/TabEditor \
-    --screenshot "$out" --appearance "$appearance" 2> >(grep -v remoteObjectProxy >&2)
+    --screenshot "$out" --appearance "$appearance" ${extra[@]+"${extra[@]}"} \
+    2> >(grep -v remoteObjectProxy >&2)
 
 if [[ ! -s "$out" ]]; then
     echo "error: no screenshot was written" >&2
     exit 1
 fi
-size=$(sips -g pixelWidth -g pixelHeight "$out" | awk '/pixel/ {print $2}' | paste -sd x -)
-echo "Saved $out ($size px, $appearance)"
+for file in "$out" "$details"; do
+    [[ -s "$file" ]] || continue
+    size=$(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixel/ {print $2}' | paste -sd x -)
+    echo "Saved $file ($size px, $appearance)"
+done
