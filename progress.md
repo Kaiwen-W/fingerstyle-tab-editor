@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M1 — GP5 open and save.** S1.0 done. Next slice: **S1.1** (byte-level reading and writing), waiting for the user's go-ahead.
+**M1 — GP5 open and save.** Autonomous run S1.1→S1.7 approved by the user (stop before S2.1, which needs mockups). S1.1 done. Next: **S1.2** (song header).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -12,10 +12,12 @@ _Last updated: 2026-12-17_
 - S0.1: app screenshot mode + `scripts/app-screenshot.sh out/x.png [light|dark]`.
 - S1.0 spike: PyGuitarPro 0.11 in `tools/pygp/.venv`; `scripts/pygp` (inventory, roundtrip, make-fixtures); `scripts/musescore-check.sh`; `Fixtures/generated/lyrics-thump.gp5`. Findings are in plan.md §4.
 
+- S1.1: `ByteReader`/`ByteWriter`/`CP1252`/`GP5Error` in `TabKit/GP5` (`ByteIOTests`).
 - Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
 
 ## Next
-- S1.1: GP5 byte reader/writer primitives in `TabKit`, tests first (`ByteIOTests`).
+- S1.2: song header (version, metadata, lyrics, page setup, tempo, key, MIDI channels, directions, RSE master) + `tabtool dump`/`json` + `scripts/compare.sh`.
+- A one-off resume is scheduled in this session for 08:51 local (session-only; lost if the session closes).
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.

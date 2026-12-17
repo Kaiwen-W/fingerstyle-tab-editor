@@ -1,0 +1,20 @@
+/// Everything that can go wrong reading or writing a GP5 file. Offsets are byte positions in the file.
+public enum GP5Error: Error, Equatable, CustomStringConvertible {
+    case unexpectedEnd(offset: Int, needed: Int)
+    case invalidLength(offset: Int, length: Int)
+    case unencodableText(String)
+    case textTooLong(String, limit: Int)
+
+    public var description: String {
+        switch self {
+        case .unexpectedEnd(let offset, let needed):
+            "file ends too early: needed \(needed) more bytes at byte \(offset)"
+        case .invalidLength(let offset, let length):
+            "invalid length \(length) at byte \(offset)"
+        case .unencodableText(let text):
+            "GP5 can't store some characters in \"\(text)\" (use # and b for sharp and flat)"
+        case .textTooLong(let text, let limit):
+            "text is longer than GP5 allows here (\(limit) bytes): \"\(text)\""
+        }
+    }
+}

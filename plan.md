@@ -163,10 +163,11 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] Findings recorded in §4 and progress.md; plan adjusted (S4.3, S5.1, S8.1).
 - Prove: `scripts/pygp inventory gp5-examples` · `scripts/musescore-check.sh Fixtures/generated/lyrics-thump.gp5`
 
-**S1.1 Byte-level reading and writing**
+**S1.1 Byte-level reading and writing** — done 2026-12-17
 - Tests first (`ByteIOTests`): each GP5 primitive (byte, short, int, bool, the three string encodings) written then read back is equal; reading past the end throws `unexpectedEnd`; a string length bigger than the remaining data throws.
-- [ ] All primitives round-trip.
-- [ ] No read can go past the end of the data.
+- [x] All primitives round-trip, and both real files' version strings read correctly.
+- [x] No read can go past the end of the data; absurd and negative lengths throw before allocating.
+- [x] Text is Windows-1252 via our own table, so all 256 byte values survive. Text GP5 can't hold is refused, never cut short. Padding after fixed-size text is not kept (same content, bytes may differ).
 - Prove: `scripts/test.sh ByteIOTests`
 
 **S1.2 Song header** (adds `tabtool dump`/`json`, `scripts/compare.sh`)
