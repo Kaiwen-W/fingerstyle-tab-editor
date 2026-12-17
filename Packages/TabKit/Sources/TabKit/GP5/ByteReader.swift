@@ -65,6 +65,19 @@ public struct ByteReader {
         return value
     }
 
+    // MARK: Counts
+
+    /// A 4-byte count of items that follow. Refused (before anything is allocated) when negative,
+    /// or when the remaining bytes couldn't hold that many items of at least `minimumItemSize`.
+    public mutating func readCount(minimumItemSize: Int) throws(GP5Error) -> Int {
+        let start = offset
+        let count = Int(try readI32())
+        guard count >= 0, count <= remaining / max(minimumItemSize, 1) else {
+            throw .invalidLength(offset: start, length: count)
+        }
+        return count
+    }
+
     // MARK: Strings
 
     /// A 1-byte length, then a box of `count` bytes; the text is the first `length` of them.

@@ -19,13 +19,15 @@ public enum GP5Error: Error, Equatable, CustomStringConvertible {
         case .valueOutOfRange(let what, let value):
             "can't save: \(what) \(value) doesn't fit in the GP5 format"
         case .unsupportedVersion(let found):
-            "not a Guitar Pro 5.00/5.10 file (it says \"\(found)\")"
+            found.isEmpty
+                ? "not a Guitar Pro 5.00/5.10 file"
+                : "not a Guitar Pro 5.00/5.10 file (it says \"\(found)\")"
         case .wrongCount(let what, let expected, let actual):
             "can't save: GP5 needs exactly \(expected) \(what), the song has \(actual)"
         case .unexpectedEnd(let offset, let needed):
             "file ends too early: needed \(needed) more bytes at byte \(offset)"
         case .invalidLength(let offset, let length):
-            "invalid length \(length) at byte \(offset)"
+            "impossible count or length \(length) at byte \(offset) (the file is damaged or cut short)"
         case .unencodableText(let text):
             "GP5 can't store some characters in \"\(text)\" (use # and b for sharp and flat)"
         case .textTooLong(let text, let limit):

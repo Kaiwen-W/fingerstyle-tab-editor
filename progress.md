@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M1 — GP5 open and save.** Autonomous run S1.1→S1.7 approved by the user (stop before S2.1, which needs mockups). S1.1–S1.6 done. Next: **S1.7** (damaged and hostile files).
+**M1 — GP5 open and save: done.** Next: **M2, starting with S2.1** (app opens a file). It's a UI slice, so it starts with mockup options for the user to choose from; waiting for the user.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -17,11 +17,11 @@ _Last updated: 2026-12-17_
 - S1.4: bars/voices/beats/notes incl. all techniques (`Measure`, `GP5MeasureCodec`); whole files reproduced byte for byte; ASCII tab in dump; PyGuitarPro tie-lookup bug patched in `tools/pygp` (no-punctuation bar 47).
 - S1.5: every technique compared with PyGuitarPro (`ReferenceJSONNotes`); generated `techniques.gp5`/`techniques-500.gp5` (44 techniques); technique marks in the ASCII tab.
 - S1.6: edited songs round-trip exactly; `tabtool roundtrip [--edit]`; `scripts/writer-check.sh` (PyGuitarPro MATCH + MuseScore opens edited files) runs in `check.sh`.
+- S1.7: ~2,200 damaged-file cases never crash or hang; impossible counts refused before allocating; `Fixtures/broken/` errors are one readable line.
 - Decided: chord-like beat text is shown as chord names, with an offer to convert it to real GP5 chords (S4.3). MuseScore showing chords as plain text is fine.
 
 ## Next
-- S1.7: mutation tests (every fixture cut at 200 lengths + 1,000 seeded byte flips: throw or read, never crash/hang, < 1 s each); sane limits on counts; `Fixtures/broken/` with readable errors.
-- A one-off resume is scheduled in this session for 08:51 local (session-only; lost if the session closes).
+- S2.1 (UI): show 2–3 mockups of the document window (title, track picker, empty score area, error alert) and get the user's choices before tests.
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.

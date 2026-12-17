@@ -7,7 +7,8 @@ enum GP5HeaderCodec {
     static let equalizerBands = 11
 
     static func read(_ input: inout ByteReader) throws(GP5Error) -> GP5.HeaderRead {
-        let versionText = try input.readByteSizeString(count: 30)
+        // A file too short to hold a version string isn't a GP5 file at all.
+        let versionText = (try? input.readByteSizeString(count: 30)) ?? ""
         guard let version = GP5Version(rawValue: versionText) else {
             throw .unsupportedVersion(versionText)
         }
@@ -22,7 +23,8 @@ enum GP5HeaderCodec {
         let copyright = try input.readIntByteSizeString()
         let tab = try input.readIntByteSizeString()
         let instructions = try input.readIntByteSizeString()
-        let noticeCount = try readCount(&input)
+        // Each notice line takes at least 4 + 1 bytes.
+        let noticeCount = try input.readCount(minimumItemSize: 5)
         var notice: [String] = []
         for _ in 0..<noticeCount {
             notice.append(try input.readIntByteSizeString())
@@ -207,14 +209,6 @@ enum GP5HeaderCodec {
     }
 
     // MARK: Checks
-
-    /// A count stored in the file; negative counts are damage.
-    private static func readCount(_ input: inout ByteReader) throws(GP5Error) -> Int {
-        let start = input.offset
-        let count = Int(try input.readI32())
-        guard count >= 0 else { throw .invalidLength(offset: start, length: count) }
-        return count
-    }
 
     /// The model must have exactly as many items as the format has slots.
     private static func requireCount(_ actual: Int, _ expected: Int, _ what: String)

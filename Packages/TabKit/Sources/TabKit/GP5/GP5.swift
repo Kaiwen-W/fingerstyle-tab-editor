@@ -4,17 +4,25 @@ public enum GP5 {
     public static func read(_ bytes: [UInt8]) throws(GP5Error) -> Song {
         var input = ByteReader(bytes)
         let head = try GP5HeaderCodec.read(&input)
+        // A bar header takes at least 2 bytes and a track at least 100, so larger counts can only
+        // come from damage: refuse them before allocating anything.
         let countsOffset = input.offset - 8
-        guard head.measureCount >= 0 else {
+        guard head.measureCount >= 0, Int(head.measureCount) <= input.remaining / 2 else {
             throw .invalidLength(offset: countsOffset, length: Int(head.measureCount))
         }
-        guard head.trackCount >= 0 else {
+        guard head.trackCount >= 0, Int(head.trackCount) <= input.remaining / 100 else {
             throw .invalidLength(offset: countsOffset + 4, length: Int(head.trackCount))
         }
         let measureHeaders = try GP5StructureCodec.readMeasureHeaders(
             count: Int(head.measureCount), &input)
         var (tracks, trailer) = try GP5StructureCodec.readTracks(
             count: Int(head.trackCount), version: head.header.version, &input)
+        // Every bar of every track stores two beat counts (8 bytes).
+        let (barCells, overflow) = measureHeaders.count.multipliedReportingOverflow(
+            by: tracks.count)
+        guard !overflow, barCells <= input.remaining / 8 else {
+            throw .invalidLength(offset: countsOffset, length: Int(head.measureCount))
+        }
         try GP5MeasureCodec.readMeasures(
             into: &tracks, barCount: measureHeaders.count, version: head.header.version, &input)
         return Song(

@@ -153,7 +153,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] Bad flags exit with code 2 and a readable error.
 - Prove: `scripts/test-app.sh` · `scripts/app-screenshot.sh out/app.png dark`
 
-### M1 — GP5 open and save, nothing lost (engine only)
+### M1 — GP5 open and save, nothing lost (engine only) — done 2026-12-17
 
 **S1.0 Spike: what's in your files** (timebox: half a day; Python only; adds PyGuitarPro) — done 2026-12-17
 - Tests first: none (spike). The scripts are kept as test tooling.
@@ -210,10 +210,11 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Found and fixed: the model stored "data follows" bits twice (raw flag byte and data presence). They're now derived from the data only.
 - Prove: `scripts/test.sh GP5RoundTripTests` · `scripts/tabtool roundtrip gp5-examples/soft-spot.gp5 --out out/soft-spot.gp5` · `scripts/writer-check.sh`
 
-**S1.7 Damaged and hostile files**
-- Tests first (`GP5RobustnessTests`): every fixture cut at 200 evenly spaced lengths, plus 1,000 seeded random byte flips. The reader either throws or returns a song: it never crashes or hangs, and each case takes under 1 s. Absurd counts (e.g. 2 billion bars) throw before allocating memory.
-- [ ] All mutation cases pass.
-- [ ] Files in `Fixtures/broken/` give an error naming the problem and the byte offset.
+**S1.7 Damaged and hostile files** — done 2026-12-17
+- Tests first (`GP5RobustnessTests`): every fixture cut at 200 evenly spaced lengths, plus 1,000 seeded random byte changes. The reader either throws or returns a song: it never crashes or hangs, and each case takes under 1 s. Anything that reads is also dumped, turned into JSON and saved. Absurd counts throw before allocating memory.
+- [x] All ~2,200 mutation cases pass (about 4 s in total).
+- [x] Counts are checked against what the remaining bytes could hold, using each item's minimum size: bars ≥ 2, tracks ≥ 100, beats ≥ 5, bend points 9 bytes, and 8 bytes per bar per track.
+- [x] Files in `Fixtures/broken/` give one-line errors naming the problem and the byte offset; a file that isn't GP5 at all says so.
 - Prove: `scripts/test.sh GP5RobustnessTests` · `scripts/tabtool dump Fixtures/broken/truncated.gp5` (prints the error, exits 1)
 
 ### M2 — Show the tab (read-only app)

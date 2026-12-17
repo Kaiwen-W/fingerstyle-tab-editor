@@ -65,7 +65,8 @@ enum GP5MeasureCodec {
     private static func readVoice(strings: Int, version: GP5Version, _ input: inout ByteReader)
         throws(GP5Error) -> Voice
     {
-        let count = try readCount(&input)
+        // A beat takes at least 5 bytes: flags, duration, string bits, 2 display bytes.
+        let count = try input.readCount(minimumItemSize: 5)
         var beats: [Beat] = []
         for _ in 0..<count {
             beats.append(try readBeat(strings: strings, version: version, &input))
@@ -281,7 +282,8 @@ enum GP5MeasureCodec {
     private static func readBend(_ input: inout ByteReader) throws(GP5Error) -> Bend {
         let type = try input.readI8()
         let value = try input.readI32()
-        let count = try readCount(&input)
+        // A bend point takes 9 bytes: position, value, vibrato.
+        let count = try input.readCount(minimumItemSize: 9)
         var points: [BendPoint] = []
         for _ in 0..<count {
             points.append(
@@ -539,10 +541,4 @@ enum GP5MeasureCodec {
 
     // MARK: Checks
 
-    private static func readCount(_ input: inout ByteReader) throws(GP5Error) -> Int {
-        let start = input.offset
-        let count = Int(try input.readI32())
-        guard count >= 0 else { throw .invalidLength(offset: start, length: count) }
-        return count
-    }
 }
