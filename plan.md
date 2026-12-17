@@ -94,7 +94,7 @@ Raw           byte blobs for any section we read but don't interpret
 | Swift Testing + swift-snapshot-testing; `swift format lint --strict` | Built-in or widely used; one check script runs everything. |
 | `.bak`: before overwriting `X.gp5`, copy it to `X.gp5.bak` if that doesn't exist yet | The original is always recoverable while the writer is young. |
 | PDF goes to `~/Downloads/<title>.pdf`, then `<title> 2.pdf`… | Your choice; never overwrites. |
-| App has a `--screenshot <png>` launch option | App screenshots for review without screen-recording permissions. |
+| App has a `--screenshot <png>` launch option; images saved in sRGB | App screenshots for review without screen-recording permissions; identical on any display. |
 | `scripts/build-app.sh` installs to `~/Applications/Tab Editor.app` | No admin rights needed; found by Spotlight. |
 | Dependencies are added in the slice that first needs them | Nothing unused sits in the repo. |
 
@@ -129,10 +129,11 @@ Before any tests or code, slices that change what you see start with 2–3 concr
 | `scripts/tabtool render F.gp5 --out out/` | PNG images of the score |
 | `scripts/tabtool events F.gp5` | Playback as a readable list: time, string/fret, pitch, length |
 | `scripts/review.sh` | One HTML page with every approved snapshot (and any failing ones side by side) |
-| `scripts/app-screenshot.sh F.gp5 out/app.png` | Screenshot of the real app window showing that file |
+| `scripts/app-screenshot.sh out/app.png [light\|dark] [F.gp5]` | Screenshot of the real app window (the file argument arrives in S2.1) |
 
 Other commands:
 - Setup on a fresh clone: `scripts/bootstrap.sh`
+- Build the app: `scripts/build.sh`
 - Run the app: `scripts/run.sh`
 - Run one test suite: `scripts/test.sh <Suite>`
 - Run the app tests: `scripts/test-app.sh`
@@ -143,6 +144,13 @@ Other commands:
 Repo, package, empty app shell, `scripts/check.sh`, `scripts/test.sh`, `scripts/test-app.sh`, `scripts/run.sh`, `scripts/format.sh`, `scripts/bootstrap.sh`, trivial passing tests.
 - [x] `scripts/check.sh` exits 0 and prints `ALL CHECKS PASSED`.
 - [x] A failing test, a compiler warning and bad formatting each make the checks fail (verified with throwaway probes).
+
+### S0.1 — App screenshots (moved forward from S2.1 at your request) — done 2026-12-17
+The app draws its own window into a PNG and quits. No Screen Recording permission is needed, and other windows can't get in the way. Images are saved in sRGB so they look the same on any Mac. Limitation: the window buttons always look inactive.
+- Tests first (`LaunchOptionsTests`, `WindowSnapshotTests`): flag parsing (including the extra flags Xcode adds), clear errors for bad flags, image size = window size × display scale, window content appears at the right place in exact sRGB colour, the PNG is written (creating folders as needed).
+- [x] `scripts/app-screenshot.sh out/app-light.png light` and `… dark` save a 960×464 px window image.
+- [x] Bad flags exit with code 2 and a readable error.
+- Prove: `scripts/test-app.sh` · `scripts/app-screenshot.sh out/app.png dark`
 
 ### M1 — GP5 open and save, nothing lost (engine only)
 
@@ -198,11 +206,11 @@ Repo, package, empty app shell, `scripts/check.sh`, `scripts/test.sh`, `scripts/
 
 ### M2 — Show the tab (read-only app)
 
-**S2.1 App opens a file** (adds `scripts/build-app.sh`, `scripts/app-screenshot.sh`)
+**S2.1 App opens a file** (adds `scripts/build-app.sh`; `scripts/app-screenshot.sh` gains the file argument)
 - Tests first (`DocumentTests`): opening a fixture loads the song; opening a broken fixture gives an error and leaves the file's bytes unchanged (hash before and after); the track picker lists only guitar tracks.
 - [ ] File > Open and double-clicking a .gp5 in Finder open a window titled with the song name.
 - [ ] A broken file shows an error alert.
-- Prove: `scripts/test-app.sh` · `scripts/build-app.sh` · `scripts/app-screenshot.sh gp5-examples/soft-spot.gp5 out/app.png`
+- Prove: `scripts/test-app.sh` · `scripts/build-app.sh` · `scripts/app-screenshot.sh out/app.png light gp5-examples/soft-spot.gp5`
 
 **S2.2 Basic tab layout** (adds swift-snapshot-testing, `tabtool render`, `scripts/review.sh`)
 - Tests first (`TabLayoutTests`): bars flow into lines within the page width; beats run left to right with spacing growing with duration; fret numbers sit on the right string; no fret numbers overlap; snapshot `basic`.
@@ -243,7 +251,7 @@ Repo, package, empty app shell, `scripts/check.sh`, `scripts/test.sh`, `scripts/
 
 ### M3 — Edit the tab
 
-**S3.1 Cursor and shortcut map**
+**S3.1 Cursor and shortcut map** (screenshot mode learns to replay keystrokes first, so edited states can be captured)
 - Tests first (`CursorTests`): arrow keys move across beats, strings, bars and voices and stop at the ends; a click point maps to (bar, beat, string).
 - [ ] The cursor is visible and moves.
 - [ ] The shortcut map is written into this plan and approved by you.

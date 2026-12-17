@@ -7,6 +7,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 ## Commands
 - Setup on a fresh clone: `scripts/bootstrap.sh`
 - Run the app: `scripts/run.sh`
+- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark]`, then open the PNG
 - Test one engine suite: `scripts/test.sh <SuiteName>` (add `--release` for performance tests)
 - App tests: `scripts/test-app.sh`
 - Fix formatting: `scripts/format.sh`
@@ -19,6 +20,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Never weaken, skip, delete or special-case a test to make it pass, and never re-record a snapshot to make it pass. If a test looks wrong, stop and tell the user.
 - Never call something done without running its check and showing the output. If something can't be verified, say so plainly.
 - UI work: before writing tests or code for anything the user will see, show 2–3 concrete mockup options and ask what to keep, add or improve. Build only what they chose.
+- After any change to what the user sees, take light and dark screenshots, look at them yourself, fix what looks wrong, and show them to the user before calling it done.
 - The user does not read Swift. Before each commit, explain the change in plain language (what it does, why) and flag anything risky: file writes or deletion, possible data loss, concurrency.
 - If work goes off-plan, update plan.md (and this file only if a rule changed). Keep progress.md current.
 

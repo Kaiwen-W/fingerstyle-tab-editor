@@ -6,23 +6,57 @@ import TabKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static let engineVersion = TabKit.version
 
+    private let options: LaunchOptions
     private var window: NSWindow?
 
+    init(options: LaunchOptions) {
+        self.options = options
+    }
+
     static func main() {
+        let options: LaunchOptions
+        do {
+            options = try LaunchOptions.parse(CommandLine.arguments)
+        } catch {
+            fail("error: \(error)", exitCode: 2)
+        }
         let app = NSApplication.shared
-        let delegate = AppDelegate()
+        if options.screenshotURL != nil {
+            app.setActivationPolicy(.accessory)  // no Dock icon, no focus stealing
+        }
+        let delegate = AppDelegate(options: options)
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let appearance = options.appearance {
+            NSApp.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
+        }
         NSApp.mainMenu = Self.makeMainMenu()
-        showPlaceholderWindow()
+        let window = makePlaceholderWindow()
+        self.window = window
+
+        if let url = options.screenshotURL {
+            do {
+                try WindowSnapshot.write(window, to: url)
+                exit(0)
+            } catch {
+                Self.fail("error: screenshot failed: \(error)", exitCode: 1)
+            }
+        }
+
+        window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    private static func fail(_ message: String, exitCode: Int32) -> Never {
+        FileHandle.standardError.write(Data((message + "\n").utf8))
+        exit(exitCode)
     }
 
     private static func makeMainMenu() -> NSMenu {
@@ -39,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return mainMenu
     }
 
-    private func showPlaceholderWindow() {
+    private func makePlaceholderWindow() -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 200),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -52,7 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         label.frame = NSRect(x: 20, y: 90, width: 440, height: 20)
         window.contentView?.addSubview(label)
         window.center()
-        window.makeKeyAndOrderFront(nil)
-        self.window = window
+        return window
     }
 }
