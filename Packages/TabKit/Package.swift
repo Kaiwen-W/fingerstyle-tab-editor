@@ -14,7 +14,10 @@ let package = Package(
     targets: [
         .target(name: "TabKit", swiftSettings: strict),
         // Layout and drawing: Core Graphics and Core Text only, no AppKit.
-        .target(name: "TabRender", dependencies: ["TabKit"], swiftSettings: strict),
+        .target(
+            name: "TabRender", dependencies: ["TabKit"], exclude: ["Resources/README.md"],
+            resources: [.copy("Resources/Bravura.otf"), .copy("Resources/Bravura-OFL.txt")],
+            swiftSettings: strict),
         .executableTarget(
             name: "tabtool", dependencies: ["TabKit", "TabRender"], swiftSettings: strict),
         .testTarget(

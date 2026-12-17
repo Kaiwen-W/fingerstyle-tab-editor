@@ -88,7 +88,91 @@ public enum TabDrawing {
                     }
                 }
             }
+            drawRhythm(line.rhythm, fonts: fonts, color: colors.ink, in: context)
         }
+    }
+
+    /// Stems, beams, flags, dots, rests, tuplet numbers, tie arcs and circles. Symbols are
+    /// Bravura glyphs (SMuFL code points).
+    private static func drawRhythm(
+        _ rhythm: TabLayout.Rhythm, fonts: TabFonts, color: CGColor, in context: CGContext
+    ) {
+        context.setFillColor(color)
+        context.setStrokeColor(color)
+        for stem in rhythm.stems { context.fill(stem.frame) }
+        for beam in rhythm.beams { context.fill(beam.frame) }
+        for dot in rhythm.dots {
+            context.fillEllipse(
+                in: CGRect(x: dot.center.x - 1.4, y: dot.center.y - 1.4, width: 2.8, height: 2.8))
+        }
+        for flag in rhythm.flags {
+            // flag8thUp U+E240, flag8thDown U+E241, then 16th, 32nd… in pairs.
+            let code = 0xE240 + 2 * max(0, flag.count - 1) + (flag.stemUp ? 0 : 1)
+            glyph(
+                code, font: fonts.symbols, color: color,
+                origin: CGPoint(x: flag.x - 0.5, y: flag.y), in: context)
+        }
+        for rest in rhythm.rests {
+            // restWhole U+E4E3, restHalf U+E4E4, restQuarter U+E4E5, rest8th U+E4E6…
+            let code = 0xE4E3 + min(max(Int(rest.duration) + 2, 0), 8)
+            glyph(code, font: fonts.symbols, color: color, centeredAt: rest.center, in: context)
+        }
+        context.setLineWidth(1)
+        for tuplet in rhythm.tuplets {
+            // tuplet0 U+E880 … tuplet9 U+E889.
+            let digits = String(tuplet.number).compactMap(\.wholeNumberValue)
+            let width = CGFloat(digits.count) * 7
+            for (index, digit) in digits.enumerated() {
+                let center = CGPoint(
+                    x: tuplet.center.x - width / 2 + 3.5 + CGFloat(index) * 7, y: tuplet.center.y)
+                glyph(
+                    0xE880 + digit, font: fonts.symbols, color: color, centeredAt: center,
+                    in: context)
+            }
+            if let bracket = tuplet.bracket {
+                let hook: CGFloat = tuplet.stemUp ? 3 : -3  // towards the notes
+                let y = tuplet.center.y
+                context.move(to: CGPoint(x: bracket.lowerBound, y: y + hook))
+                context.addLine(to: CGPoint(x: bracket.lowerBound, y: y))
+                context.addLine(to: CGPoint(x: tuplet.center.x - width / 2 - 2, y: y))
+                context.move(to: CGPoint(x: tuplet.center.x + width / 2 + 2, y: y))
+                context.addLine(to: CGPoint(x: bracket.upperBound, y: y))
+                context.addLine(to: CGPoint(x: bracket.upperBound, y: y + hook))
+                context.strokePath()
+            }
+        }
+        for tie in rhythm.ties {
+            // Short arcs stay flat, so they don't turn into a caret.
+            let lift = min(6, (tie.to - tie.from) * 0.3)
+            context.move(to: CGPoint(x: tie.from, y: tie.y))
+            context.addQuadCurve(
+                to: CGPoint(x: tie.to, y: tie.y),
+                control: CGPoint(x: (tie.from + tie.to) / 2, y: tie.y - lift))
+            context.strokePath()
+        }
+        for circle in rhythm.circles { context.strokeEllipse(in: circle.frame) }
+    }
+
+    /// Draws a Bravura glyph with its origin at `origin`.
+    private static func glyph(
+        _ code: Int, font: CTFont, color: CGColor, origin: CGPoint, in context: CGContext
+    ) {
+        guard let scalar = Unicode.Scalar(code) else { return }
+        context.textPosition = origin
+        CTLineDraw(TabFonts.line(String(Character(scalar)), font: font, color: color), context)
+    }
+
+    /// Draws a Bravura glyph with the middle of its outline at `center`.
+    private static func glyph(
+        _ code: Int, font: CTFont, color: CGColor, centeredAt center: CGPoint,
+        in context: CGContext
+    ) {
+        guard let scalar = Unicode.Scalar(code) else { return }
+        let line = TabFonts.line(String(Character(scalar)), font: font, color: color)
+        let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        // The y axis points down, so the glyph's upward offsets are subtracted.
+        context.textPosition = CGPoint(x: center.x - bounds.midX, y: center.y + bounds.midY)
+        CTLineDraw(line, context)
     }
 
     /// Draws `text` with its baseline on the bottom edge of `frame`.

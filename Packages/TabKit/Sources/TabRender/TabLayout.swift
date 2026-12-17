@@ -18,6 +18,7 @@ public struct TabLayout: Sendable, Equatable {
         public var stringSegments: [[ClosedRange<CGFloat>]]
         public var bars: [Bar]
         public var labels: [Label]
+        public var rhythm = Rhythm()
 
         public var staffTop: CGFloat { stringYs.first ?? top }
         public var staffBottom: CGFloat { stringYs.last ?? top }
@@ -59,12 +60,17 @@ public struct TabLayout: Sendable, Equatable {
     public var style: TabStyle
     public var lines: [Line] = []
 
-    /// Lays out track `track` of `song` in lines `width` points wide.
-    public init(song: Song, track: Int, width: CGFloat, style: TabStyle = .standard) {
+    /// Lays out track `track` of `song` in lines `width` points wide, with rhythm drawn in
+    /// `rhythm`'s style (none when nil).
+    public init(
+        song: Song, track: Int, width: CGFloat, style: TabStyle = .standard,
+        rhythm: RhythmStyle? = nil
+    ) {
         self.width = width
         self.style = style
         guard song.tracks.indices.contains(track) else { return }
-        var builder = Builder(song: song, track: song.tracks[track], style: style)
+        var builder = LayoutBuilder(
+            song: song, track: song.tracks[track], style: style, rhythm: rhythm)
         lines = builder.lines(width: width)
     }
 
@@ -92,7 +98,8 @@ public struct TabLayout: Sendable, Equatable {
 }
 
 /// Builds the lines: measures each bar, breaks the bars into lines, places everything.
-private struct Builder {
+/// (Rhythm marks: RhythmLayout.swift.)
+struct LayoutBuilder {
     /// A bar measured but not yet placed on a line.
     struct MeasuredBar {
         struct Note {
@@ -101,23 +108,45 @@ private struct Builder {
             var width: CGFloat
         }
 
+        /// One beat of one voice, for drawing its rhythm.
+        struct Beat {
+            var tick: Int
+            var ticks: Int
+            /// As stored: -2 whole, -1 half, 0 quarter, 1 eighth…
+            var duration: Int8
+            var isDotted: Bool
+            var tuplet: (enters: Int, times: Int)
+            var isRest: Bool
+            /// Strings with a note played on this beat, and strings only held from before.
+            var played: [Int]
+            var held: [Int]
+        }
+
         var index: Int
-        /// The notes drawn in each column, left to right.
+        /// The notes drawn in each column, left to right, and the moment each column starts.
         var columns: [[Note]]
+        var ticks: [Int]
         var spacing: BarSpacing
+        /// The bar's length in ticks, and each voice's beats.
+        var length: Int
+        var voices: [[Beat]]
+        /// Where each beam group ends (ticks from the bar's start).
+        var beamGroupEnds: [Int]
     }
 
     let song: Song
     let track: Track
     let style: TabStyle
+    let rhythm: RhythmStyle?
     let fonts: TabFonts
     let stringCount: Int
     private var widths: [String: CGFloat] = [:]
 
-    init(song: Song, track: Track, style: TabStyle) {
+    init(song: Song, track: Track, style: TabStyle, rhythm: RhythmStyle?) {
         self.song = song
         self.track = track
         self.style = style
+        self.rhythm = rhythm
         fonts = TabFonts(style: style)
         stringCount = track.openStrings.count
     }
@@ -146,8 +175,10 @@ private struct Builder {
         let signature = song.timeSignature(ofBar: index)
         let barDuration = Int(signature.numerator) * 3840 / max(1, Int(signature.denominator))
         var texts: [Int: [Int: String]] = [:]  // tick -> string -> text
+        var voices: [[MeasuredBar.Beat]] = []
         for (voice, voiceFrets) in zip(track.measures[index].voices, frets) {
             var tick = 0
+            var beats: [MeasuredBar.Beat] = []
             for (beat, beatFrets) in zip(voice.beats, voiceFrets) where beat.status != 0 {
                 var column = texts[tick] ?? [:]
                 for (note, fret) in zip(beat.notes, beatFrets)
@@ -157,8 +188,16 @@ private struct Builder {
                     column[note.string] = note.value?.isDead == true ? "x" : "\(fret)"
                 }
                 texts[tick] = column
+                let strings = beat.notes.filter { (1...stringCount).contains($0.string) }
+                beats.append(
+                    .init(
+                        tick: tick, ticks: beat.ticks, duration: beat.duration,
+                        isDotted: beat.isDotted, tuplet: beat.tupletRatio, isRest: beat.status == 2,
+                        played: strings.filter { $0.value?.isTie != true }.map(\.string),
+                        held: strings.filter { $0.value?.isTie == true }.map(\.string)))
                 tick += beat.ticks
             }
+            voices.append(beats)
         }
         let ticks = texts.keys.sorted()
         var columns: [[MeasuredBar.Note]] = []
@@ -173,8 +212,33 @@ private struct Builder {
                 .init(duration: next - tick, textWidth: notes.map(\.width).max() ?? 0))
         }
         return MeasuredBar(
-            index: index, columns: columns,
-            spacing: BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style))
+            index: index, columns: columns, ticks: ticks,
+            spacing: BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style),
+            length: barDuration, voices: voices,
+            beamGroupEnds: beamGroupEnds(bar: index, length: barDuration))
+    }
+
+    /// Beam groups as the file stores them (eighth notes per group, kept from the bar where the
+    /// time signature was set), else one group per beat.
+    private func beamGroupEnds(bar index: Int, length: Int) -> [Int] {
+        let stored = song.measureHeaders.prefix(index + 1).last { !$0.beams.isEmpty }?.beams ?? []
+        var ends: [Int] = []
+        var tick = 0
+        for eighths in stored where eighths > 0 && tick < length {
+            tick += Int(eighths) * 480
+            ends.append(tick)
+        }
+        if ends.isEmpty {
+            let signature = song.timeSignature(ofBar: index)
+            let compound = signature.denominator == 8 && signature.numerator % 3 == 0
+            let beat = compound ? 1440 : 3840 / max(1, Int(signature.denominator))
+            tick = 0
+            while tick < length {
+                tick += beat
+                ends.append(tick)
+            }
+        }
+        return ends
     }
 
     private mutating func fretWidth(_ text: String) -> CGFloat {
@@ -234,14 +298,17 @@ private struct Builder {
         _ group: [MeasuredBar], top: CGFloat, available: CGFloat
     ) -> TabLayout.Line {
         let fit = LineFit.fitting(group.map(\.spacing), into: available, style: style)
-        let staffTop = top + style.labelRowHeight
+        let room = rhythmRoom
+        let staffTop = top + style.labelRowHeight + room.above
         let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
         let digitHeight = CTFontGetCapHeight(fonts.fret)
         let staffLeft = style.stringNamesWidth
         var x = staffLeft
         var bars: [TabLayout.Bar] = []
+        var placedBars: [PlacedBar] = []
         for measured in group {
             let placed = measured.spacing.placed(fit)
+            placedBars.append(.init(measured: measured, left: x, positions: placed.positions))
             var notes: [TabLayout.NoteMark] = []
             for (column, position) in zip(measured.columns, placed.positions) {
                 for note in column {
@@ -264,13 +331,17 @@ private struct Builder {
                     ($0.frame.minX - style.lineClearance)...($0.frame.maxX + style.lineClearance)
                 })
         }
-        return TabLayout.Line(
+        var line = TabLayout.Line(
             top: top,
-            height: style.labelRowHeight + CGFloat(stringCount - 1) * style.stringSpacing
-                + style.rhythmSpace,
+            height: style.labelRowHeight + room.above
+                + CGFloat(stringCount - 1) * style.stringSpacing + room.below,
             staffLeft: staffLeft, staffRight: x, stringYs: stringYs, stringSegments: segments,
             bars: bars,
             labels: stringNames(at: stringYs) + barLabels(bars, top: top, staffLeft: staffLeft))
+        if let rhythm {
+            line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)
+        }
+        return line
     }
 
     /// The parts of `left...right` outside every hole.
@@ -279,7 +350,7 @@ private struct Builder {
     ) -> [ClosedRange<CGFloat>] {
         var result: [ClosedRange<CGFloat>] = []
         var x = left
-        for hole in holes.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+        for hole in holes.sorted(by: { $0.lowerBound < $1.lowerBound }) where x < right {
             if hole.lowerBound > x { result.append(x...min(hole.lowerBound, right)) }
             x = max(x, hole.upperBound)
         }

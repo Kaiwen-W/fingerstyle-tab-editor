@@ -9,7 +9,7 @@ let usage = """
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
            tabtool render <file.gp5> --out <folder> [--width <points>] [--dark]
-                                                            the first guitar track's tab as a PNG
+                          [--rhythm under|split|numbers]    the first guitar track's tab as a PNG
                                                             (width 760 = the window at 100%)
     """
 
@@ -84,11 +84,14 @@ case "render":
     var folder: String?
     var width: Double = 760
     var dark = false
+    var rhythm: RhythmStyle?
     while let option = options.first {
         options.removeFirst()
         switch option {
         case "--dark": dark = true
         case "--out" where !options.isEmpty: folder = options.removeFirst()
+        case "--rhythm" where RhythmStyle(rawValue: options.first ?? "") != nil:
+            rhythm = RhythmStyle(rawValue: options.removeFirst())
         case "--width" where Double(options.first ?? "").map({ $0 >= 100 }) == true:
             width = Double(options.removeFirst()) ?? width
         default: fail(usage, code: 2)
@@ -99,14 +102,15 @@ case "render":
         let song = try GP5.read(readBytes(path))
         let name = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
         let track = SongOverview(song, fileName: name).guitarTracks.first?.trackIndex ?? 0
-        let layout = TabLayout(song: song, track: track, width: width)
+        let layout = TabLayout(song: song, track: track, width: width, rhythm: rhythm)
         guard
             let image = TabImage.render(
                 layout, colors: dark ? .dark : .light,
                 background: dark ? TabColors.darkBackground : TabColors.lightBackground),
             let png = TabImage.png(image)
         else { fail("error: \(path): nothing to draw", code: 1) }
-        let out = (folder as NSString).appendingPathComponent(name + (dark ? "-dark" : "") + ".png")
+        let suffix = (rhythm.map { "-" + $0.rawValue } ?? "") + (dark ? "-dark" : "")
+        let out = (folder as NSString).appendingPathComponent(name + suffix + ".png")
         save(Array(png), to: out)
         let bars = layout.lines.map(\.bars.count).reduce(0, +)
         print(

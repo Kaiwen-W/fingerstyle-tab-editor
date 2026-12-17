@@ -6,11 +6,26 @@ struct TabFonts {
     let fret: CTFont
     let label: CTFont
     let section: CTFont
+    /// Bravura, for rests, flags and tuplet numbers.
+    let symbols: CTFont
 
     init(style: TabStyle) {
         fret = Self.newYork(size: style.fretFontSize)
         label = Self.system(size: style.labelFontSize, weight: 0)
         section = Self.system(size: style.sectionFontSize, weight: 0.3)  // semibold
+        symbols = Self.bravura(size: style.symbolSize)
+    }
+
+    /// Bravura ships inside this library (Resources/Bravura.otf).
+    private static func bravura(size: CGFloat) -> CTFont {
+        if let url = Bundle.module.url(forResource: "Bravura", withExtension: "otf"),
+            let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL)
+                as? [CTFontDescriptor],
+            let first = descriptors.first
+        {
+            return CTFontCreateWithFontDescriptor(first, size, nil)
+        }
+        return CTFontCreateWithName("Helvetica" as CFString, size, nil)
     }
 
     /// Width of `text` in `font`.

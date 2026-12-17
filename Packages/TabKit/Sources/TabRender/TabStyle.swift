@@ -28,6 +28,23 @@ public struct TabStyle: Sendable, Equatable {
     /// shorter lines (a lone short section, the song's end) keep their natural spacing.
     public var stretchThreshold: CGFloat = 0.6
 
+    // Rhythm (S2.3).
+    /// Gap between the strings and rhythm drawn beside them.
+    public var rhythmOffset: CGFloat = 7
+    public var stemLength: CGFloat = 22
+    public var stemWidth: CGFloat = 1
+    public var beamThickness: CGFloat = 3
+    /// Space between two beams.
+    public var beamGap: CGFloat = 2
+    /// A lone sixteenth's short beam.
+    public var beamletLength: CGFloat = 6
+    /// Room beyond the beams for tuplet numbers.
+    public var tupletRoom: CGFloat = 11
+    /// Style C: how far past the outermost string the beams sit.
+    public var numbersStemReach: CGFloat = 24
+    /// Bravura's size: SMuFL fonts are 4 staff spaces per em, so 20 points gives a 5-point space.
+    public var symbolSize: CGFloat = 20
+
     public init() {}
 
     public static let standard = TabStyle()
