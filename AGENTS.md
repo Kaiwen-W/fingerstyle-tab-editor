@@ -11,6 +11,8 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Test one engine suite: `scripts/test.sh <SuiteName>` (add `--release` for performance tests)
 - App tests: `scripts/test-app.sh`
 - Fix formatting: `scripts/format.sh`
+- Reference GP5 reader (PyGuitarPro): `scripts/pygp inventory <file.gp5>`; regenerate test files: `scripts/pygp make-fixtures Fixtures/generated`
+- Does MuseScore open a file, and what does it see: `scripts/musescore-check.sh <file.gp5>`
 - Full check before every commit (must print `ALL CHECKS PASSED`): `scripts/check.sh`
 
 ## Workflow

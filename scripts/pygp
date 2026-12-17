@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run the PyGuitarPro reference tooling: scripts/pygp inventory|roundtrip|make-fixtures ...
+# One-time setup: scripts/bootstrap.sh (creates tools/pygp/.venv).
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+python="$root/tools/pygp/.venv/bin/python"
+if [[ ! -x "$python" ]]; then
+    echo "error: $python missing; run scripts/bootstrap.sh" >&2
+    exit 1
+fi
+exec "$python" "$root/tools/pygp/pygp.py" "$@"

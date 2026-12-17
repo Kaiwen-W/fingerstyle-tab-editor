@@ -1,0 +1,3 @@
+PyGuitarPro==0.11
+# Installed as a PyGuitarPro dependency; pinned so every setup gets the same version.
+attrs==26.1.0

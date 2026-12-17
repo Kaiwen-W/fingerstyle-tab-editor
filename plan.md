@@ -72,7 +72,7 @@ Raw           byte blobs for any section we read but don't interpret
 - **App conventions stored inside GP5:**
   - custom hits are codes at the start of the beat-text field: `(T)` = wrist thump (M8 hit codes: open question 3). Matching is exact and case-sensitive; any text after the code stays normal beat text (`(T) let ring`)
   - bar text ("verse 2") is a GP5 section marker
-  - chord names use GP5's per-beat chord (name, fret diagram optional); MuseScore imports these as real chord symbols
+  - chord names use GP5's per-beat chord (name, fret diagram optional); MuseScore 4.7.8 shows them as plain text above the staff. Some real files instead write chord names as plain beat text (open question 8)
   - lyrics use the GP5 lyrics block, with syllables assigned to beats by GP5's rule
 
 ### Key decisions
@@ -106,6 +106,7 @@ Raw           byte blobs for any section we read but don't interpret
 5. Lyrics rule (do syllables skip rests and tied notes?): settled in S1.0/S4.4 using MuseScore's importer as the reference.
 6. Playback scheduling (`AVAudioSequencer` or our own scheduler): settled in the S5.0 spike.
 7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled in S3.8.
+8. `no-punctuation.gp5` writes its chord names as plain beat text (157, e.g. `Cmaj7`); `soft-spot.gp5` uses real GP5 chords (110). Should the app treat chord-like beat text as chord names (same look; maybe offer to convert)? Settled in S4.3.
 
 ## 3. Milestones
 
@@ -154,12 +155,12 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M1 — GP5 open and save, nothing lost (engine only)
 
-**S1.0 Spike: what's in your files** (timebox: half a day; Python only; adds PyGuitarPro)
+**S1.0 Spike: what's in your files** (timebox: half a day; Python only; adds PyGuitarPro) — done 2026-12-17
 - Tests first: none (spike). The scripts are kept as test tooling.
-- [ ] `scripts/pygp inventory gp5-examples` prints, per file: GP version, tracks, bars, voices used, lyrics present, techniques used.
-- [ ] Every real file, read and re-written by PyGuitarPro, passes `scripts/musescore-check.sh`.
-- [ ] A generated file with lyrics, `(T)` text and a chord name shows all three in MuseScore's MusicXML (`<lyric>`, `<words>` and `<harmony>` present).
-- [ ] Findings recorded in §4 and progress.md; the plan is adjusted if needed.
+- [x] `scripts/pygp inventory gp5-examples` prints, per file: GP version, tracks, bars, voices used, lyrics present, techniques used.
+- [x] Every real file, read and re-written by PyGuitarPro, passes `scripts/musescore-check.sh` (MuseScore's output is line-for-line identical for original and copy).
+- [x] A generated file with lyrics, `(T)` text and a chord name shows all three in MuseScore. Lyrics come through as `<lyric>` and `(T)` as `<words>`. The chord name arrives as `<words>` text, **not** `<harmony>`: MuseScore 4.7.8 treats GP5 chord names as plain text (see §4 findings).
+- [x] Findings recorded in §4 and progress.md; plan adjusted (S4.3, S5.1, S8.1).
 - Prove: `scripts/pygp inventory gp5-examples` · `scripts/musescore-check.sh Fixtures/generated/lyrics-thump.gp5`
 
 **S1.1 Byte-level reading and writing**
@@ -326,7 +327,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - characters GP5 can't store are refused with a message (type `#` and `b` for sharp and flat)
   - survives save → reopen
 - [ ] Tests pass; you approve the snapshot.
-- [ ] MuseScore's MusicXML of a saved file has a `<harmony>` for each chord name.
+- [ ] MuseScore's output of a saved file shows each chord name above its beat (as text: MuseScore 4.7.8 doesn't turn GP5 chords into chord symbols).
 - Prove: `scripts/test.sh ChordNameTests` · `scripts/musescore-check.sh out/saved.gp5`
 
 **S4.4 Lyrics**
@@ -346,7 +347,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [ ] Decision recorded here, with the measured cursor drift.
 
 **S5.1 Events: notes and timing** (adds `tabtool events`)
-- Tests first (`PlaybackEventTests`): pitch = tuning + capo + fret; durations with dots, tuplets and ties; tempo changes; both voices.
+- Tests first (`PlaybackEventTests`): pitch = tuning + capo + fret; loudness = the note's stored dynamic (both your files set one on every note); durations with dots, tuplets and ties; tempo changes; both voices.
 - [ ] Tests pass; `tabtool events` output reads correctly for one of your songs.
 - Prove: `scripts/test.sh PlaybackEventTests` · `scripts/tabtool events gp5-examples/soft-spot.gp5`
 
@@ -411,7 +412,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M8 — Dynamics, swing, more hits
 
-**S8.1 Dynamics:** pp–ff shown, set by shortcut, change playback volume.
+**S8.1 Dynamics:** pp–ff shown, set by shortcut. (Playback already uses them from S5.1.) Your files mark nearly every note, so the display must avoid clutter, e.g. showing only changes; mockups first.
 - Tests first: `DynamicsTests` (layout, editing, event velocity).
 - Prove: `scripts/test.sh DynamicsTests`
 
@@ -428,12 +429,24 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 | # | Risk | What goes wrong | How we handle it |
 |---|---|---|---|
 | 1 | **GP5 lossless read/write without Guitar Pro (biggest)**: undocumented corners (5.00 vs 5.10, RSE blocks, padding bytes) and no real Guitar Pro to check against | Your tabs get saved damaged or with things missing | **S1.0 spike first**. All of M1 is done before any UI. Two independent readers act as referees: PyGuitarPro and MuseScore's command-line converter. Raw bytes are kept for anything we don't interpret. The app can't save until S3.3, and `.bak` protects originals. |
-| 2 | Your files don't cover every technique | Bugs hide in untested paths | The S1.0 inventory shows the gaps; generated fixtures cover each technique; I'll ask you for real files with specific techniques. (PyGuitarPro-written files are not Guitar Pro-written files.) |
-| 3 | MuseScore doesn't show lyrics, chord names or thump text from GP5 | Part of the MuseScore goal isn't met | Checked in S1.0, before we depend on it. |
+| 2 | Your files don't cover every technique | Bugs hide in untested paths | **Confirmed in S1.0**: neither file has bends, grace notes, palm mute, artificial/tapped harmonics, tap/slap/pop, rasgueado, fingering, ghost notes, accents, staccato, tuplets, repeats, endings, D.S./Coda, swing or lyrics. Generated fixtures cover each (S1.5); real files with these are still wanted. (PyGuitarPro-written files are not Guitar Pro-written files.) |
+| 3 | MuseScore doesn't show lyrics, chord names or thump text from GP5 | Part of the MuseScore goal isn't met | **Checked in S1.0**: lyrics, `(T)` and markers come through; chord names show only as plain text. |
 | 4 | Two-voice tab looks cluttered | Hard to read | You approve snapshots each slice; compared against MuseScore's rendering of the same file. |
 | 5 | Standard notation takes much longer than expected | M6 slips | Display-only; S6.0 timeboxed spike; the first usable version doesn't depend on it. |
 | 6 | Playback drift, loop gaps, cursor lag | Practice features feel bad | S5.0 spike measures this before we build on it. |
 | 7 | macOS updates shift font rendering in snapshots | False test failures | Small tolerance; you re-approve via `scripts/review.sh`; never silently re-recorded. |
 | 8 | You can't review the Swift directly | Bugs slip past review | TDD, readable tool output, screenshots, plain-language summary before each commit. |
 | 9 | Lyrics alignment rule is unclear | Words land under the wrong notes | Rule taken from MuseScore's open-source importer; tests compare against its output. |
-| 10 | Huge or malicious files | Hang or crash | Count limits and mutation tests (S1.7). The app opens local files only; no network. |
+| 10 | Huge or malicious files | Hang or crash | Count limits and mutation tests (S1.7). The app opens local files only; no network. (MuseScore itself crashes on a header-only GP5 file.) |
+
+### S1.0 findings (2026-12-17)
+- **Your files:** soft-spot (GP 5.00, 89 bars, capo 4) and no-punctuation (GP 5.10, 83 bars, capo 1). Each has one 6-string track in standard tuning, 4/4 (plus 2/4), RSE off. Both fit the ~100-bar performance target.
+- **Two voices everywhere:** about half of all beats are in voice 2, so two-voice drawing (S2.4) is essential, not optional polish.
+- **Techniques actually used:** ties, hammer-on/pull-off, let ring, vibrato, strums (up/down), dead notes, legato slides, natural harmonics, rests, two tempo changes.
+- **Dynamics on every note** (five levels, pp to f). Playback uses them from S5.1; display stays in M8.
+- **Chord names come two ways:** real GP5 chords (name only, no diagram) or plain beat text. Beat text also carries instructions ("Close, like speech"), so `(T)` must share that field cleanly.
+- **No lyrics, repeats, endings, tuplets or swing** in either file; generated fixtures cover these.
+- **The referees work:**
+  - PyGuitarPro round-trips both files with no change visible to MuseScore.
+  - `scripts/musescore-check.sh` fails on damaged files.
+  - MuseScore shows standard notation only, not tab, for these files, which confirms the app's purpose.
