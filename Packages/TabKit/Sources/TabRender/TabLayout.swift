@@ -53,7 +53,7 @@ public struct TabLayout: Sendable, Equatable {
         public var text: String
         /// The text's box (as tall as a capital letter); its bottom edge is the baseline.
         public var frame: CGRect
-        /// Section names are drawn in a box this size.
+        /// A box drawn around the label (none since S2.5a: section names are bold instead).
         public var box: CGRect?
     }
 
@@ -380,11 +380,11 @@ struct LayoutBuilder {
 
     /// e B G D A E (the top string in lower case), centred left of the strings.
     private func stringNames(at stringYs: [CGFloat]) -> [TabLayout.Label] {
-        let capHeight = CTFontGetCapHeight(fonts.label)
+        let capHeight = CTFontGetCapHeight(fonts.stringName)
         return zip(track.tuning.prefix(stringCount), stringYs).enumerated().map { index, pair in
             var name = SongOverview.noteName(Int(pair.0))
             if index == 0 { name = name.lowercased() }
-            let width = TabFonts.width(name, font: fonts.label)
+            let width = TabFonts.width(name, font: fonts.stringName)
             let frame = CGRect(
                 x: style.stringNamesWidth / 2 - width / 2, y: pair.1 - capHeight / 2,
                 width: width, height: capHeight)
@@ -392,7 +392,7 @@ struct LayoutBuilder {
         }
     }
 
-    /// A number over every bar; a section's name in a box after the number of its first bar.
+    /// A number over every bar; a section's name in bold after the number of its first bar.
     /// Numbers a long name would cover are left out.
     private func barLabels(
         _ bars: [TabLayout.Bar], top: CGFloat, staffLeft: CGFloat
@@ -415,11 +415,10 @@ struct LayoutBuilder {
             guard let marker = song.measureHeaders[bar.index].marker else { continue }
             let name = SongOverview.sectionName(marker)
             let frame = CGRect(
-                x: after + 5 + 4, y: baseline - sectionHeight,
+                x: after + 6, y: baseline - sectionHeight,
                 width: TabFonts.width(name, font: fonts.section), height: sectionHeight)
-            let box = frame.insetBy(dx: -4, dy: -3)
-            labels.append(.init(kind: .sectionName, text: name, frame: frame, box: box))
-            coveredUntil = box.maxX + 4
+            labels.append(.init(kind: .sectionName, text: name, frame: frame))
+            coveredUntil = frame.maxX + 8
         }
         return labels
     }

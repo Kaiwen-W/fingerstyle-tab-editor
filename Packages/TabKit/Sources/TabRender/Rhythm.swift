@@ -19,7 +19,10 @@ extension TabLayout {
             public var x: CGFloat
             public var top: CGFloat
             public var bottom: CGFloat
-            public var frame: CGRect { CGRect(x: x - 0.5, y: top, width: 1, height: bottom - top) }
+            public var width: CGFloat = 1
+            public var frame: CGRect {
+                CGRect(x: x - width / 2, y: top, width: width, height: bottom - top)
+            }
         }
 
         public struct Beam: Sendable, Equatable {

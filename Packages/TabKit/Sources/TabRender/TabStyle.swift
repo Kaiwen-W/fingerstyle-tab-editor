@@ -1,10 +1,12 @@
 import CoreGraphics
 
-/// How the tab looks, in points at 100% zoom: option B from the S2.2 mockups.
+/// How the tab looks, in points at 100% zoom: the layout of option B from the S2.2 mockups, in
+/// the style of the user's reference (S2.5a, look A).
 public struct TabStyle: Sendable, Equatable {
     /// Distance between two strings.
     public var stringSpacing: CGFloat = 12.5
-    public var fretFontSize: CGFloat = 12.5
+    /// Fret numbers (Arial).
+    public var fretFontSize: CGFloat = 11.5
     /// Room after a sixteenth note. Longer notes get this × √(their length in sixteenths), so a
     /// quarter note gets twice a sixteenth's room and √2 × an eighth's.
     public var sixteenthRoom: CGFloat = 12.5
@@ -19,9 +21,13 @@ public struct TabStyle: Sendable, Equatable {
     public var labelRowHeight: CGFloat = 20
     /// Below the strings, kept free for rhythm (S2.3).
     public var rhythmSpace: CGFloat = 34
-    /// Bar numbers and string names.
-    public var labelFontSize: CGFloat = 9.5
-    public var sectionFontSize: CGFloat = 10.5
+    /// Bar numbers and section names (Times New Roman), string names (Arial).
+    public var labelFontSize: CGFloat = 10.5
+    public var sectionFontSize: CGFloat = 13.5
+    public var stringNameFontSize: CGFloat = 9
+    /// Line widths: the strings, and the bar lines.
+    public var stringLineWidth: CGFloat = 0.5
+    public var barLineWidth: CGFloat = 1
     /// Strings stop this far either side of a number.
     public var lineClearance: CGFloat = 1.5
     /// A line is stretched to the full width only when its bars already fill this much of it;
@@ -32,10 +38,10 @@ public struct TabStyle: Sendable, Equatable {
     /// Gap between the strings and rhythm drawn beside them.
     public var rhythmOffset: CGFloat = 7
     public var stemLength: CGFloat = 22
-    public var stemWidth: CGFloat = 1
-    public var beamThickness: CGFloat = 3
+    public var stemWidth: CGFloat = 0.8
+    public var beamThickness: CGFloat = 2.4
     /// Space between two beams.
-    public var beamGap: CGFloat = 2
+    public var beamGap: CGFloat = 2.1
     /// A lone sixteenth's short beam.
     public var beamletLength: CGFloat = 6
     /// Room beyond the beams for tuplet numbers.
@@ -52,9 +58,14 @@ public struct TabStyle: Sendable, Equatable {
     public var marksRowHeight: CGFloat = 20
     /// Between the marks and the bar numbers, on lines with 1st/2nd endings.
     public var endingsRowHeight: CGFloat = 18
-    public var markFontSize: CGFloat = 11
-    /// "rit.", "Key: D major", Fine, D.S. al Fine (New York italic).
-    public var expressionFontSize: CGFloat = 12
+    /// Tuning, capo, ×3, "1." (Times New Roman); the tempo in bold.
+    public var markFontSize: CGFloat = 12.5
+    public var tempoFontSize: CGFloat = 13
+    /// "rit.", "Key: D major" in italics; Fine, D.S. al Fine in bold italics.
+    public var expressionFontSize: CGFloat = 13
+    /// Bravura's size for time signatures, as a share of the tab's height: each number is half
+    /// of that size tall, a third of the tab.
+    public var timeSignatureScale: CGFloat = 0.67
     /// A repeat sign's thick line, and the room a repeat sign takes in its bar.
     public var thickLineWidth: CGFloat = 3
     public var repeatSignRoom: CGFloat = 12

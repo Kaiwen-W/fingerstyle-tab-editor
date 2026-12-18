@@ -1,31 +1,35 @@
 import CoreText
 import Foundation
 
-/// The tab's fonts: New York (the Mac's serif) for fret numbers, the system font for labels.
+/// The tab's fonts, as in the user's reference (a Guitar Pro export): Arial for fret numbers and
+/// string names, Times New Roman for everything written around the tab, Bravura for music
+/// symbols. All but Bravura come with macOS.
 struct TabFonts {
     let fret: CTFont
+    let stringName: CTFont
+    /// Bar numbers.
     let label: CTFont
+    /// Section names, in bold.
     let section: CTFont
     /// Bravura, for rests, flags and tuplet numbers.
     let symbols: CTFont
-    /// Bar-level marks (S2.5): tempo, capo, ×3; the tempo's name in bold; "rit." and key changes
-    /// in New York italic; Fine and D.S. in New York bold italic.
+    /// Bar-level marks (S2.5): tuning, capo, ×3 and "1."; the tempo in bold; "rit." and key
+    /// changes in italics; Fine and D.S. in bold italics.
     let mark: CTFont
     let markBold: CTFont
     let expression: CTFont
     let direction: CTFont
 
     init(style: TabStyle) {
-        fret = Self.newYork(size: style.fretFontSize)
-        label = Self.system(size: style.labelFontSize, weight: 0)
-        section = Self.system(size: style.sectionFontSize, weight: 0.3)  // semibold
+        fret = Self.arial(size: style.fretFontSize)
+        stringName = Self.arial(size: style.stringNameFontSize)
+        label = Self.times(.regular, size: style.labelFontSize)
+        section = Self.times(.bold, size: style.sectionFontSize)
         symbols = Self.bravura(size: style.symbolSize)
-        mark = Self.system(size: style.markFontSize, weight: 0)
-        markBold = Self.system(size: style.markFontSize, weight: 0.3)
-        expression = Self.newYorkItalic(size: style.expressionFontSize)
-        direction =
-            CTFontCreateCopyWithSymbolicTraits(expression, 0, nil, .traitBold, .traitBold)
-            ?? expression
+        mark = Self.times(.regular, size: style.markFontSize)
+        markBold = Self.times(.bold, size: style.tempoFontSize)
+        expression = Self.times(.italic, size: style.expressionFontSize)
+        direction = Self.times(.boldItalic, size: style.expressionFontSize)
     }
 
     /// Bravura at another size (time signatures, Segno, the tempo's note).
@@ -58,40 +62,27 @@ struct TabFonts {
             string ?? CFAttributedStringCreate(nil, "" as CFString, nil))
     }
 
-    /// New York ships with macOS but can't be asked for by name, so it's loaded from its file.
-    /// Iowan Old Style (also built in) stands in if it's ever missing.
-    private static func newYork(size: CGFloat) -> CTFont {
-        let url = URL(fileURLWithPath: "/System/Library/Fonts/NewYork.ttf") as CFURL
-        if let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url) as? [CTFontDescriptor],
-            let regular = descriptors.first
-        {
-            return CTFontCreateWithFontDescriptor(regular, size, nil)
-        }
-        return CTFontCreateWithName("Iowan Old Style" as CFString, size, nil)
+    private enum Face: String {
+        case regular = "TimesNewRomanPSMT"
+        case bold = "TimesNewRomanPS-BoldMT"
+        case italic = "TimesNewRomanPS-ItalicMT"
+        case boldItalic = "TimesNewRomanPS-BoldItalicMT"
     }
 
-    /// New York's italic, from its own file; the system font's italic stands in if it's missing.
-    private static func newYorkItalic(size: CGFloat) -> CTFont {
-        let url = URL(fileURLWithPath: "/System/Library/Fonts/NewYorkItalic.ttf") as CFURL
-        if let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url) as? [CTFontDescriptor],
-            let italic = descriptors.first
-        {
-            return CTFontCreateWithFontDescriptor(italic, size, nil)
-        }
-        let regular = system(size: size, weight: 0)
-        return CTFontCreateCopyWithSymbolicTraits(regular, 0, nil, .traitItalic, .traitItalic)
-            ?? regular
+    /// Times New Roman; Times stands in if it's ever missing.
+    private static func times(_ face: Face, size: CGFloat) -> CTFont {
+        named(face.rawValue, size: size)
+            ?? CTFontCreateWithName("Times-Roman" as CFString, size, nil)
     }
 
-    /// The system font (San Francisco); `weight` 0 is regular, 0.3 semibold.
-    private static func system(size: CGFloat, weight: CGFloat) -> CTFont {
-        let regular =
-            CTFontCreateUIFontForLanguage(.system, size, nil)
-            ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
-        guard weight != 0 else { return regular }
-        let traits = [kCTFontTraitsAttribute: [kCTFontWeightTrait: weight]] as CFDictionary
-        let descriptor = CTFontDescriptorCreateCopyWithAttributes(
-            CTFontCopyFontDescriptor(regular), traits)
-        return CTFontCreateWithFontDescriptor(descriptor, size, nil)
+    /// Arial; Helvetica stands in if it's ever missing.
+    private static func arial(size: CGFloat) -> CTFont {
+        named("ArialMT", size: size) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+    }
+
+    /// The font with this PostScript name, or nil when macOS substitutes another one.
+    private static func named(_ name: String, size: CGFloat) -> CTFont? {
+        let font = CTFontCreateWithName(name as CFString, size, nil)
+        return CTFontCopyPostScriptName(font) as String == name ? font : nil
     }
 }

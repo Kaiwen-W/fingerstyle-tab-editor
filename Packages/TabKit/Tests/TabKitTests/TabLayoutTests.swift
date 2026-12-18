@@ -178,9 +178,11 @@ import Testing
         #expect(numbers.first?.frame.minX == line.staffLeft)
         let section = try #require(line.labels.first { $0.kind == .sectionName })
         #expect(section.text == "Intro")
-        let box = try #require(section.box)
-        #expect(box.contains(section.frame))
-        #expect(box.minX > (numbers.first?.frame.maxX ?? .infinity))
+        // In bold without a box (S2.5a), after the bar number, on the same baseline.
+        #expect(section.box == nil)
+        let number = try #require(numbers.first)
+        #expect(section.frame.minX > number.frame.maxX + 4)
+        #expect(abs(section.frame.maxY - number.frame.maxY) < 0.001)
     }
 
     @Test func stringNamesStartEachLine() throws {

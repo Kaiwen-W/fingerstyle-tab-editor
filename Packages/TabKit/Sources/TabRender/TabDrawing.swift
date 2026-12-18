@@ -3,9 +3,9 @@ import CoreText
 
 /// The colours the tab is drawn in.
 public struct TabColors: Sendable {
-    /// Fret numbers and section names.
+    /// Fret numbers, bar numbers, section names and the marks around the tab.
     public var ink: CGColor
-    /// Bar numbers and string names.
+    /// String names.
     public var secondary: CGColor
     public var strings: CGColor
     public var barLines: CGColor
@@ -17,14 +17,14 @@ public struct TabColors: Sendable {
         self.barLines = barLines
     }
 
-    /// For images: dark grey on white.
+    /// For images: black on white, as printed music; string names in grey.
     public static let light = TabColors(
-        ink: srgb(0x1D1D1F), secondary: srgb(0x6E6E73), strings: srgb(0xB8B8BE),
-        barLines: srgb(0x7C7C82))
-    /// For images: light grey on near-black.
+        ink: srgb(0x000000), secondary: srgb(0x555555), strings: srgb(0x000000),
+        barLines: srgb(0x000000))
+    /// For images: near-white on near-black.
     public static let dark = TabColors(
-        ink: srgb(0xF2F2F7), secondary: srgb(0xA1A1A6), strings: srgb(0x56565B),
-        barLines: srgb(0x9A9AA0))
+        ink: srgb(0xF2F2F7), secondary: srgb(0xA1A1A6), strings: srgb(0xD1D1D6),
+        barLines: srgb(0xF2F2F7))
     public static let lightBackground = srgb(0xFFFFFF)
     public static let darkBackground = srgb(0x1E1E1E)
 
@@ -52,15 +52,20 @@ public enum TabDrawing {
             if let rect, line.top >= rect.maxY || line.top + line.height <= rect.minY { continue }
 
             context.setStrokeColor(colors.strings)
+            context.setLineWidth(layout.style.stringLineWidth)
             for (y, segments) in zip(line.stringYs, line.stringSegments) {
+                // A half-point line just below the half point fills one whole pixel on a Retina
+                // screen instead of blurring across two.
+                let crisp = (y * 2).rounded() / 2 + layout.style.stringLineWidth / 2
                 for segment in segments {
-                    context.move(to: CGPoint(x: segment.lowerBound, y: y))
-                    context.addLine(to: CGPoint(x: segment.upperBound, y: y))
+                    context.move(to: CGPoint(x: segment.lowerBound, y: crisp))
+                    context.addLine(to: CGPoint(x: segment.upperBound, y: crisp))
                 }
             }
             context.strokePath()
 
             context.setStrokeColor(colors.barLines)
+            context.setLineWidth(layout.style.barLineWidth)
             for x in [line.staffLeft] + line.bars.map(\.right) {
                 // On a half point, so a 1-point line covers whole pixels on a Retina screen.
                 let crisp = (x * 2).rounded() / 2
@@ -74,18 +79,18 @@ public enum TabDrawing {
             }
             for label in line.labels {
                 switch label.kind {
-                case .barNumber, .stringName:
+                case .barNumber:
                     text(
-                        label.text, font: fonts.label, color: colors.secondary, frame: label.frame,
+                        label.text, font: fonts.label, color: colors.ink, frame: label.frame,
                         in: context)
+                case .stringName:
+                    text(
+                        label.text, font: fonts.stringName, color: colors.secondary,
+                        frame: label.frame, in: context)
                 case .sectionName:
                     text(
                         label.text, font: fonts.section, color: colors.ink, frame: label.frame,
                         in: context)
-                    if let box = label.box {
-                        context.setStrokeColor(colors.ink)
-                        context.stroke(box.insetBy(dx: 0.5, dy: 0.5))
-                    }
                 }
             }
             drawRhythm(line.rhythm, fonts: fonts, color: colors.ink, in: context)
@@ -103,7 +108,7 @@ public enum TabDrawing {
     ) {
         let top = line.staffTop
         let bottom = line.staffBottom
-        context.setLineWidth(1)
+        context.setLineWidth(style.barLineWidth)
         context.setStrokeColor(colors.barLines)
         context.setFillColor(colors.barLines)
         // Thin lines first: filling a rectangle clears the path being built.
@@ -124,7 +129,7 @@ public enum TabDrawing {
         for dot in marks.repeatDots {
             context.fillEllipse(in: CGRect(x: dot.x - 1.8, y: dot.y - 1.8, width: 3.6, height: 3.6))
         }
-        let signatureFont = fonts.symbols(size: (bottom - top) * 0.8)
+        let signatureFont = fonts.symbols(size: (bottom - top) * style.timeSignatureScale)
         for signature in marks.timeSignatures {
             for (number, frame) in [
                 (signature.numerator, signature.upper), (signature.denominator, signature.lower),
@@ -138,11 +143,10 @@ public enum TabDrawing {
         for mark in marks.texts {
             let font: CTFont =
                 switch mark.kind {
-                case .tuning, .tempoValue, .repeatCount: fonts.mark
-                case .tempoName: fonts.markBold
+                case .tuning, .repeatCount, .ending: fonts.mark
+                case .tempoName, .tempoValue: fonts.markBold
                 case .tempoWord, .key: fonts.expression
                 case .direction: fonts.direction
-                case .ending: fonts.section
                 }
             text(mark.text, font: font, color: colors.ink, frame: mark.frame, in: context)
         }

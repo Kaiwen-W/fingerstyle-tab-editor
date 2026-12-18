@@ -185,7 +185,7 @@ extension LayoutBuilder {
                     marks.stems.append(
                         .init(
                             voice: voice, x: event.x, top: piece.lowerBound,
-                            bottom: piece.upperBound))
+                            bottom: piece.upperBound, width: style.stemWidth))
                 }
             }
             if event.isDotted {

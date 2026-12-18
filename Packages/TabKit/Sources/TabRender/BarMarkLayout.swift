@@ -177,7 +177,7 @@ extension LayoutBuilder {
                 plan.width, 3 + number + 8 + TabFonts.width(count, font: fonts.mark) + 4)
         }
         if plan.endings != 0 {
-            let label = TabFonts.width(endingLabel(Int(plan.endings)), font: fonts.section)
+            let label = TabFonts.width(endingLabel(Int(plan.endings)), font: fonts.mark)
             plan.width = max(plan.width, 2 + 4 + label + 6)
         }
     }
@@ -195,7 +195,7 @@ extension LayoutBuilder {
         var left: [(items: [RowItem], tick: Int?)] = []
         func tempo(_ tempo: Tempo, nameKind: Marks.Text.Kind, font: CTFont) -> [RowItem] {
             (tempo.name.isEmpty ? [] : [.text(nameKind, tempo.name, font)])
-                + [.symbol(.quarterNote), .text(.tempoValue, "= \(tempo.bpm)", fonts.mark)]
+                + [.symbol(.quarterNote), .text(.tempoValue, "= \(tempo.bpm)", fonts.markBold)]
         }
         for song in plan.tempos where song.isSongTempo {
             left.append((tempo(song, nameKind: .tempoName, font: fonts.markBold), nil))
@@ -263,9 +263,10 @@ extension LayoutBuilder {
         return CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
     }
 
-    /// Bravura's time-signature digits are two staff spaces tall: half the tab's height each.
+    /// Bravura's time-signature digits are two staff spaces (half the font size) tall.
     var timeSignatureFont: CTFont {
-        fonts.symbols(size: CGFloat(max(stringCount - 1, 1)) * style.stringSpacing * 0.8)
+        fonts.symbols(
+            size: CGFloat(max(stringCount - 1, 1)) * style.stringSpacing * style.timeSignatureScale)
     }
 
     /// A number in time-signature digits (U+E080…), as text.
@@ -453,7 +454,6 @@ extension LayoutBuilder {
         }
 
         // Ending brackets, one piece per run of bars on this line.
-        let sectionCap = CTFontGetCapHeight(fonts.section)
         for (first, last) in endingRuns(plans) {
             let mask = plans[first].endings
             let firstBar = placed[first].index
@@ -477,8 +477,8 @@ extension LayoutBuilder {
                         kind: .ending, bar: firstBar, text: label,
                         frame: CGRect(
                             x: left + 4, y: y + 3,
-                            width: TabFonts.width(label, font: fonts.section),
-                            height: sectionCap)))
+                            width: TabFonts.width(label, font: fonts.mark),
+                            height: markCap)))
             }
         }
         return marks
