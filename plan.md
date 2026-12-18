@@ -280,10 +280,39 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 **S2.4 Two voices and ties** — merged into S2.3 (2026-12-17).
 
-**S2.5 Bar-level marks**
-- Tests first (`BarMarkLayoutTests`): time/key signatures, tempo marks, repeats, 1st/2nd endings, D.S./D.C./Coda/Segno/Fine, tuning + capo at the start; snapshots. (Section names moved to S2.2.)
-- [ ] Tests pass; you approve the snapshots.
-- Prove: `scripts/test.sh BarMarkLayoutTests` · `scripts/review.sh`
+**S2.5 Bar-level marks** — done 2026-12-18
+- Your choice from the mockups (2026-12-17): option A, the printed-music look:
+  - time signatures as big numbers inside the tab (Bravura), at the start and wherever they change; the bar gets room for them and the strings stop around them
+  - a marks row above the bar numbers, only on lines that need it: the song's tempo above bar 1 ("**Relaxed** ♩ = 106") and each tempo change at its beat ("*rit.* ♩ = 99"); Segno and Coda signs at the start of their bar; *Fine*, *D.C.*, *D.S. al Fine*, *To Coda*… in bold italics at the end of theirs; key changes ("*Key: D major*"); the triplet-feel sign (♫ = ♩³♪) where swing starts
+  - tuning (only strings that differ from standard, e.g. ⑥ = D) and capo once, above the first line
+  - 1st/2nd ending brackets in a row between the marks and the bar numbers; closed on the right when the ending goes back to a repeat
+  - repeat signs (thick and thin line with two dots); "×3" by the closing sign when a passage is played more than twice
+  - a double bar where the file has one, and a final bar (thin + thick) at the end of the song
+  - the song header shows the key: "♩ = 106  Relaxed · G major"
+- Details settled while planning (not in the mockups):
+  - a .gp5 double bar belongs at the end of its bar (as MuseScore reads it); the mockup drew it at the start
+  - the stored repeat count is how often the passage is played, so "×N" shows only when N isn't 2
+  - where triplet feel stops, a "straight" sign (♫ = ♫) says so; otherwise the swing would seem to go on
+  - a tempo the file marks as hidden is not drawn
+- What changes in earlier results: every song's first line now starts lower (tuning/capo and tempo rows), so the 7 approved pictures (`basic`, `basic-dark`, `rhythm-*`) change and need your approval again; the S2.2 test that pinned the first line's height now expects those rows, and a line without marks must keep the S2.2 height. The app test for the header's tempo text now expects the key after it.
+- Tests first (`BarMarkLayoutTests`):
+  - time signatures exactly where the signature changes (No Punctuation: bars 1, 7, 8, 20, 21…), inside the staff and their bar, clear of every number; the strings stop around them
+  - tempo above bar 1 (Soft Spot, No Punctuation), Soft Spot's changes at bars 88 and 89 at their beat; a hidden tempo isn't drawn
+  - tuning and capo on the first line only (Capo 4; ⑥ = D, Capo 2); nothing for standard tuning without a capo
+  - on the structure fixture: repeat signs and dots, ×3, 1st/2nd endings with the right hooks, Segno, Fine, D.S. al Fine, key changes, triplet feel and the straight sign, the final bar
+  - on edited copies: a double bar, Coda/To Coda/D.C., a plain repeat (no ×2)
+  - extra rows only on lines that need them; no mark overlaps another mark or a label, all stay above the strings (time signatures inside), at widths 250–1100
+  - the overview names the key (G major, C minor, F♯ major…)
+  - snapshots: `marks-structure` (light and dark), `marks-time` (No Punctuation's opening), `marks-tempo` (Soft Spot's ending)
+- App: the header shows the key; light and dark screenshots.
+- Line breaking (2026-12-18): sections that no longer fit because of a time signature split evenly (No Punctuation's Guitar motif: 3 + 2 bars); you chose to keep that.
+- [x] Tests pass; you approved the new snapshots and the 7 changed ones (2026-12-18).
+- Prove: `scripts/test.sh BarMarkLayoutTests` · `scripts/review.sh` · `scripts/tabtool render Fixtures/generated/structure.gp5 --out out/ --rhythm split` · `scripts/test-app.sh`
+
+**S2.5a Tab style like your reference** (added 2026-12-17, off-plan: you asked for the look of `references/notation-reference.pdf`, a Guitar Pro export)
+- Same layout as now; only fonts, line weights and colours change: fret numbers in a plain sans serif (Arial), thin black strings and bar lines, labels in Times (bar numbers, bold section names without a box, bold tempo, italic rit./Fine/D.S.), thinner stems and beams, smaller engraved time signatures.
+- Mockups (canvas "Tab Editor tab style mockups"): A keeps e B G D A E; B uses the reference's TAB sign and writes the tuning above the first line; C is B with softer grey lines. **Your choice (2026-12-18): A.**
+- Tests: style values in `TabStyle`/`TabFonts`; existing layout tests unchanged; every snapshot is redrawn and needs your approval.
 
 **S2.6 Techniques I: left hand and note types**
 - Tests first (`TechniqueLayoutTests`): hammer/pull arcs span the right notes; slides, bends, vibrato, dead notes, ghost notes, accents, staccato, harmonics (natural/artificial/tapped) and grace notes are drawn; one snapshot per generated fixture.

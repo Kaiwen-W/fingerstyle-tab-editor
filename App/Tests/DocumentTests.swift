@@ -80,7 +80,8 @@ import Testing
         let score = controller.score
         #expect(score.titleLabel.stringValue == "Soft Spot")
         #expect(score.bylineLabel.stringValue == "keshi · Fingerstyle  /  capo 4")
-        #expect(score.tempoLabel.stringValue == "♩ = 106  Relaxed")
+        // The key follows the tempo (S2.5).
+        #expect(score.tempoLabel.stringValue == "♩ = 106  Relaxed · G major")
         #expect(score.tuningLabel.stringValue == "Standard tuning · Capo 4")
     }
 

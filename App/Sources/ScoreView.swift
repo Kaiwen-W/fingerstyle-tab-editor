@@ -47,7 +47,7 @@ final class ScoreView: NSView {
         bylineLabel.stringValue = overview.byline
         bylineLabel.font = .systemFont(ofSize: 12)
         bylineLabel.textColor = .secondaryLabelColor
-        tempoLabel.stringValue = overview.tempo
+        tempoLabel.stringValue = [overview.tempo, overview.key].joined(separator: " · ")
         tempoLabel.font = .systemFont(ofSize: 11)
         tuningLabel.stringValue = overview.guitarTracks.first?.tuningLine ?? ""
         tuningLabel.font = .systemFont(ofSize: 11)
