@@ -45,6 +45,20 @@ public struct TabStyle: Sendable, Equatable {
     /// Bravura's size: SMuFL fonts are 4 staff spaces per em, so 20 points gives a 5-point space.
     public var symbolSize: CGFloat = 20
 
+    // Bar-level marks (S2.5).
+    /// Above the first line: tuning and capo.
+    public var startRowHeight: CGFloat = 18
+    /// Above the bar numbers, on lines that need it: tempo, Segno, Fine, key changes…
+    public var marksRowHeight: CGFloat = 20
+    /// Between the marks and the bar numbers, on lines with 1st/2nd endings.
+    public var endingsRowHeight: CGFloat = 18
+    public var markFontSize: CGFloat = 11
+    /// "rit.", "Key: D major", Fine, D.S. al Fine (New York italic).
+    public var expressionFontSize: CGFloat = 12
+    /// A repeat sign's thick line, and the room a repeat sign takes in its bar.
+    public var thickLineWidth: CGFloat = 3
+    public var repeatSignRoom: CGFloat = 12
+
     public init() {}
 
     public static let standard = TabStyle()

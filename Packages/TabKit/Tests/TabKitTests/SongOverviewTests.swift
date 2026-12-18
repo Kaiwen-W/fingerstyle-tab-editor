@@ -89,6 +89,27 @@ import Testing
         #expect(noArtist.byline == "")
     }
 
+    @Test func namesTheKey() throws {
+        #expect(
+            SongOverview(try song("gp5-examples/soft-spot.gp5"), fileName: "x").key == "G major")
+        #expect(
+            SongOverview(try song("gp5-examples/no-punctuation.gp5"), fileName: "x").key
+                == "G major")
+        #expect(
+            SongOverview(try song("Fixtures/generated/structure.gp5"), fileName: "x").key
+                == "C major")
+        // Bar 1's own key wins over the header's.
+        var minor = try song("gp5-examples/soft-spot.gp5")
+        minor.measureHeaders[0].keyChange = KeyChange(root: -3, type: 1)
+        #expect(SongOverview(minor, fileName: "x").key == "C minor")
+        #expect(SongOverview.keyName(sharps: 0, minor: false) == "C major")
+        #expect(SongOverview.keyName(sharps: 6, minor: false) == "F♯ major")
+        #expect(SongOverview.keyName(sharps: -2, minor: false) == "B♭ major")
+        #expect(SongOverview.keyName(sharps: 1, minor: true) == "E minor")
+        #expect(SongOverview.keyName(sharps: -7, minor: true) == "A♭ minor")
+        #expect(SongOverview.keyName(sharps: 7, minor: false) == "C♯ major")
+    }
+
     @Test func oneBarIsSingular() throws {
         var song = try song("gp5-examples/soft-spot.gp5")
         song.measureHeaders = Array(song.measureHeaders.prefix(1))

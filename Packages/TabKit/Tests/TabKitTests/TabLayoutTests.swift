@@ -75,10 +75,13 @@ import Testing
         for (line, next) in zip(layout.lines, layout.lines.dropFirst()) {
             #expect(next.top == line.top + line.height)
         }
+        // The first line has the capo and the tempo above its bar numbers (S2.5); a line without
+        // such marks keeps this layout's height (BarMarkLayoutTests).
         let first = try #require(layout.lines.first)
-        #expect(first.staffTop == style.labelRowHeight)
+        let above = style.startRowHeight + style.marksRowHeight + style.labelRowHeight
+        #expect(first.staffTop == above)
         #expect(first.stringYs.count == 6)
-        #expect(first.height == style.labelRowHeight + 5 * style.stringSpacing + style.rhythmSpace)
+        #expect(first.height == above + 5 * style.stringSpacing + style.rhythmSpace)
         #expect(layout.height == (layout.lines.last.map { $0.top + $0.height } ?? -1))
     }
 

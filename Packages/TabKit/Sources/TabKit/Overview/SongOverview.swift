@@ -27,6 +27,8 @@ public struct SongOverview: Equatable, Sendable {
     public var byline: String
     /// "♩ = 106  Relaxed".
     public var tempo: String
+    /// The key at the start of the song: "G major".
+    public var key: String
     /// Tracks the app can show: 6 strings and not drums.
     public var guitarTracks: [GuitarTrack]
     /// One per bar with a section marker.
@@ -44,6 +46,9 @@ public struct SongOverview: Equatable, Sendable {
             .joined(separator: " · ")
         let tempoName = header.tempoName.trimmed
         tempo = "♩ = \(header.tempo)" + (tempoName.isEmpty ? "" : "  \(tempoName)")
+        let startKey = song.measureHeaders.first?.keyChange
+        key = Self.keyName(
+            sharps: Int(startKey?.root ?? header.key), minor: startKey?.type == 1)
 
         guitarTracks = song.tracks.enumerated().compactMap { index, track in
             guard track.stringCount == 6, !track.isPercussion else { return nil }
@@ -94,6 +99,19 @@ public struct SongOverview: Equatable, Sendable {
     public static func sectionName(_ marker: Marker) -> String {
         let name = marker.title.trimmed
         return name.isEmpty ? "Untitled section" : name
+    }
+
+    /// A key from its number of sharps (positive) or flats (negative): "F♯ major", "C minor".
+    public static func keyName(sharps: Int, minor: Bool) -> String {
+        // Around the circle of fifths, from 7 flats to 7 sharps.
+        let majors = [
+            "C♭", "G♭", "D♭", "A♭", "E♭", "B♭", "F", "C", "G", "D", "A", "E", "B", "F♯", "C♯",
+        ]
+        let minors = [
+            "A♭", "E♭", "B♭", "F", "C", "G", "D", "A", "E", "B", "F♯", "C♯", "G♯", "D♯", "A♯",
+        ]
+        let index = min(max(sharps, -7), 7) + 7
+        return minor ? "\(minors[index]) minor" : "\(majors[index]) major"
     }
 
     /// Flats, as guitarists usually name lowered tunings (E♭ standard, drop D♭).

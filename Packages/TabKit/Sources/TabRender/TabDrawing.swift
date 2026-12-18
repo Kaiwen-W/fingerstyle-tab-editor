@@ -89,7 +89,162 @@ public enum TabDrawing {
                 }
             }
             drawRhythm(line.rhythm, fonts: fonts, color: colors.ink, in: context)
+            drawMarks(
+                line.marks, line: line, fonts: fonts, style: layout.style, colors: colors,
+                in: context)
         }
+    }
+
+    /// Bar-level marks: repeat signs, double and final bars, time signatures, tempo, directions,
+    /// key changes, triplet feel, tuning and capo, ending brackets.
+    private static func drawMarks(
+        _ marks: TabLayout.Marks, line: TabLayout.Line, fonts: TabFonts, style: TabStyle,
+        colors: TabColors, in context: CGContext
+    ) {
+        let top = line.staffTop
+        let bottom = line.staffBottom
+        context.setLineWidth(1)
+        context.setStrokeColor(colors.barLines)
+        context.setFillColor(colors.barLines)
+        // Thin lines first: filling a rectangle clears the path being built.
+        for barLine in marks.barLines where barLine.kind == .thin {
+            let crisp = (barLine.x * 2).rounded() / 2
+            context.move(to: CGPoint(x: crisp, y: top))
+            context.addLine(to: CGPoint(x: crisp, y: bottom))
+        }
+        context.strokePath()
+        for barLine in marks.barLines where barLine.kind == .thick {
+            let width = style.thickLineWidth
+            context.fill(
+                CGRect(x: barLine.x - width / 2, y: top, width: width, height: bottom - top))
+        }
+
+        context.setFillColor(colors.ink)
+        context.setStrokeColor(colors.ink)
+        for dot in marks.repeatDots {
+            context.fillEllipse(in: CGRect(x: dot.x - 1.8, y: dot.y - 1.8, width: 3.6, height: 3.6))
+        }
+        let signatureFont = fonts.symbols(size: (bottom - top) * 0.8)
+        for signature in marks.timeSignatures {
+            for (number, frame) in [
+                (signature.numerator, signature.upper), (signature.denominator, signature.lower),
+            ] {
+                symbols(
+                    LayoutBuilder.timeSignatureDigits(number), font: signatureFont,
+                    color: colors.ink, centeredAt: CGPoint(x: frame.midX, y: frame.midY),
+                    in: context)
+            }
+        }
+        for mark in marks.texts {
+            let font: CTFont =
+                switch mark.kind {
+                case .tuning, .tempoValue, .repeatCount: fonts.mark
+                case .tempoName: fonts.markBold
+                case .tempoWord, .key: fonts.expression
+                case .direction: fonts.direction
+                case .ending: fonts.section
+                }
+            text(mark.text, font: font, color: colors.ink, frame: mark.frame, in: context)
+        }
+        for symbol in marks.symbols {
+            let frame = symbol.frame
+            let halves = [
+                CGPoint(x: frame.minX + (frame.width - 2) / 4, y: frame.midY),
+                CGPoint(x: frame.maxX - (frame.width - 2) / 4, y: frame.midY),
+            ]
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            switch symbol.kind {
+            case .quarterNote:
+                let font = fonts.symbols(size: LayoutBuilder.quarterNoteSize)
+                glyph(0xECA5, font: font, color: colors.ink, centeredAt: center, in: context)
+            case .segno, .segnoSegno:
+                let font = fonts.symbols(size: LayoutBuilder.segnoSize)
+                for point in symbol.kind == .segno ? [center] : halves {
+                    glyph(0xE047, font: font, color: colors.ink, centeredAt: point, in: context)
+                }
+            case .coda, .doubleCoda:
+                let font = fonts.symbols(size: LayoutBuilder.codaSize)
+                for point in symbol.kind == .coda ? [center] : halves {
+                    glyph(0xE048, font: font, color: colors.ink, centeredAt: point, in: context)
+                }
+            case .swingEighths, .swingSixteenths, .straight:
+                drawSwing(symbol.kind, in: frame, fonts: fonts, color: colors.ink, context: context)
+            }
+        }
+        context.setStrokeColor(colors.ink)
+        for ending in marks.endings {
+            let y = (ending.y * 2).rounded() / 2 + 0.5
+            let hook: CGFloat = 9
+            context.move(to: CGPoint(x: ending.left, y: ending.hookLeft ? y + hook : y))
+            context.addLine(to: CGPoint(x: ending.left, y: y))
+            context.addLine(to: CGPoint(x: ending.right, y: y))
+            if ending.hookRight { context.addLine(to: CGPoint(x: ending.right, y: y + hook)) }
+            context.strokePath()
+        }
+    }
+
+    /// Triplet feel, as printed above swung music: two eighths = a triplet's quarter and eighth
+    /// (two sixteenths = eighth and sixteenth), or two eighths = two eighths where it stops.
+    private static func drawSwing(
+        _ kind: TabLayout.Marks.Symbol.Kind, in frame: CGRect, fonts: TabFonts, color: CGColor,
+        context: CGContext
+    ) {
+        let head = fonts.symbols(size: 14)
+        let headWidth: CGFloat = 4.13
+        let headY = frame.maxY - 1.75
+        let sixteenths = kind == .swingSixteenths
+        /// A note at `x` with its stem up to `stemTop`; returns the stem's x.
+        func note(_ x: CGFloat, stemTop: CGFloat) -> CGFloat {
+            glyph(0xE0A4, font: head, color: color, origin: CGPoint(x: x, y: headY), in: context)
+            let stemX = x + headWidth - 0.9
+            context.fill(CGRect(x: stemX, y: stemTop, width: 0.9, height: headY - 0.5 - stemTop))
+            return stemX
+        }
+        func beam(_ from: CGFloat, _ to: CGFloat, y: CGFloat) {
+            context.fill(CGRect(x: from, y: y, width: to + 0.9 - from, height: 1.8))
+        }
+        // Left: two beamed eighths (or sixteenths).
+        let top = frame.minY + 3.5
+        let first = note(frame.minX, stemTop: top)
+        let second = note(frame.minX + 8, stemTop: top)
+        beam(first, second, y: top)
+        if sixteenths { beam(first, second, y: top + 2.8) }
+        // "="
+        context.fill(CGRect(x: frame.minX + 15.5, y: frame.minY + 7.5, width: 5, height: 0.9))
+        context.fill(CGRect(x: frame.minX + 15.5, y: frame.minY + 10, width: 5, height: 0.9))
+        // Right: what they're played as.
+        let rightTop = kind == .straight ? top : frame.minY + 5
+        let third = note(frame.minX + 24, stemTop: rightTop)
+        let fourth = note(frame.minX + 32, stemTop: rightTop)
+        switch kind {
+        case .straight:
+            beam(third, fourth, y: top)
+        case .swingSixteenths:
+            beam(third, fourth, y: rightTop)
+            context.fill(CGRect(x: fourth - 3, y: rightTop + 2.8, width: 3.9, height: 1.8))
+        default:
+            // A quarter, then an eighth with its flag.
+            glyph(
+                0xE240, font: head, color: color, origin: CGPoint(x: fourth, y: rightTop),
+                in: context)
+        }
+        if kind != .straight {
+            glyph(
+                0xE883, font: fonts.symbols(size: 10), color: color,
+                centeredAt: CGPoint(x: (third + fourth) / 2 + 0.5, y: frame.minY + 1.8),
+                in: context)
+        }
+    }
+
+    /// Draws several Bravura glyphs with the middle of their outline at `center`.
+    private static func symbols(
+        _ text: String, font: CTFont, color: CGColor, centeredAt center: CGPoint,
+        in context: CGContext
+    ) {
+        let line = TabFonts.line(text, font: font, color: color)
+        let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        context.textPosition = CGPoint(x: center.x - bounds.midX, y: center.y + bounds.midY)
+        CTLineDraw(line, context)
     }
 
     /// Stems, beams, flags, dots, rests, tuplet numbers, tie arcs and circles. Symbols are

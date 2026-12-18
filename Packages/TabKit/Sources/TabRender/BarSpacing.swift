@@ -42,6 +42,20 @@ struct BarSpacing: Equatable {
         }
     }
 
+    /// Makes room for bar-level marks: `lead` more before the first column (a repeat sign, a time
+    /// signature), `tail` more after the last (a closing repeat sign, a final bar), and at least
+    /// `width` in all (words above the bar).
+    mutating func reserve(lead extraLead: CGFloat, tail: CGFloat, width: CGFloat) {
+        lead += extraLead
+        guard let last = gaps.indices.last else { return }
+        gaps[last].minimum += tail
+        gaps[last].natural += tail
+        if minimumWidth < width {
+            gaps[last].minimum += width - minimumWidth
+            gaps[last].natural = max(gaps[last].natural, gaps[last].minimum)
+        }
+    }
+
     /// A sixteenth note's room × √(length in sixteenths).
     private static func room(for duration: Int, style: TabStyle) -> CGFloat {
         style.sixteenthRoom * (CGFloat(max(duration, 0)) / 240).squareRoot()

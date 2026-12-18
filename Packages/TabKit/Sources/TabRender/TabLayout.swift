@@ -19,6 +19,7 @@ public struct TabLayout: Sendable, Equatable {
         public var bars: [Bar]
         public var labels: [Label]
         public var rhythm = Rhythm()
+        public var marks = Marks()
 
         public var staffTop: CGFloat { stringYs.first ?? top }
         public var staffBottom: CGFloat { stringYs.last ?? top }
@@ -155,12 +156,18 @@ struct LayoutBuilder {
         guard stringCount > 0 else { return [] }
         let frets = track.resolvedFrets()
         let count = min(song.measureHeaders.count, track.measures.count)
-        let bars = (0..<count).map { measure(bar: $0, frets: frets[$0]) }
+        var bars = (0..<count).map { measure(bar: $0, frets: frets[$0]) }
+        let plans = barPlans(count: count)
+        for (index, plan) in plans.enumerated() {
+            bars[index].spacing.reserve(lead: plan.lead, tail: plan.tail, width: plan.width)
+        }
         let available = max(1, width - style.stringNamesWidth)
         var lines: [TabLayout.Line] = []
         var top: CGFloat = 0
         for group in groups(bars, available: available) {
-            let line = place(group.map { bars[$0] }, top: top, available: available)
+            let line = place(
+                group.map { bars[$0] }, plans: group.map { plans[$0] }, top: top,
+                available: available, isFirstLine: lines.isEmpty)
             lines.append(line)
             top += line.height
         }
@@ -295,11 +302,14 @@ struct LayoutBuilder {
     // MARK: Placing a line
 
     private mutating func place(
-        _ group: [MeasuredBar], top: CGFloat, available: CGFloat
+        _ group: [MeasuredBar], plans: [BarPlan], top: CGFloat, available: CGFloat,
+        isFirstLine: Bool
     ) -> TabLayout.Line {
         let fit = LineFit.fitting(group.map(\.spacing), into: available, style: style)
         let room = rhythmRoom
-        let staffTop = top + style.labelRowHeight + room.above
+        let rows = markRows(plans, isFirstLine: isFirstLine)
+        let labelTop = top + rows.start + rows.marks + rows.endings
+        let staffTop = labelTop + style.labelRowHeight + room.above
         let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
         let digitHeight = CTFontGetCapHeight(fonts.fret)
         let staffLeft = style.stringNamesWidth
@@ -323,21 +333,31 @@ struct LayoutBuilder {
                 .init(index: measured.index, left: x, right: x + placed.width, notes: notes))
             x += placed.width
         }
+        let marks = placeMarks(
+            plans, bars: placedBars, placed: bars, top: top, rows: rows, stringYs: stringYs,
+            isFirstLine: isFirstLine, staffLeft: staffLeft)
         let notes = bars.flatMap(\.notes)
+        // Strings stop around numbers, and around time signatures where they cross them.
+        let signatures = marks.timeSignatures.map { $0.upper.union($0.lower) }
         let segments = (1...stringCount).map { string in
-            Self.segments(
+            let y = stringYs[string - 1]
+            let numbers = notes.filter { $0.string == string }.map(\.frame)
+            let crossed = signatures.filter { y > $0.minY && y < $0.maxY }
+            return Self.segments(
                 from: staffLeft, to: x,
-                avoiding: notes.filter { $0.string == string }.map {
-                    ($0.frame.minX - style.lineClearance)...($0.frame.maxX + style.lineClearance)
+                avoiding: (numbers + crossed).map {
+                    ($0.minX - style.lineClearance)...($0.maxX + style.lineClearance)
                 })
         }
         var line = TabLayout.Line(
             top: top,
-            height: style.labelRowHeight + room.above
+            height: labelTop - top + style.labelRowHeight + room.above
                 + CGFloat(stringCount - 1) * style.stringSpacing + room.below,
             staffLeft: staffLeft, staffRight: x, stringYs: stringYs, stringSegments: segments,
             bars: bars,
-            labels: stringNames(at: stringYs) + barLabels(bars, top: top, staffLeft: staffLeft))
+            labels: stringNames(at: stringYs)
+                + barLabels(bars, top: labelTop, staffLeft: staffLeft))
+        line.marks = marks
         if let rhythm {
             line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)
         }
