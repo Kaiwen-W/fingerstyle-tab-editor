@@ -309,10 +309,19 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] Tests pass; you approved the new snapshots and the 7 changed ones (2026-12-18).
 - Prove: `scripts/test.sh BarMarkLayoutTests` · `scripts/review.sh` · `scripts/tabtool render Fixtures/generated/structure.gp5 --out out/ --rhythm split` · `scripts/test-app.sh`
 
-**S2.5a Tab style like your reference** (added 2026-12-17, off-plan: you asked for the look of `references/notation-reference.pdf`, a Guitar Pro export)
+**S2.5a Tab style like your reference** — done 2026-12-18 (added 2026-12-17, off-plan: you asked for the look of `references/notation-reference.pdf`, a Guitar Pro export)
 - Same layout as now; only fonts, line weights and colours change: fret numbers in a plain sans serif (Arial), thin black strings and bar lines, labels in Times (bar numbers, bold section names without a box, bold tempo, italic rit./Fine/D.S.), thinner stems and beams, smaller engraved time signatures.
 - Mockups (canvas "Tab Editor tab style mockups"): A keeps e B G D A E; B uses the reference's TAB sign and writes the tuning above the first line; C is B with softer grey lines. **Your choice (2026-12-18): A.**
-- Tests: style values in `TabStyle`/`TabFonts`; existing layout tests unchanged; every snapshot is redrawn and needs your approval.
+- Look A in detail (both fonts are built into macOS; nothing to download):
+  - fret numbers: Arial 11.5; string names: Arial 9 in grey
+  - strings: black, ½ point; bar lines, repeat signs and final bars: black, 1 point (dark mode: light grey and white)
+  - bar numbers: Times New Roman 10.5, black; section names: Times New Roman bold 13.5, no box
+  - tempo: Times bold ("Relaxed ♩ = 106"); tuning, capo, ×3 and "1.": Times; rit. and key changes: Times italic; Fine and D.S.: Times bold italic
+  - stems 0.8 point, beams 2.4 point; time signatures a third smaller (each number a third of the tab's height)
+- Tests first (`TabStyleTests`): the fonts are Arial and Times New Roman with the right weights and slants; lines are thin and black (light) or light (dark); stems, beams and time signatures have the new sizes; section names have no box and sit after their bar number; the app's tab colours are dark lines in light mode and light lines in dark mode. The S2.2 test that required a box around section names changes to "no box". Layout tests stay as they are; all 11 snapshots are redrawn and need your approval.
+- Added 2026-12-18 at your request: the toolbar is fully opaque. The tab scrolls only below it; behind it is a solid strip in the page's colour with a thin line under it (your pick from three). App test: the scroll area ends at the toolbar, and a picture of the window shows a white strip and a grey line after jumping to Verse 1.
+- [x] Tests pass; you approved the 11 redrawn snapshots (2026-12-18); light and dark app screenshots.
+- Prove: `scripts/test.sh TabStyleTests` · `scripts/review.sh` · `scripts/test-app.sh`
 
 **S2.6 Techniques I: left hand and note types**
 - Tests first (`TechniqueLayoutTests`): hammer/pull arcs span the right notes; slides, bends, vibrato, dead notes, ghost notes, accents, staccato, harmonics (natural/artificial/tapped) and grace notes are drawn; one snapshot per generated fixture.

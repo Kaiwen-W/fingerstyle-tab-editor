@@ -42,7 +42,21 @@ final class ScoreViewController: NSViewController {
             guard let self else { return }
             zoom = (zoom * (1 + amount) * 100).rounded() / 100
         }
-        view = scrollView
+        // The tab scrolls only below the toolbar, which sits on a solid strip in the page's
+        // colour with a thin line under it, so the tab never shows through it.
+        scrollView.automaticallyAdjustsContentInsets = false
+        scrollView.contentInsets = NSEdgeInsetsZero
+        // A starting size, so the split view gives this column the room left by the sidebar.
+        let page = PageBackgroundView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        page.addSubview(scrollView)
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: page.safeAreaLayoutGuide.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+        ])
+        view = page
     }
 
     private var hasScrolledToTop = false
@@ -146,5 +160,25 @@ final class ScoreViewController: NSViewController {
 
     @objc private func didScroll(_ notification: Notification) {
         if let bar = topBar { onTopBarChange?(bar) }
+    }
+}
+
+/// The page's colour across the whole score column, including behind the toolbar, with a thin
+/// line along the toolbar's bottom edge.
+private final class PageBackgroundView: NSView {
+    override var isOpaque: Bool { true }
+
+    override func layout() {
+        super.layout()
+        needsDisplay = true  // the toolbar's height may have changed
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.textBackgroundColor.setFill()
+        dirtyRect.fill()
+        NSColor.separatorColor.setFill()
+        NSRect(
+            x: bounds.minX, y: bounds.maxY - safeAreaInsets.top, width: bounds.width, height: 1
+        ).fill(using: .sourceOver)
     }
 }

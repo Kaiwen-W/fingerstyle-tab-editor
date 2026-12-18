@@ -173,6 +173,38 @@ import Testing
         #expect(table.selectedRow == 0)
     }
 
+    /// The toolbar sits on a solid strip in the page's colour with a thin line under it: the
+    /// tab scrolls up to the line and never shows through the toolbar (S2.5a).
+    @Test func theTabStopsBelowTheToolbar() throws {
+        let (document, controller) = try window(for: TestFiles.noPunctuation)
+        defer { document.close() }
+        let window = try #require(controller.window)
+        window.appearance = NSAppearance(named: .aqua)
+        let score = controller.score
+        score.jump(toBar: 7)  // Verse 1: the lines before it are scrolled up past the toolbar
+        window.layoutIfNeeded()
+        let toolbarBottom = window.contentLayoutRect.maxY
+        let scrollArea = score.scrollView.convert(score.scrollView.bounds, to: nil)
+        #expect(scrollArea.maxY <= toolbarBottom + 0.5)
+        #expect(score.scrollView.contentView.contentInsets.top == 0)
+
+        // In a picture of the window: page white just above the line, the line itself grey.
+        let image = try #require(NSBitmapImageRep(data: try WindowSnapshot.pngData(of: window)))
+        let scale = CGFloat(image.pixelsWide) / window.frame.width
+        func pixel(x: CGFloat, y: CGFloat) -> [Int] {
+            var value = [Int](repeating: 0, count: 4)
+            image.getPixel(&value, atX: Int(x * scale), y: Int((window.frame.height - y) * scale))
+            return value
+        }
+        let column = scrollArea.insetBy(dx: 12, dy: 0)
+        for x in stride(from: column.minX, to: column.maxX, by: 5) {
+            let strip = pixel(x: x, y: toolbarBottom + 3)
+            #expect(strip.prefix(3).allSatisfy { $0 > 245 }, "strip at x \(x): \(strip)")
+        }
+        let line = pixel(x: column.midX, y: toolbarBottom + 0.25)
+        #expect(line.prefix(3).allSatisfy { $0 < 240 }, "line: \(line)")
+    }
+
     /// The sidebar marks the section you're in; its row must stay readable, not turn black
     /// (as AppKit's own sidebar highlight did in window pictures).
     @Test func theCurrentSectionRowIsLightInLightMode() throws {
@@ -204,5 +236,15 @@ import Testing
         let light = ScoreView.colors(for: try #require(NSAppearance(named: .aqua)))
         #expect(try red(dark.ink) > 0.8)
         #expect(try red(light.ink) < 0.2)
+        // Strings and bar lines like the numbers (S2.5a): dark on the light page, light on the
+        // dark one, and nearly opaque rather than a faint grey.
+        for line in [dark.strings, dark.barLines] {
+            #expect(try red(line) > 0.6)
+            #expect(line.alpha > 0.7)
+        }
+        for line in [light.strings, light.barLines] {
+            #expect(try red(line) < 0.2)
+            #expect(line.alpha > 0.7)
+        }
     }
 }

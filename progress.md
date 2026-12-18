@@ -3,7 +3,7 @@
 _Last updated: 2026-12-17_
 
 ## Current milestone
-**M2 — Show the tab.** S2.1, S2.2 (basic tab layout), S2.3 (rhythm in three styles; S2.4 folded in) and S2.5 (bar-level marks, option A) are done. **S2.5a** (tab style like the user's reference PDF, look A: Arial numbers, thin black lines, Times labels, string names kept) is next and already chosen.
+**M2 — Show the tab.** S2.1, S2.2 (basic tab layout), S2.3 (rhythm in three styles; S2.4 folded in), S2.5 (bar-level marks, option A) and S2.5a (the reference's look, plus an opaque toolbar) are done. Next is S2.6 (techniques I), which starts with mockups; ask before starting it.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -27,8 +27,10 @@ _Last updated: 2026-12-17_
 
 - S2.5 (11 snapshots approved by the user 2026-12-18; keeps the 3 + 2 line split): option A from the mockups (canvas "Tab Editor S2.5 mockups"). Engine `BarMarks.swift` (`TabLayout.Marks`), `BarMarkLayout.swift` (bar plans, room, rows, placement), drawing in `TabDrawing.drawMarks` (Bravura time-signature digits, Segno/Coda, tempo note; swing sign drawn by hand); `BarSpacing.reserve`; `SongOverview.key`/`keyName`; app header shows the key.
 
+- S2.5a (11 snapshots approved by the user 2026-12-18): look A from the canvas "Tab Editor tab style mockups". `TabFonts` uses Arial (fret numbers, string names) and Times New Roman (bar numbers, bold section names without a box, marks), both built into macOS; `TabColors` black lines (light) / near-white (dark); strings ½ pt drawn on whole pixels; stems 0.8, beams 2.4; time signatures at 0.67 × tab height; app tab colours use the text colour for strings and bar lines. Tests: `TabStyleTests`. The toolbar is opaque: `ScoreViewController` puts the scroll view below the window's safe area (no content insets) inside `PageBackgroundView`, which paints the page colour behind the toolbar and a separator line along its bottom edge (`theTabStopsBelowTheToolbar`).
+
 ## Next
-- S2.5a: tab style like `references/notation-reference.pdf`, look A (canvas "Tab Editor tab style mockups"). Then S2.6 (techniques I): mockups first.
+- S2.6 (techniques I: hammer/pull, slides, bends, vibrato, dead and ghost notes, accents, staccato, harmonics, grace notes): mockups first, in the reference's style.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
 - Your checks for S2.3: the toolbar switch and ⌘1–⌘3 in the real app, and that the style is still chosen after quitting and reopening (needs `scripts/build-app.sh` again, with your OK).
@@ -49,8 +51,12 @@ _Last updated: 2026-12-17_
 - New York (the Mac's serif) can't be requested by name; `TabFonts` loads it from `/System/Library/Fonts/NewYork.ttf` (0.2 ms), falling back to Iowan Old Style.
 - A momentary `NSSegmentedControl` ignores `selectedSegment` set in code (reads back -1): tests call the click handler with a segment number instead.
 - AppKit's source-list selection highlight is a material that renders solid black in window pictures; the sidebar draws its own grey selection (`SectionRowView`).
-- The toolbar's blur over scrolled content doesn't render in window pictures, so jumped-to screenshots show the tab behind the window title; the real window blurs it.
+- The toolbar's blur over scrolled content doesn't render in window pictures; since S2.5a the tab no longer scrolls under the toolbar at all (opaque strip).
+- A view controller's root view built with constraints needs a starting frame (`NSView(frame:)`), or the split view can give its column 1 pt of width.
+- `NSBox` separators draw their line 1 pt above their frame; draw such lines yourself for exact placement.
 - Filling a rectangle in Core Graphics clears the path being built: stroke lines before `fill(_:)` calls (S2.5 repeat signs lost their thin lines).
-- Bravura's time-signature digits (U+E080…) are centred on the baseline, each two staff spaces tall; the tab uses size = 0.8 × staff height.
+- Bravura's time-signature digits (U+E080…) are centred on the baseline, each two staff spaces (half the font size) tall; the tab uses size = 0.67 × tab height (S2.5a).
+- Arial and Times New Roman come with macOS (`/System/Library/Fonts/Supplemental`); `TabFonts` asks for them by PostScript name and falls back to Helvetica and Times.
+- `references/notation-reference.pdf` (the user's style reference) is not in git; render its pages with CoreGraphics (`CGPDFDocument`), since `pdftoppm`/poppler isn't installed.
 - No macOS font has the Unicode music symbols (rests etc.); Bravura's SMuFL code points (U+E000…) are used instead.
 - App tests that change the rhythm style use their own `UserDefaults` suite (`RhythmSwitchTests`), so the test run never changes the user's real setting.

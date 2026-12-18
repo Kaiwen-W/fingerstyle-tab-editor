@@ -181,15 +181,14 @@ final class ScoreView: NSView {
         context.restoreGState()
     }
 
-    /// The tab's colours in light or dark mode: the system's text colours, so dark mode gets
-    /// light numbers on the dark page.
+    /// The tab's colours in light or dark mode: the system's text colour for numbers, strings
+    /// and bar lines (black as in printed music, light in dark mode), grey string names.
     static func colors(for appearance: NSAppearance) -> TabColors {
         var colors = TabColors.light
         appearance.performAsCurrentDrawingAppearance {
             colors = TabColors(
                 ink: NSColor.labelColor.cgColor, secondary: NSColor.secondaryLabelColor.cgColor,
-                strings: NSColor.tertiaryLabelColor.cgColor,
-                barLines: NSColor.secondaryLabelColor.cgColor)
+                strings: NSColor.labelColor.cgColor, barLines: NSColor.labelColor.cgColor)
         }
         return colors
     }
