@@ -153,6 +153,11 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [x] Bad flags exit with code 2 and a readable error.
 - Prove: `scripts/test-app.sh` · `scripts/app-screenshot.sh out/app.png dark`
 
+**S0.1 follow-up — window screenshot colours (2026-12-20, after S2.6)**
+- A display with a narrower colour range clipped pure red before the screenshot was converted to sRGB. Set sRGB on the empty bitmap before drawing, keeping the window's backing scale.
+- [x] A new regression test checks the drawing colour space with a Display P3 window. The original red-pixel test is unchanged. Verified pure sRGB red with the built-in and L24i-10 profiles and inspected light and dark screenshots.
+- Prove with `scripts/test-app.sh`.
+
 ### M1 — GP5 open and save, nothing lost (engine only) — done 2026-12-17
 
 **S1.0 Spike: what's in your files** (timebox: half a day; Python only; adds PyGuitarPro) — done 2026-12-17

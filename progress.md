@@ -3,7 +3,7 @@
 _Last updated: 2026-12-20_
 
 ## Current milestone
-**M2 — Show the tab.** S2.1 through S2.6 are complete, including S2.4 folded into S2.3 and the S2.5a styling changes. S2.7 and the window-picture colour fix each need the user's go-ahead before work starts.
+**M2 — Show the tab.** S2.1 through S2.6 are complete, including S2.4 folded into S2.3 and the S2.5a styling changes. The window-picture colour fix is complete. The user requested S2.7 next. Start with design options and wait for the user's choice before writing tests or code.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -34,9 +34,10 @@ _Last updated: 2026-12-20_
   - The earlier full check passed the engine and writer checks but failed `WindowSnapshotTests.snapshotShowsTheWindowContent` with the L24i-10 as main display. With the built-in display confirmed as main on 2026-12-20, `scripts/check.sh` printed `ALL CHECKS PASSED` on retry. All 146 engine tests passed, all six files round-tripped byte for byte, and PyGuitarPro and MuseScore read the edited copies. App tests had 66 passes, 0 failures and 0 skips, including the unchanged window test.
   - Updated AGENTS.md and plan.md on 2026-12-20. Before UI tests or code, a lower-level model makes a page with 2–3 designs for the user to choose from.
 
+- Window-picture colour fix (2026-12-20, S0.1 follow-up). `WindowSnapshot` sets sRGB on the empty image before drawing. A new test with a Display P3 window failed before the fix and passed after it. The original red-pixel test remains unchanged. Offscreen captures with both connected display profiles gave pure red (255, 0, 0) at the original 1× and 2× scales. Checked the light and dark Soft Spot pictures in `out/window-colour/`.
+
 ## Next
-- Possible window-picture colour fix (ask first). Draw straight into sRGB in `App/Sources/WindowSnapshot.swift` so pictures are independent of the main display. Keep `WindowSnapshotTests.snapshotShowsTheWindowContent` as the regression test.
-- S2.7 (techniques II: palm mute, let ring, tap/slap/pop, strums, fingering, chord names and diagrams): mockups first, in the reference's style. Ask before starting it.
+- S2.7 (techniques II) is authorised. Show mockups in the reference's style for palm mute, let ring, tap/slap/pop, strums, fingering, chord names and diagrams.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
@@ -67,6 +68,5 @@ _Last updated: 2026-12-20_
 - `references/notation-reference.pdf` (the user's style reference) is not in git; render its pages with CoreGraphics (`CGPDFDocument`), since `pdftoppm`/poppler isn't installed.
 - No macOS font has the Unicode music symbols (rests etc.); Bravura's SMuFL code points (U+E000…) are used instead.
 - App tests that change the rhythm style use their own `UserDefaults` suite (`RhythmSwitchTests`), so the test run never changes the user's real setting.
-- An external monitor as the main display (L24i-10, non-Retina, narrower colours than sRGB) changes app window pictures: pure red comes out 0.96 and `WindowSnapshotTests` fails. Check the main display (`system_profiler SPDisplaysDataType`, "Main Display: Yes") before blaming code.
-- Window pictures pass through the main display's colour space before conversion to sRGB. The L24i-10 returned (0.959, 0.001, 0.015) for pure sRGB red, while the built-in display returned (1, 0, 0).
+- Before the window-picture fix, drawing through the L24i-10 profile clipped pure red to (244, 0, 5) even after sRGB conversion. The built-in screen preserved pure red. Set sRGB before drawing to avoid depending on the main display.
 - Twice during S2.6, `swift test` stalled at 0% CPU, once with output piped to `grep` and once with output sent to a file. On the second occasion a process sample showed test threads waiting in Core Text font lookup. Stopping the stalled `swiftpm-testing-helper` for that run and rerunning the unchanged full check worked.

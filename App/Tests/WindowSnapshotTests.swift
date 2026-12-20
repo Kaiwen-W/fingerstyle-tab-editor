@@ -39,6 +39,18 @@ import Testing
         #expect(pixel.blueComponent < 0.01)
     }
 
+    @Test func snapshotDrawsDirectlyInSRGBRegardlessOfWindowProfile() throws {
+        let window = makeRedWindow()
+        window.colorSpace = .displayP3
+        let view = try #require(window.contentView as? FillView)
+
+        _ = try WindowSnapshot.pngData(of: window)
+
+        // A conversion after drawing cannot recover colours clipped by a display profile.
+        #expect(view.drawingSpace == .sRGB)
+        #expect(window.colorSpace == .displayP3)
+    }
+
     @Test func backdropShowsBehindSeeThroughWindows() throws {
         // Alerts have a see-through glass background; offscreen there's nothing behind it.
         let window = NSWindow(
@@ -75,6 +87,7 @@ import Testing
 
 private final class FillView: NSView {
     private let color: NSColor
+    private(set) var drawingSpace: NSColorSpace?
 
     init(color: NSColor) {
         self.color = color
@@ -86,6 +99,9 @@ private final class FillView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        drawingSpace = NSGraphicsContext.current?.cgContext.colorSpace.flatMap {
+            NSColorSpace(cgColorSpace: $0)
+        }
         color.setFill()
         bounds.fill()
     }

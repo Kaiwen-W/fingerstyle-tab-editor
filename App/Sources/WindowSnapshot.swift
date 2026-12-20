@@ -16,12 +16,13 @@ enum WindowSnapshot {
         var data: Data?
         window.effectiveAppearance.performAsCurrentDrawingAppearance {
             frameView.layoutSubtreeIfNeeded()
-            guard let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else {
-                return
-            }
-            frameView.cacheDisplay(in: frameView.bounds, to: rep)
-            // The capture is in the display's colour space; sRGB makes images identical on any Mac.
-            guard var image = rep.converting(to: .sRGB, renderingIntent: .default) else { return }
+            // Keep AppKit's backing scale but set sRGB on the empty bitmap. Drawing into the
+            // display profile first would permanently clip colours outside its gamut.
+            guard
+                var image = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds)?
+                    .retagging(with: .sRGB)
+            else { return }
+            frameView.cacheDisplay(in: frameView.bounds, to: image)
             if let backdrop {
                 guard let painted = painted(image, over: backdrop) else { return }
                 image = painted
