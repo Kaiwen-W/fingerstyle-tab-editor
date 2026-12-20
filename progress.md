@@ -3,7 +3,7 @@
 _Last updated: 2026-12-20_
 
 ## Current milestone
-**M2 — Show the tab.** S2.1 through S2.6 are complete, including S2.4 folded into S2.3 and the S2.5a styling changes. The window-picture colour fix is complete. The user requested S2.7 next. Start with design options and wait for the user's choice before writing tests or code.
+**M2 — Show the tab.** S2.1 through S2.7 and the window-picture colour fix are complete. Awaiting permission to start S2.8.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -36,8 +36,18 @@ _Last updated: 2026-12-20_
 
 - Window-picture colour fix (2026-12-20, S0.1 follow-up). `WindowSnapshot` sets sRGB on the empty image before drawing. A new test with a Display P3 window failed before the fix and passed after it. The original red-pixel test remains unchanged. Offscreen captures with both connected display profiles gave pure red (255, 0, 0) at the original 1× and 2× scales. Checked the light and dark Soft Spot pictures in `out/window-colour/`.
 
+### S2.7 — Techniques II
+- The user approved all 13 snapshots on 2026-12-20, including the new `right-hand` and `right-hand-boxed` pictures and 11 updated pictures. `scripts/check.sh` printed `ALL CHECKS PASSED` (166 engine tests, six byte-identical files, edited copies checked with PyGuitarPro and MuseScore, 71 app passes with no failures or skips). Full log in `out/s27/final-approved.log`.
+- The user picked B in `out/s27/artificial.html`, based on `references/artificial-harmonic-reference.png`. Show the played fret with a smaller bracketed touch fret, a wider gap before the next beat and one AH label and capped dashed line for a run. The old naming test now expects AH and still checks T.H. 12 and alignment. GP5 stores pitch and octave. The usual touch offsets are 12, 7 and 5. For unrecognised combinations the display assumes the octave (+12). GP5 data is unchanged.
+- The reference passage in `out/s27/ah/reference.gp5` was recreated for screenshot review and round-tripped byte for byte. The tests cover the last `2<14>` and `0<12>` at three widths, breaks between ranges, other intervals and rhythm circles. AH shares the technique row when clear. The original bend test passes unchanged. Reviewed light and dark screenshots at 125% and 200% in `out/s27/ah/`.
+- Bar 5 follow-up. The user chose joined tips for paired slides and compact harmonic brackets B from `out/s27/harmonics.html`. Both fixes are implemented. Single slides retain their original slant. The fret and spacing stay in place. The three regression tests cover the joins, single slides and rendered brackets around 5, 12 and (5). See `out/s27/bar5/compact-red.log` and `compact-green.log`. Reviewed the rebuilt light and dark pictures at 125% and 200% and the fret 12 examples in No Punctuation. Four candidates changed since the last review (`techniques`, `techniques-dark`, `marks-time`, `rhythm-split-busy`).
+- The user chose the revised mockup and softer grey A on 2026-12-20. Sol's previews are in `out/s27/designs.html`, `out/s27/revised.html` and `out/s27/fingering.html`. The combined staff and tab view is a preview of S6.3. Staff fingering must always appear in normal ink regardless of the tab preference.
+- View › Show Fingering on Tab starts off. When enabled, small grey numbers and letters flank the fret. View › Tap, Slap & Pop offers Full words (default) and Boxed initials. Both settings are independent, shared across song windows and remembered on relaunch. They do not change GP5 data.
+- P.M. sits below the bass rhythm with an upward end hook for a range. Let ring stays above. Added strums, rolls, rasgueado, chord names and stored diagrams. Soft Spot has 110 GP5 chord names without diagrams. No Punctuation uses plain beat text for chord names (S4.3). See plan.md for how stroke speed and contradictory barres are handled.
+- Tests failed first for missing marks, placement, menu actions, hidden fingering and its colour (logs in `out/s27/*red.log`). Three older tests still check exact heights. `linesStackDownThePage` and `extraRowsOnlyOnLinesThatNeedThem` include chord names and let ring. `theRowIsAddedOnlyToLinesThatUseIt` accounts for the let-ring row when effects are removed. Soft Spot still splits into 4 + 4.
+
 ## Next
-- S2.7 (techniques II) is authorised. Show mockups in the reference's style for palm mute, let ring, tap/slap/pop, strums, fingering, chord names and diagrams.
+- Ask before starting S2.8, the 100-bar performance check.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.

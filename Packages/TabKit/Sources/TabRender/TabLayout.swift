@@ -36,10 +36,11 @@ public struct TabLayout: Sendable, Equatable {
     }
 
     /// A fret number on a string: `X` for a dead note, `(5)` for a ghost note, `<12>` for a
-    /// natural harmonic; or a grace note's smaller number just before its note.
+    /// natural harmonic, a grace note's small number before the note, or an artificial
+    /// harmonic's small touch fret after the played note.
     public struct NoteMark: Sendable, Equatable {
         public enum Kind: Sendable, Equatable {
-            case fret, grace
+            case fret, grace, touchFret
         }
 
         /// 1 = highest string.
@@ -114,6 +115,7 @@ struct LayoutBuilder {
             var string: Int
             var text: String
             var width: CGFloat
+            var touch: (text: String, width: CGFloat)?
         }
 
         /// One beat of one voice, for drawing its rhythm.
@@ -128,6 +130,7 @@ struct LayoutBuilder {
             /// Strings with a note played on this beat, and strings only held from before.
             var played: [Int]
             var held: [Int]
+            var marks: BeatMarks
         }
 
         var index: Int
@@ -151,6 +154,7 @@ struct LayoutBuilder {
     let fonts: TabFonts
     let stringCount: Int
     private var widths: [String: CGFloat] = [:]
+    private var touchWidths: [String: CGFloat] = [:]
 
     init(song: Song, track: Track, style: TabStyle, rhythm: RhythmStyle?) {
         self.song = song
@@ -193,7 +197,7 @@ struct LayoutBuilder {
     private mutating func measure(bar index: Int, frets: [[[Int]]]) -> MeasuredBar {
         let signature = song.timeSignature(ofBar: index)
         let barDuration = Int(signature.numerator) * 3840 / max(1, Int(signature.denominator))
-        var texts: [Int: [Int: String]] = [:]  // tick -> string -> text
+        var notesByTick: [Int: [Int: MeasuredBar.Note]] = [:]  // tick -> string -> note
         var room: [Int: (before: CGFloat, after: CGFloat, label: CGFloat)] = [:]  // by tick
         var played: [PlayedNote] = []
         var voices: [[MeasuredBar.Beat]] = []
@@ -203,44 +207,53 @@ struct LayoutBuilder {
             var tick = 0
             var beats: [MeasuredBar.Beat] = []
             for (beat, beatFrets) in zip(voice.beats, voiceFrets) where beat.status != 0 {
-                var column = texts[tick] ?? [:]
+                var column = notesByTick[tick] ?? [:]
+                let marks = BeatMarks(beat)
+                var extra = room[tick] ?? (0, 0, 0)
+                extra.label = max(extra.label, marks.labelWidth(fonts))
+                room[tick] = extra
                 for (note, fret) in zip(beat.notes, beatFrets)
                 where (1...stringCount).contains(note.string) && column[note.string] == nil
                     && note.value?.isTie != true
                 {
-                    column[note.string] = Self.noteText(note, fret: fret)
+                    let text = Self.noteText(note, fret: fret)
+                    let touch = artificialTouchText(note, fret: fret).map { ($0, touchWidth($0)) }
+                    column[note.string] = .init(
+                        string: note.string, text: text, width: fretWidth(text), touch: touch)
                     played.append(
                         .init(
                             voice: voiceIndex, tick: tick, end: tick + beat.ticks,
                             string: note.string, fret: fret, note: note,
                             isWideVibrato: beat.effects?.isVibrato == true))
                     let needed = techniqueRoom(note)
+                    // Keep the wider gap after the touch fret even if the bar is squeezed.
+                    let touchRoom = touch.map { $0.1 + harmonicTouchGap + style.numberGap } ?? 0
                     let known = room[tick] ?? (0, 0, 0)
                     room[tick] = (
-                        max(known.before, needed.before), max(known.after, needed.after),
+                        max(known.before, needed.before + (marks.direction == nil ? 0 : 8)),
+                        max(known.after, needed.after + touchRoom),
                         max(known.label, needed.label)
                     )
                 }
-                texts[tick] = column
+                notesByTick[tick] = column
                 let strings = beat.notes.filter { (1...stringCount).contains($0.string) }
                 beats.append(
                     .init(
                         tick: tick, ticks: beat.ticks, duration: beat.duration,
                         isDotted: beat.isDotted, tuplet: beat.tupletRatio, isRest: beat.status == 2,
                         played: strings.filter { $0.value?.isTie != true }.map(\.string),
-                        held: strings.filter { $0.value?.isTie == true }.map(\.string)))
+                        held: strings.filter { $0.value?.isTie == true }.map(\.string), marks: marks
+                    ))
                 tick += beat.ticks
             }
             voices.append(beats)
         }
-        let ticks = texts.keys.sorted()
+        let ticks = notesByTick.keys.sorted()
         var columns: [[MeasuredBar.Note]] = []
         var spacingColumns: [BarSpacing.Column] = []
         for (position, tick) in ticks.enumerated() {
             let next = position + 1 < ticks.count ? ticks[position + 1] : max(barDuration, tick)
-            let notes = (texts[tick] ?? [:]).sorted { $0.key < $1.key }.map {
-                MeasuredBar.Note(string: $0.key, text: $0.value, width: fretWidth($0.value))
-            }
+            let notes = (notesByTick[tick] ?? [:]).values.sorted { $0.string < $1.string }
             columns.append(notes)
             let extra = room[tick] ?? (0, 0, 0)
             // A harmonic's name above the beat needs as much room as a number that wide.
@@ -250,9 +263,11 @@ struct LayoutBuilder {
                     textWidth: max(notes.map(\.width).max() ?? 0, extra.label),
                     before: extra.before, after: extra.after))
         }
+        var spacing = BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style)
+        reserveChords(in: &spacing, ticks: ticks, voices: voices)
         return MeasuredBar(
             index: index, columns: columns, ticks: ticks,
-            spacing: BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style),
+            spacing: spacing,
             length: barDuration, voices: voices,
             beamGroupEnds: beamGroupEnds(bar: index, length: barDuration), played: played)
     }
@@ -284,6 +299,13 @@ struct LayoutBuilder {
         if let known = widths[text] { return known }
         let width = TabFonts.width(text, font: fonts.fret)
         widths[text] = width
+        return width
+    }
+
+    private mutating func touchWidth(_ text: String) -> CGFloat {
+        if let known = touchWidths[text] { return known }
+        let width = TabFonts.width(text, font: fonts.harmonicTouch)
+        touchWidths[text] = width
         return width
     }
 
@@ -335,7 +357,7 @@ struct LayoutBuilder {
 
     private mutating func place(
         _ group: [MeasuredBar], plans: [BarPlan], links: [Link], top: CGFloat,
-        available: CGFloat, isFirstLine: Bool
+        available: CGFloat, isFirstLine: Bool, separateHarmonics: Bool = false
     ) -> TabLayout.Line {
         let fit = LineFit.fitting(group.map(\.spacing), into: available, style: style)
         let room = rhythmRoom
@@ -343,18 +365,29 @@ struct LayoutBuilder {
         let labelTop = top + rows.start + rows.marks + rows.endings
         // The row for techniques sits right above the strings; with rhythm style C, whose stems
         // start at the numbers, it goes above the rhythm instead.
-        let techniqueRow = needsTechniqueRow(group, links: links) ? style.techniqueRowHeight : 0
-        let staffTop = labelTop + style.labelRowHeight + room.above + techniqueRow
+        let hasOtherTechniques = needsTechniqueRow(group, links: links)
+        let hasHarmonics = hasArtificialHarmonics(group)
+        let techniqueHeight =
+            hasOtherTechniques
+            ? style.techniqueRowHeight : (hasHarmonics ? style.harmonicRowHeight : 0)
+        let harmonicHeight = separateHarmonics ? style.harmonicRowHeight : 0
+        let rowsTop = labelTop + style.labelRowHeight
+        let extra = techniqueRows(group)
+        let techniqueHeightTotal = techniqueHeight + harmonicHeight
+        let staffTop = rowsTop + extra.above + room.above + techniqueHeightTotal
         let rowTop =
-            rhythm == .onNumbers ? labelTop + style.labelRowHeight : staffTop - techniqueRow
-        let row = techniqueRow > 0 ? rowTop...(rowTop + techniqueRow) : nil
+            rhythm == .onNumbers ? rowsTop + extra.above : staffTop - techniqueHeightTotal
+        let harmonicRow = harmonicHeight > 0 ? rowTop...(rowTop + harmonicHeight) : nil
+        let row =
+            techniqueHeight > 0 ? (rowTop + harmonicHeight)...(rowTop + techniqueHeightTotal) : nil
         let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
         let digitHeight = CTFontGetCapHeight(fonts.fret)
+        let touchHeight = CTFontGetCapHeight(fonts.harmonicTouch)
         let staffLeft = style.stringNamesWidth
         var x = staffLeft
         var bars: [TabLayout.Bar] = []
         var placedBars: [PlacedBar] = []
-        var frames: [NoteKey: CGRect] = [:]
+        var frames: [NoteKey: NoteFrames] = [:]
         for measured in group {
             let placed = measured.spacing.placed(fit)
             placedBars.append(.init(measured: measured, left: x, positions: placed.positions))
@@ -368,37 +401,63 @@ struct LayoutBuilder {
                         y: stringYs[note.string - 1] - digitHeight / 2, width: note.width,
                         height: digitHeight)
                     notes.append(.init(string: note.string, text: note.text, frame: frame))
-                    frames[NoteKey(bar: measured.index, tick: tick, string: note.string)] = frame
+                    let touch = note.touch.map {
+                        CGRect(
+                            x: frame.maxX + harmonicTouchGap, y: frame.midY - touchHeight / 2,
+                            width: $0.width, height: touchHeight)
+                    }
+                    if let mark = note.touch, let touch {
+                        notes.append(
+                            .init(
+                                string: note.string, text: mark.text, frame: touch, kind: .touchFret
+                            ))
+                    }
+                    frames[NoteKey(bar: measured.index, tick: tick, string: note.string)] =
+                        NoteFrames(fret: frame, touch: touch)
                 }
             }
             bars.append(
                 .init(index: measured.index, left: x, right: x + placed.width, notes: notes))
             x += placed.width
         }
+        var (techniques, graces) = placeTechniques(
+            placedBars, placed: bars, frames: frames, links: links, row: row, stringYs: stringYs,
+            staffRight: x)
+        if hasHarmonics, let row,
+            !placeArtificialHarmonics(
+                placedBars, row: row, harmonicRow: harmonicRow,
+                sharesTechniqueRow: hasOtherTechniques, into: &techniques), !separateHarmonics
+        {
+            // Keep the regular row's height unless a mark actually occupies the AH span.
+            return place(
+                group, plans: plans, links: links, top: top, available: available,
+                isFirstLine: isFirstLine, separateHarmonics: true)
+        }
         let marks = placeMarks(
             plans, bars: placedBars, placed: bars, top: top, rows: rows, stringYs: stringYs,
             isFirstLine: isFirstLine, staffLeft: staffLeft)
-        let (techniques, graces) = placeTechniques(
-            placedBars, placed: bars, frames: frames, links: links, row: row, stringYs: stringYs,
-            staffRight: x)
         for (index, grace) in graces.enumerated() { bars[index].notes += grace }
+        placeRightHand(
+            placedBars, frames: frames, rows: extra, top: rowsTop,
+            stringYs: stringYs, staffRight: x, into: &techniques)
         let notes = bars.flatMap(\.notes)
         // Strings stop around numbers, and around time signatures where they cross them.
         let signatures = marks.timeSignatures.map { $0.upper.union($0.lower) }
         let segments = (1...stringCount).map { string in
             let y = stringYs[string - 1]
             let numbers = notes.filter { $0.string == string }.map(\.frame)
+            let fingers = techniques.fingers.filter { $0.string == string }.map(\.frame)
             let crossed = signatures.filter { y > $0.minY && y < $0.maxY }
             return Self.segments(
                 from: staffLeft, to: x,
-                avoiding: (numbers + crossed).map {
+                avoiding: (numbers + fingers + crossed).map {
                     ($0.minX - style.lineClearance)...($0.maxX + style.lineClearance)
                 })
         }
         var line = TabLayout.Line(
             top: top,
-            height: labelTop - top + style.labelRowHeight + room.above + techniqueRow
-                + CGFloat(stringCount - 1) * style.stringSpacing + room.below,
+            height: staffTop - top
+                + CGFloat(stringCount - 1) * style.stringSpacing + room.below + extra.mute,
             staffLeft: staffLeft, staffRight: x, stringYs: stringYs, stringSegments: segments,
             bars: bars,
             labels: stringNames(at: stringYs)

@@ -72,15 +72,25 @@ public struct TabStyle: Sendable, Equatable {
 
     // Techniques (S2.6).
     /// Just above the tab, on lines that need it: H, P, sl., vibrato, bend amounts, accents,
-    /// staccato, A.H. and T.H.
+    /// staccato and T.H.
     public var techniqueRowHeight: CGFloat = 20
-    /// H, P, sl., "full", A.H. (Times New Roman); grace notes (Arial).
+    /// H, P, sl., "full", AH (Times New Roman); grace notes (Arial).
     public var techniqueFontSize: CGFloat = 9.5
     public var graceFontSize: CGFloat = 8.5
     /// Line widths: hammer-on arcs; slides and bend arrows; vibrato (wide vibrato is bolder).
     public var arcWidth: CGFloat = 0.8
     public var slideWidth: CGFloat = 0.9
     public var vibratoWidth: CGFloat = 1
+
+    // S2.7: chord names, let ring, palm mute and artificial harmonic ranges.
+    public var chordRowHeight: CGFloat = 20
+    public var diagramHeight: CGFloat = 44
+    public var rangeRowHeight: CGFloat = 15
+    public var harmonicRowHeight: CGFloat = 14
+    public var boxedHits = false
+    /// A tab-only preference. Staff fingering is independent of this setting.
+    public var showTabFingering = false
+    public var fingerFontSize: CGFloat = 8
 
     public init() {}
 

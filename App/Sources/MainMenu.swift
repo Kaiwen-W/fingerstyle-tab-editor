@@ -68,6 +68,18 @@ enum MainMenu {
         }
         menu.addItem(withTitle: "Rhythm", action: nil, keyEquivalent: "").submenu = rhythm
         menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: "Tap, Slap & Pop"))
+        for (tag, title) in ["Full words", "Boxed initials"].enumerated() {
+            menu.addItem(
+                withTitle: title, action: #selector(DocumentWindowController.setHitStyle(_:)),
+                keyEquivalent: ""
+            ).tag = tag
+        }
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Show Fingering on Tab",
+            action: #selector(DocumentWindowController.toggleTabFingering(_:)), keyEquivalent: "")
+        menu.addItem(.separator())
         let zoomIn = #selector(DocumentWindowController.zoomIn(_:))
         menu.addItem(withTitle: "Zoom In", action: zoomIn, keyEquivalent: "+")
         // ⌘= does the same, so ⌘+ works without Shift.

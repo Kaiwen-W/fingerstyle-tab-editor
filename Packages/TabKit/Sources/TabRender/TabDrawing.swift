@@ -7,12 +7,16 @@ public struct TabColors: Sendable {
     public var ink: CGColor
     /// String names.
     public var secondary: CGColor
+    public var fingering: CGColor
     public var strings: CGColor
     public var barLines: CGColor
 
-    public init(ink: CGColor, secondary: CGColor, strings: CGColor, barLines: CGColor) {
+    public init(
+        ink: CGColor, secondary: CGColor, strings: CGColor, barLines: CGColor, fingering: CGColor
+    ) {
         self.ink = ink
         self.secondary = secondary
+        self.fingering = fingering
         self.strings = strings
         self.barLines = barLines
     }
@@ -20,11 +24,11 @@ public struct TabColors: Sendable {
     /// For images: black on white, as printed music; string names in grey.
     public static let light = TabColors(
         ink: srgb(0x000000), secondary: srgb(0x555555), strings: srgb(0x000000),
-        barLines: srgb(0x000000))
+        barLines: srgb(0x000000), fingering: srgb(0x737373))
     /// For images: near-white on near-black.
     public static let dark = TabColors(
         ink: srgb(0xF2F2F7), secondary: srgb(0xA1A1A6), strings: srgb(0xD1D1D6),
-        barLines: srgb(0xF2F2F7))
+        barLines: srgb(0xF2F2F7), fingering: srgb(0x939393))
     public static let lightBackground = srgb(0xFFFFFF)
     public static let darkBackground = srgb(0x1E1E1E)
 
@@ -75,8 +79,17 @@ public enum TabDrawing {
             context.strokePath()
 
             for note in line.bars.flatMap(\.notes) {
-                let font = note.kind == .grace ? fonts.grace : fonts.fret
-                text(note.text, font: font, color: colors.ink, frame: note.frame, in: context)
+                let font =
+                    switch note.kind {
+                    case .fret: fonts.fret
+                    case .grace: fonts.grace
+                    case .touchFret: fonts.harmonicTouch
+                    }
+                if note.text.first == "<" && note.text.last == ">" {
+                    drawBracketedFret(note, font: font, color: colors.ink, in: context)
+                } else {
+                    text(note.text, font: font, color: colors.ink, frame: note.frame, in: context)
+                }
             }
             for label in line.labels {
                 switch label.kind {
@@ -97,6 +110,7 @@ public enum TabDrawing {
             drawRhythm(line.rhythm, fonts: fonts, color: colors.ink, in: context)
             drawTechniques(
                 line.techniques, fonts: fonts, style: layout.style, color: colors.ink, in: context)
+            drawRightHand(line.techniques, fonts: fonts, colors: colors, in: context)
             drawMarks(
                 line.marks, line: line, fonts: fonts, style: layout.style, colors: colors,
                 in: context)
@@ -408,8 +422,139 @@ public enum TabDrawing {
             context.fillEllipse(in: CGRect(x: c.x - 1.3, y: c.y - 1.3, width: 2.6, height: 2.6))
         }
         for mark in techniques.texts {
-            let font = mark.kind == .slide ? fonts.techniqueItalic : fonts.technique
+            if let box = mark.box {
+                context.setLineWidth(0.75)
+                context.addPath(
+                    CGPath(roundedRect: box, cornerWidth: 2.5, cornerHeight: 2.5, transform: nil))
+                context.strokePath()
+                text(
+                    mark.text, font: fonts.hitInitial, color: color, frame: mark.frame, in: context)
+                continue
+            }
+            let font =
+                mark.kind == .slide || mark.kind == .rasgueado
+                ? fonts.techniqueItalic : fonts.technique
             text(mark.text, font: font, color: color, frame: mark.frame, in: context)
+        }
+    }
+
+    private static func drawRightHand(
+        _ marks: TabLayout.Techniques, fonts: TabFonts,
+        colors: TabColors, in context: CGContext
+    ) {
+        let color = colors.ink
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.setStrokeColor(color)
+        context.setFillColor(color)
+        for finger in marks.fingers {
+            text(
+                finger.text, font: finger.picking ? fonts.pickingFinger : fonts.finger,
+                color: colors.fingering, frame: finger.frame, in: context)
+        }
+        for chord in marks.chords {
+            text(chord.name, font: fonts.section, color: color, frame: chord.frame, in: context)
+            if let diagram = chord.diagram {
+                drawDiagram(diagram, fonts: fonts, color: color, in: context)
+            }
+        }
+        for range in marks.ranges {
+            let harmonic = range.kind == .artificialHarmonic
+            context.setLineWidth(harmonic ? 0.95 : 0.65)
+            text(
+                range.text, font: harmonic ? fonts.technique : fonts.techniqueItalic,
+                color: color, frame: range.frame,
+                in: context)
+            guard range.to > range.from else { continue }
+            let y = range.frame.midY
+            let x = range.frame.maxX + (harmonic ? 4 : 2)
+            if x < range.to {
+                context.setLineDash(phase: 0, lengths: harmonic ? [4.5, 2.5] : [3, 2])
+                context.move(to: CGPoint(x: x, y: y))
+                context.addLine(to: CGPoint(x: range.to, y: y))
+                context.strokePath()
+                context.setLineDash(phase: 0, lengths: [])
+            }
+            context.move(to: CGPoint(x: range.to, y: harmonic ? y - range.hookOffset : y))
+            context.addLine(to: CGPoint(x: range.to, y: y + range.hookOffset))
+            context.strokePath()
+        }
+        context.setLineWidth(1)
+        for strum in marks.strums {
+            let tip = strum.to
+            let direction: CGFloat = tip.y > strum.from.y ? 1 : -1
+            let end = tip.y - direction * 4
+            context.move(to: strum.from)
+            if strum.rolled {
+                let steps = max(2, Int(abs(end - strum.from.y) / 2.5))
+                let step = (end - strum.from.y) / CGFloat(steps)
+                for i in 0..<steps {
+                    let y = strum.from.y + CGFloat(i) * step
+                    context.addQuadCurve(
+                        to: CGPoint(x: tip.x, y: y + step),
+                        control: CGPoint(x: tip.x + (i.isMultiple(of: 2) ? 2 : -2), y: y + step / 2)
+                    )
+                }
+            } else {
+                context.addLine(to: CGPoint(x: tip.x, y: end))
+            }
+            context.strokePath()
+            context.move(to: tip)
+            context.addLine(to: CGPoint(x: tip.x - 2.2, y: end - direction))
+            context.addLine(to: CGPoint(x: tip.x + 2.2, y: end - direction))
+            context.fillPath()
+        }
+    }
+
+    private static func drawDiagram(
+        _ diagram: TabLayout.Techniques.Diagram, fonts: TabFonts,
+        color: CGColor, in context: CGContext
+    ) {
+        let box = diagram.frame
+        let dx = box.width / CGFloat(max(1, diagram.frets.count - 1))
+        let dy = box.height / 5
+        context.setLineWidth(0.5)
+        for i in 0...5 {
+            let y = box.minY + CGFloat(i) * dy
+            context.move(to: CGPoint(x: box.minX, y: y))
+            context.addLine(to: CGPoint(x: box.maxX, y: y))
+        }
+        for i in diagram.frets.indices {
+            let x = box.minX + CGFloat(i) * dx
+            context.move(to: CGPoint(x: x, y: box.minY))
+            context.addLine(to: CGPoint(x: x, y: box.maxY))
+        }
+        context.strokePath()
+        if diagram.firstFret == 1 {
+            context.fill(CGRect(x: box.minX, y: box.minY - 0.7, width: box.width, height: 1.4))
+        } else {
+            let label = String(diagram.firstFret)
+            let width = TabFonts.width(label, font: fonts.finger)
+            text(
+                label, font: fonts.finger, color: color,
+                frame: CGRect(x: box.minX - width - 2, y: box.minY, width: width, height: 6),
+                in: context)
+        }
+        for bar in diagram.barres {
+            context.addPath(
+                CGPath(roundedRect: bar, cornerWidth: 2, cornerHeight: 2, transform: nil))
+            context.fillPath()
+        }
+        for (i, fret) in diagram.frets.enumerated() {
+            let x = box.minX + CGFloat(i) * dx
+            let y = box.minY - 5
+            if fret < 0 {
+                for sign: CGFloat in [-1, 1] {
+                    context.move(to: CGPoint(x: x - 1.5, y: y + sign * 1.5))
+                    context.addLine(to: CGPoint(x: x + 1.5, y: y - sign * 1.5))
+                }
+                context.strokePath()
+            } else if fret == 0 {
+                context.strokeEllipse(in: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3))
+            } else if (0..<5).contains(fret - diagram.firstFret) {
+                let center = box.minY + (CGFloat(fret - diagram.firstFret) + 0.5) * dy
+                context.fillEllipse(in: CGRect(x: x - 2, y: center - 2, width: 4, height: 4))
+            }
         }
     }
 
@@ -433,6 +578,33 @@ public enum TabDrawing {
         // The y axis points down, so the glyph's upward offsets are subtracted.
         context.textPosition = CGPoint(x: center.x - bounds.midX, y: center.y + bounds.midY)
         CTLineDraw(line, context)
+    }
+
+    /// Keep the original note frame for spacing, but draw compact, symmetric brackets
+    /// independently of the font's comparison signs.
+    private static func drawBracketedFret(
+        _ note: TabLayout.NoteMark, font: CTFont, color: CGColor, in context: CGContext
+    ) {
+        let body = String(note.text.dropFirst().dropLast())
+        let frame = note.frame
+        let halfWidth = TabFonts.width(body, font: font) / 2
+        let bodyFrame = frame.insetBy(dx: frame.width / 2 - halfWidth, dy: 0)
+        text(body, font: font, color: color, frame: bodyFrame, in: context)
+
+        let scale = CTFontGetSize(font) / TabStyle.standard.fretFontSize
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.setStrokeColor(color)
+        context.setLineWidth(0.9 * scale)
+        context.setLineJoin(.round)
+        context.setLineCap(.round)
+        for side: CGFloat in [-1, 1] {
+            let x = frame.midX + side * (halfWidth + 1.15 * scale)
+            context.move(to: CGPoint(x: x, y: frame.midY - 2.56 * scale))
+            context.addLine(to: CGPoint(x: x + side * 4.16 * scale, y: frame.midY))
+            context.addLine(to: CGPoint(x: x, y: frame.midY + 2.56 * scale))
+        }
+        context.strokePath()
     }
 
     /// Draws `text` with its baseline on the bottom edge of `frame`.

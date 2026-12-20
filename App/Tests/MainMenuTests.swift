@@ -63,6 +63,15 @@ import Testing
             })
     }
 
+    @Test func viewMenuOffersBothHitStyles() throws {
+        let heading = try item("View", "Tap, Slap & Pop")
+        #expect(heading.isSectionHeader)
+        let words = try item("View", "Full words")
+        let initials = try item("View", "Boxed initials")
+        #expect(words.action != nil && words.action == initials.action)
+        #expect(words.tag != initials.tag)
+    }
+
     @Test func quitIsInTheAppMenu() throws {
         let appMenu = try #require(menu.items.first?.submenu)
         let quit = try #require(appMenu.items.first { $0.title == "Quit Tab Editor" })

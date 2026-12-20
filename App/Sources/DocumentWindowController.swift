@@ -11,6 +11,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     let score: ScoreViewController
     private let overview: SongOverview
     private let rhythmSetting: RhythmSetting
+    private let techniqueSetting: TechniqueSetting
 
     let zoomControl = NSSegmentedControl()
     /// Toolbar buttons for the three rhythm styles, in `RhythmStyle.allCases` order.
@@ -18,10 +19,11 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     init(
         song: Song, overview: SongOverview, fileName: String,
-        rhythm: RhythmSetting = .shared
+        rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared
     ) {
         self.overview = overview
         rhythmSetting = rhythm
+        techniqueSetting = techniques
         sidebar = SidebarViewController(overview: overview)
         score = ScoreViewController(song: song, overview: overview)
 
@@ -86,6 +88,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         NotificationCenter.default.addObserver(
             self, selector: #selector(rhythmSettingChanged), name: RhythmSetting.didChange,
             object: rhythm)
+        score.tabStyle = techniques.style
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(techniquesChanged), name: TechniqueSetting.didChange,
+            object: techniques)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -116,11 +122,27 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             RhythmStyle.allCases.firstIndex(of: rhythmSetting.style) ?? 1
     }
 
-    /// Ticks the style in use in View › Rhythm.
+    @objc func setHitStyle(_ sender: NSMenuItem) {
+        techniqueSetting.boxedHits = sender.tag == 1
+    }
+
+    @objc func toggleTabFingering(_ sender: NSMenuItem) {
+        techniqueSetting.showTabFingering.toggle()
+    }
+
+    @objc private func techniquesChanged(_ notification: Notification) {
+        score.tabStyle = techniqueSetting.style
+    }
+
+    /// Check the current display choices in View.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(setRhythmStyle(_:)) {
             let current = RhythmStyle.allCases.firstIndex(of: rhythmSetting.style)
             menuItem.state = menuItem.tag == current ? .on : .off
+        } else if menuItem.action == #selector(setHitStyle(_:)) {
+            menuItem.state = menuItem.tag == (techniqueSetting.boxedHits ? 1 : 0) ? .on : .off
+        } else if menuItem.action == #selector(toggleTabFingering(_:)) {
+            menuItem.state = techniqueSetting.showTabFingering ? .on : .off
         }
         return true
     }

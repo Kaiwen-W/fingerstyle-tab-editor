@@ -344,8 +344,15 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh TechniqueLayoutTests` · `scripts/review.sh`
 
 **S2.7 Techniques II: right hand and extras**
-- Tests first (`TechniqueLayoutTests`): palm mute and let-ring ranges, tap/slap/pop, brush/rolled/rasgueado, fingering, chord names and diagrams above their beat; snapshots.
-- [ ] Tests pass; you approve the snapshots.
+- Artificial harmonics (option B, extra space between beats). Follow `references/artificial-harmonic-reference.png` with the played fret in normal size and the touch fret in smaller angle brackets on the same string, e.g. `2<14>` then `0<12>`. Show AH above the passage with a dashed line and end cap. Reserve room for the entire pair before the next beat, even at narrow widths. Test the reference sequence, especially the gap after `<14>`. Natural and tapped harmonics keep their own styles.
+- Bar 5 review (2026-12-20). When a note has both slide directions on the same side, join the two strokes at the string beside the note. Keep single slides as they are. Use option B for natural harmonics, with compact, evenly spaced angle brackets centred on the string around one- and two-digit frets.
+- Revised design chosen 2026-12-20. Keep italic let ring above the rhythm. Put P.M. below the bass rhythm with a dashed line and an upward hook at its end. The View menu lets the reader switch between Tap, Slap and Pop written out (default) and individual T, S and P capitals in rounded boxes.
+- View › Show Fingering on Tab starts off. When enabled, draw fretting-hand numbers to the left of the fret and picking-hand letters to the right in the softer grey (A, #737373 light and #939393 dark). When hidden, leave no extra space. Both View choices are remembered across windows and launches. Keep the song data unchanged.
+- Keep italic Rasg. with a strum arrow when a direction is present. Straight brush and wavy rolled arrows go just before the notes. Bold chord names sit above the beat, with a grid only for a stored diagram. Chord-like plain beat text is still S4.3.
+- GP5 stores the speed of a stroke. Use a roll for a sixteenth or slower, a brush for faster strokes. A downstroke runs bass to treble (up on the tab). Keep the stored chord frets when a barre conflicts with an open or lower-fretted string, omitting only the contradictory barre from the drawing.
+- Two earlier height tests now need the chord and let-ring rows on Soft Spot's opening lines. The S2.6 row comparison must account for the separate let-ring row as well. Keep exact height checks and the 4 + 4 split.
+- Tests first (`TechniqueLayoutTests`): palm mute and let-ring ranges, both tap/slap/pop styles, brush/rolled/rasgueado, tab fingering on and off, chord names and diagrams above their beat. Check the View menu in the app and review snapshots.
+- [x] All checks passed. You approved 11 changed and 2 new snapshots on 2026-12-20.
 - Prove: `scripts/test.sh TechniqueLayoutTests` · `scripts/review.sh`
 
 **S2.8 Speed with a 100-bar song**
@@ -500,6 +507,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh NotationRhythmTests` · `scripts/review.sh`
 
 **S6.3 Techniques on the staff + view toggle**
+- Always show the song’s fretting-hand numbers 1–4 and picking-hand letters p i m a in normal ink on the standard staff. Test that View › Show Fingering on Tab affects only the tab in both views.
 - Tests first (`NotationTechniqueTests`): slurs for hammer/pull, slides, harmonic noteheads, grace notes, articulations, fingering; View menu switches Tab only / Notation + Tab.
 - [ ] Tests pass; you approve the snapshots.
 - Prove: `scripts/test.sh NotationTechniqueTests` · `scripts/review.sh`

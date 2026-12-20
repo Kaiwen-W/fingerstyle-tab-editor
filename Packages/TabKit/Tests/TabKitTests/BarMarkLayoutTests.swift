@@ -267,7 +267,8 @@ import Testing
         // Line 1: capo, then the tempo, then the bar numbers. Both lines also have the row for
         // techniques (S2.6: a slide and a hammer-on in bar 2, vibrato in bar 5).
         let first = soft.lines[0]
-        let techniqueRow = style.techniqueRowHeight
+        // S2.7 adds chord names and let ring to both lines.
+        let techniqueRow = style.techniqueRowHeight + style.chordRowHeight + style.rangeRowHeight
         #expect(first.techniques.row != nil && soft.lines[1].techniques.row != nil)
         #expect(
             first.staffTop - first.top

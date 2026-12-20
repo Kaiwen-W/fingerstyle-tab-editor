@@ -105,6 +105,19 @@ final class ScoreViewController: NSViewController {
         }
     }
 
+    /// Turning fingerings on can change how many bars fit on a line.
+    var tabStyle: TabStyle {
+        get { scoreView.tabStyle }
+        set {
+            guard newValue != scoreView.tabStyle else { return }
+            let bar = topBar
+            scoreView.tabStyle = newValue
+            if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
+                scroll(toBar: bar, animated: false)
+            }
+        }
+    }
+
     func zoomIn() {
         zoom = Self.zoomSteps.first { $0 > zoom + 0.001 } ?? zoom
     }

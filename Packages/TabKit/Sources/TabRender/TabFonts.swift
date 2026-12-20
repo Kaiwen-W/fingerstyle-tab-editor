@@ -19,11 +19,14 @@ struct TabFonts {
     let markBold: CTFont
     let expression: CTFont
     let direction: CTFont
-    /// Techniques (S2.6): H, P, "full", A.H. in the row above the tab; "sl." in italics; grace
-    /// notes' smaller numbers.
+    /// Technique labels above the tab, and the smaller numbers of grace notes and touch frets.
     let technique: CTFont
     let techniqueItalic: CTFont
+    let hitInitial: CTFont
     let grace: CTFont
+    let harmonicTouch: CTFont
+    let finger: CTFont
+    let pickingFinger: CTFont
 
     init(style: TabStyle) {
         fret = Self.arial(size: style.fretFontSize)
@@ -36,8 +39,12 @@ struct TabFonts {
         expression = Self.times(.italic, size: style.expressionFontSize)
         direction = Self.times(.boldItalic, size: style.expressionFontSize)
         technique = Self.times(.regular, size: style.techniqueFontSize)
+        hitInitial = Self.named("Arial-BoldMT", size: style.techniqueFontSize) ?? fret
         techniqueItalic = Self.times(.italic, size: style.techniqueFontSize)
         grace = Self.arial(size: style.graceFontSize)
+        harmonicTouch = Self.arial(size: style.fretFontSize * 0.72)
+        finger = Self.times(.regular, size: style.fingerFontSize)
+        pickingFinger = Self.times(.italic, size: style.fingerFontSize)
     }
 
     /// Bravura at another size (time signatures, Segno, the tempo's note).

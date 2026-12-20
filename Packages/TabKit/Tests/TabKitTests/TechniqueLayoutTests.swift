@@ -149,6 +149,41 @@ import Testing
         for slide in out + into { #expect(slide.string == 3) }
     }
 
+    @Test func pairedSlidesMeetAtTheStringBesideTheNote() throws {
+        let (line, bar) = try bar(layout(try song(techniques)), 4)
+        let stringY = line.stringYs[2]
+        let outgoing = line.techniques.slides.filter { $0.kind == .outOf }
+        let incoming = line.techniques.slides.filter { $0.kind == .into }
+        let notes = numbers(bar, string: 3)
+        try #require(outgoing.count == 2 && incoming.count == 2 && notes.count == 4)
+
+        let outTip = CGPoint(x: notes[1].frame.maxX + 2, y: stringY)
+        let inTip = CGPoint(x: notes[2].frame.minX - 2, y: stringY)
+        #expect(outgoing.allSatisfy { $0.from == outTip && $0.to.x > outTip.x })
+        #expect(incoming.allSatisfy { $0.to == inTip && $0.from.x < inTip.x })
+        #expect(Set(outgoing.map(\.to.y)) == [stringY - 3, stringY + 3])
+        #expect(Set(incoming.map(\.from.y)) == [stringY - 3, stringY + 3])
+    }
+
+    @Test(arguments: [false, true])
+    func singleSlidesKeepTheirSlant(_ upward: Bool) throws {
+        var input = try song(techniques)
+        input.tracks[0].measures[4].voices[0].beats[1].notes[0].effects?.slide =
+            upward ? 0x08 : 0x04
+        input.tracks[0].measures[4].voices[0].beats[2].notes[0].effects?.slide =
+            upward ? 0x10 : 0x20
+        let (line, _) = try bar(layout(input), 4)
+        let stringY = line.stringYs[2]
+        let direction: CGFloat = upward ? -1 : 1
+        let outgoing = line.techniques.slides.filter { $0.kind == .outOf }
+        let incoming = line.techniques.slides.filter { $0.kind == .into }
+        try #require(outgoing.count == 1 && incoming.count == 1)
+        #expect(outgoing[0].from.y == stringY - direction * 1.5)
+        #expect(outgoing[0].to.y == stringY + direction * 3)
+        #expect(incoming[0].from.y == stringY - direction * 3)
+        #expect(incoming[0].to.y == stringY + direction * 1.5)
+    }
+
     // MARK: Vibrato and bends
 
     @Test func vibratoIsAWavyLineInTheRow() throws {
@@ -230,6 +265,63 @@ import Testing
         #expect(first.notes.filter { $0.text == "<12>" }.count == 3)
     }
 
+    @Test(arguments: ["5", "12", "(5)"])
+    func naturalHarmonicBracketsAreCompactAndCentred(_ body: String) throws {
+        let rendered: TabLayout
+        let note: TabLayout.NoteMark
+        if body == "12" {
+            rendered = layout(try song(noPunctuation), rhythm: nil)
+            note = try #require(try bar(rendered, 0).bar.notes.first { $0.text == "<12>" })
+        } else {
+            var input = try song(techniques)
+            input.tracks[0].measures[4].voices[0].beats[3].notes[0].isGhost = body == "(5)"
+            rendered = layout(input, rhythm: nil)
+            note = try #require(numbers(try bar(rendered, 4).bar, string: 3).last)
+        }
+        let frame = note.frame
+        let fretFont = TabFonts(style: style).fret
+        #expect(note.text == "<\(body)>")
+        #expect(abs(frame.width - TabFonts.width(note.text, font: fretFont)) < 0.001)
+
+        // Inspect the ink in each bracket separately at eight pixels per point.
+        let scale: CGFloat = 8
+        let crop = frame.insetBy(dx: 0, dy: -1)
+        let width = Int(ceil(crop.width * scale))
+        let height = Int(ceil(crop.height * scale))
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: scale, y: -scale)
+        context.translateBy(x: -crop.minX, y: -crop.minY)
+        TabDrawing.draw(rendered, in: context, colors: .light, rect: crop)
+
+        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let halfBody = TabFonts.width(body, font: fretFont) / 2
+        var left = CGRect.null
+        var right = CGRect.null
+        for y in 0..<height {
+            for x in 0..<width where bytes[y * context.bytesPerRow + x] < 128 {
+                let pixel = CGRect(
+                    x: crop.minX + CGFloat(x) / scale, y: crop.minY + CGFloat(y) / scale,
+                    width: 1 / scale, height: 1 / scale)
+                if pixel.maxX <= frame.midX - halfBody { left = left.union(pixel) }
+                if pixel.minX >= frame.midX + halfBody { right = right.union(pixel) }
+            }
+        }
+        for bracket in [left, right] {
+            #expect((4.9...5.22).contains(bracket.width), "\(body) bracket depth: \(bracket.width)")
+            #expect(
+                (5.3...6.3).contains(bracket.height), "\(body) bracket height: \(bracket.height)")
+            #expect(
+                abs(bracket.midY - frame.midY) <= 0.2, "\(body) bracket centre: \(bracket.midY)")
+        }
+        #expect(abs(frame.midX - left.minX - (right.maxX - frame.midX)) <= 0.2)
+    }
+
     @Test func graceNotesSitJustBeforeTheirNote() throws {
         // Techniques file bar 4, second beat: a grace note at the 3rd fret, hammered on.
         let layout = layout(try song(techniques))
@@ -278,11 +370,148 @@ import Testing
         let g = numbers(bar, string: 3)
         #expect(g.map(\.text) == ["5", "5", "5", "5"])
         let names = texts(line, .harmonic)
-        #expect(names.map(\.text) == ["A.H.", "T.H. 12"])
+        #expect(names.map(\.text) == ["AH", "T.H. 12"])
         for (name, note) in zip(names, g) {
             #expect(abs(name.frame.midX - note.frame.midX) < 0.001)
             #expect(isInRow(name.frame, line))
         }
+        try #require(names.count == 2)
+        #expect(abs(names[0].frame.midY - names[1].frame.midY) < 0.001)
+        let row = try #require(line.techniques.row)
+        #expect(row.upperBound - row.lowerBound == style.techniqueRowHeight)
+        #expect(bar.notes.filter { $0.kind == .touchFret }.map(\.text) == ["<17>"])
+        #expect(line.techniques.ranges.allSatisfy { $0.text != "AH" })
+    }
+
+    private func artificialNote(
+        string: Int, fret: Int8, semitone: UInt8, accidental: Int8 = 0, octave: UInt8 = 1
+    ) -> Note {
+        Note(
+            string: string, value: NoteValue(kind: 1, fret: fret),
+            effects: NoteEffects(
+                harmonic: .artificial(semitone: semitone, accidental: accidental, octave: octave)))
+    }
+
+    private func harmonicPassage(_ beats: [Beat]) throws -> Song {
+        var input = try song(techniques)
+        input.measureHeaders = Array(input.measureHeaders.prefix(1))
+        input.tracks[0].measures = [Measure(voices: [Voice(beats: beats), Voice(beats: [])])]
+        return input
+    }
+
+    @Test(arguments: [190.0, 250.0, 550.0])
+    func artificialHarmonicsKeepBothFretsClearAtDifferentWidths(width: CGFloat) throws {
+        // The reference's six-note passage, ending with 2<14> then 0<12> on the G string.
+        let notes = [
+            artificialNote(string: 2, fret: 3, semitone: 2),
+            artificialNote(string: 2, fret: 3, semitone: 2),
+            artificialNote(string: 2, fret: 0, semitone: 11),
+            artificialNote(string: 2, fret: 0, semitone: 11),
+            artificialNote(string: 3, fret: 2, semitone: 9),
+            artificialNote(string: 3, fret: 0, semitone: 7),
+        ]
+        let bass = Beat(duration: 1, notes: [Note(string: 6, value: NoteValue(kind: 1, fret: 0))])
+        let input = try harmonicPassage([bass] + notes.map { Beat(duration: 1, notes: [$0]) })
+        let (line, bar) = try bar(layout(input, width: width), 0)
+        let fretted = numbers(bar, string: 2) + numbers(bar, string: 3)
+        let touches = bar.notes.filter { $0.kind == .touchFret }.sorted {
+            $0.frame.minX < $1.frame.minX
+        }
+        #expect(fretted.map(\.text) == ["3", "3", "0", "0", "2", "0"])
+        #expect(touches.map(\.text) == ["<15>", "<15>", "<12>", "<12>", "<14>", "<12>"])
+        for (fret, touch) in zip(fretted, touches) {
+            #expect(touch.string == fret.string)
+            #expect(touch.frame.height < fret.frame.height)
+            #expect(abs(touch.frame.midY - fret.frame.midY) < 0.001)
+            #expect(touch.frame.minX > fret.frame.maxX)
+            #expect(touch.frame.maxX < bar.right)
+            #expect(
+                !line.stringSegments[touch.string - 1].contains { $0.contains(touch.frame.midX) })
+        }
+        for (touch, next) in zip(touches, fretted.dropFirst()) {
+            #expect(next.frame.minX - touch.frame.maxX >= style.numberGap * 2 - 0.001)
+        }
+        let range = try #require(line.techniques.ranges.first { $0.text == "AH" })
+        #expect(line.techniques.ranges.filter { $0.text == "AH" }.count == 1)
+        #expect(texts(line, .harmonic).isEmpty)
+        #expect(isInRow(range.frame, line))
+        #expect(abs(range.from - (try #require(fretted.first)).frame.midX) < 0.001)
+        let last = try #require(fretted.last)
+        #expect(range.to >= last.frame.midX && range.to <= last.frame.maxX + 3)
+        #expect(range.hookOffset != 0)
+    }
+
+    @Test func artificialHarmonicRangesStopAtOrdinaryBeats() throws {
+        let harmonic = artificialNote(string: 3, fret: 2, semitone: 9)
+        var plain = harmonic
+        plain.effects = nil
+        let notes = [harmonic, harmonic, plain, harmonic]
+        let (line, bar) = try bar(layout(try harmonicPassage(notes.map { Beat(notes: [$0]) })), 0)
+        let frets = numbers(bar, string: 3)
+        let range = try #require(line.techniques.ranges.first { $0.text == "AH" })
+        #expect(line.techniques.ranges.filter { $0.text == "AH" }.count == 1)
+        #expect(abs(range.from - frets[0].frame.midX) < 0.001)
+        #expect(range.to >= frets[1].frame.midX && range.to < frets[2].frame.minX)
+        let label = try #require(texts(line, .harmonic).first)
+        #expect(texts(line, .harmonic).map(\.text) == ["AH"])
+        #expect(abs(label.frame.midX - frets[3].frame.midX) < 0.001)
+    }
+
+    @Test func artificialHarmonicTouchFretFollowsStoredPitchAndOctave() throws {
+        let notes = [
+            // G string + fret 2 = A. E in the next octave sounds by touching 7 frets higher.
+            artificialNote(string: 3, fret: 2, semitone: 5, accidental: -1),
+            // A two octaves higher sounds by touching 5 frets above the played note.
+            artificialNote(string: 3, fret: 2, semitone: 9, octave: 2),
+        ]
+        let input = try harmonicPassage(notes.map { Beat(notes: [$0]) })
+        let bar = try bar(layout(input), 0).bar
+        #expect(bar.notes.filter { $0.text.hasPrefix("<") }.map(\.text) == ["<9>", "<7>"])
+    }
+
+    @Test func artificialHarmonicsStayClearOfRhythmCirclesAndTechniqueLabels() throws {
+        var harmonic = artificialNote(string: 3, fret: 2, semitone: 9)
+        harmonic.isAccent = true
+        let input = try harmonicPassage(
+            Array(repeating: Beat(duration: -1, notes: [harmonic]), count: 2))
+        let (line, bar) = try bar(layout(input, rhythm: .onNumbers), 0)
+        let touches = bar.notes.filter { $0.kind == .touchFret }
+        let circles = line.rhythm.circles
+        try #require(touches.count == 2 && circles.count == 2)
+        for (touch, circle) in zip(touches, circles) {
+            #expect(touch.frame.minX >= circle.frame.maxX + 0.5)
+        }
+        let range = try #require(line.techniques.ranges.first { $0.text == "AH" })
+        let accents = line.techniques.articulations
+        try #require(accents.count == 2)
+        #expect(accents.allSatisfy { $0.center.y - 3 > range.frame.midY + range.hookOffset })
+    }
+
+    @Test func artificialHarmonicRangeSharesTheRowWhenOtherMarksAreClear() throws {
+        let harmonic = artificialNote(string: 3, fret: 2, semitone: 9)
+        var accent = harmonic
+        accent.effects = nil
+        accent.isAccent = true
+        let input = try harmonicPassage(
+            [accent, accent, harmonic, harmonic].map { Beat(notes: [$0]) })
+        let (line, _) = try bar(layout(input), 0)
+        let range = try #require(line.techniques.ranges.first { $0.text == "AH" })
+        let row = try #require(line.techniques.row)
+        #expect(isInRow(range.frame, line))
+        #expect(row.upperBound - row.lowerBound == style.techniqueRowHeight)
+        #expect(line.techniques.articulations.count == 2)
+    }
+
+    @Test func artificialHarmonicLabelStaysClearOfVibratoOnTheSameNote() throws {
+        var harmonic = artificialNote(string: 3, fret: 2, semitone: 9)
+        harmonic.effects?.flags2 |= 0x40
+        let input = try harmonicPassage([Beat(notes: [harmonic])])
+        let (line, _) = try bar(layout(input), 0)
+        let label = try #require(texts(line, .harmonic).first)
+        let vibrato = try #require(line.techniques.vibratos.first)
+        #expect(label.text == "AH")
+        #expect(isInRow(label.frame, line))
+        #expect(label.frame.maxY < vibrato.y - 2.5)
     }
 
     // MARK: The row
@@ -312,7 +541,9 @@ import Testing
             // The Intro (bars 1–4) has a slide and a hammer-on in bar 2.
             #expect(with.lines.first?.techniques.row != nil, "\(place)")
             for (a, b) in zip(with.lines, without.lines) {
-                let extra: CGFloat = a.techniques.row == nil ? 0 : style.techniqueRowHeight
+                // Soft Spot also loses its separate let-ring row where present.
+                let ring = a.techniques.ranges.isEmpty ? 0 : style.rangeRowHeight
+                let extra = (a.techniques.row == nil ? 0 : style.techniqueRowHeight) + ring
                 #expect(a.height == b.height + extra, "\(place)")
                 #expect(a.staffTop - a.top == b.staffTop - b.top + extra, "\(place)")
                 if let row = a.techniques.row {
@@ -401,6 +632,267 @@ import Testing
             }
         }
         #expect(rows > 20)
+    }
+
+    // MARK: Right hand and chords (S2.7)
+
+    private func withFingering(_ song: Song) -> TabLayout {
+        var shown = style
+        shown.showTabFingering = true
+        return TabLayout(song: song, track: 0, width: 760, style: shown, rhythm: .aboveAndBelow)
+    }
+
+    @Test func tabFingerInkUsesTheChosenGrey() {
+        #expect(TabColors.light.fingering == TabColors.srgb(0x737373))
+        #expect(TabColors.dark.fingering == TabColors.srgb(0x939393))
+    }
+
+    /// Removing just one marking from the generated file must change the actual picture.
+    @Test(arguments: [
+        "let ring", "palm mute", "fingers", "strum", "rasgueado", "tap", "slap", "pop", "chord",
+    ])
+    func rightHandMarkChangesThePicture(_ name: String) throws {
+        let original = try song(techniques)
+        var copy = original
+        var bars = copy.tracks[0].measures
+        switch name {
+        case "let ring": bars[0].voices[0].beats[1].notes[0].effects = nil
+        case "palm mute": bars[0].voices[0].beats[3].notes[0].effects = nil
+        case "fingers": bars[2].voices[0].beats[2].notes[0].fingering = nil
+        case "strum": bars[6].voices[0].beats[1].effects = nil
+        case "rasgueado": bars[6].voices[0].beats[3].effects = nil
+        case "tap": bars[7].voices[0].beats[1].effects = nil
+        case "slap": bars[7].voices[0].beats[2].effects = nil
+        case "pop": bars[7].voices[0].beats[3].effects = nil
+        default: bars[8].voices[0].beats[3].chord = nil
+        }
+        copy.tracks[0].measures = bars
+        func picture(_ input: Song) throws -> CGImage {
+            try #require(
+                TabImage.render(
+                    withFingering(input), colors: .light, background: TabColors.lightBackground))
+        }
+        let change = try Snapshot.compare(picture(copy), to: picture(original))
+        #expect(change != .matches, "Missing \(name)")
+    }
+
+    @Test func hiddenFingeringLeavesNoLabelsOrExtraSpacing() throws {
+        let input = try song(techniques)
+        var without = input
+        without.tracks[0].measures[2].voices[0].beats[2].notes[0].fingering = nil
+        for width: CGFloat in [250, 760] {
+            let hidden = layout(input, width: width)
+            #expect(hidden.lines.flatMap { $0.techniques.fingers }.isEmpty)
+            let identical = hidden.lines == layout(without, width: width).lines
+            #expect(identical)
+        }
+    }
+
+    @Test func fingersFlankFretsAndBreakTheString() throws {
+        var input = try song(techniques)
+        for n in 0..<4 {
+            input.tracks[0].measures[0].voices[0].beats[n].notes[0].fingering =
+                Fingering(left: Int8(n + 1), right: Int8(n))
+        }
+        let (line, first) = try bar(withFingering(input), 0)
+        let notes = numbers(first, string: 3)
+        let marks = line.techniques.fingers.filter { $0.frame.midX < first.right }
+        try #require(notes.count == 4 && marks.count == 8)
+        #expect(marks.map(\.text) == ["1", "p", "2", "i", "3", "m", "4", "a"])
+        for (i, mark) in marks.enumerated() {
+            let fret = notes[i / 2].frame
+            #expect(mark.frame.height < fret.height)
+            #expect(mark.picking == (i % 2 == 1))
+            #expect(mark.picking ? mark.frame.minX > fret.maxX : mark.frame.maxX < fret.minX)
+            #expect(mark.frame.midY == fret.midY)
+            for segment in line.stringSegments[2] {
+                #expect(!segment.overlaps(mark.frame.minX...mark.frame.maxX))
+            }
+        }
+    }
+
+    @Test func aSlideLeavesRoomForBothHands() throws {
+        var input = try song(techniques)
+        var beats = input.tracks[0].measures[0].voices[0].beats
+        beats[0].notes[0].effects = NoteEffects(slide: 1)
+        beats[0].notes[0].fingering = Fingering(left: -1, right: 0)
+        beats[1].notes[0].fingering = Fingering(left: 3, right: -1)
+        input.tracks[0].measures[0].voices[0].beats = beats
+        let marks = try bar(withFingering(input), 0).line.techniques
+        let slide = try #require(marks.slides.first { $0.kind == .between })
+        try #require(marks.fingers.count >= 2)
+        #expect(slide.from.x > marks.fingers[0].frame.maxX)
+        #expect(slide.to.x < marks.fingers[1].frame.minX)
+        #expect(slide.to.x > slide.from.x)
+    }
+
+    @Test func rangesShareBeatsAndStopAtGaps() throws {
+        var input = try song(techniques)
+        for i in 0..<4 {
+            var effects = NoteEffects()
+            if i != 2 { effects.flags1 = 0x08 }
+            if i > 0 { effects.flags2 = 0x02 }
+            input.tracks[0].measures[0].voices[0].beats[i].notes[0].effects = effects
+        }
+        let (line, first) = try bar(layout(input), 0)
+        let xs = numbers(first, string: 3).map { $0.frame.midX }
+        let ringing = line.techniques.ranges.filter { $0.text == "let ring" }
+        let muted = try #require(line.techniques.ranges.first { $0.text == "P.M." })
+        try #require(xs.count == 4 && ringing.count == 2)
+        #expect(ringing[0].from == xs[0] && ringing[0].to == xs[1])
+        #expect(ringing[1].from == xs[3] && ringing[1].to == xs[3])
+        #expect(muted.from == xs[1] && muted.to == xs[3])
+        #expect(muted.frame.minY > ringing[0].frame.maxY)
+        #expect(
+            line.rhythm.stems.filter { $0.voice == 1 }.allSatisfy { $0.top > ringing[0].frame.maxY }
+        )
+        #expect(muted.hookOffset < 0 && ringing[0].hookOffset > 0)
+        #expect(muted.frame.minY > line.staffBottom)
+        #expect(line.rhythm.stems.allSatisfy { $0.bottom < muted.frame.minY })
+        #expect(muted.frame.maxY < line.top + line.height)
+    }
+
+    @Test func strumsFollowThePlayedStringsAndHitsNameTheirBeat() throws {
+        let result = layout(try song(techniques))
+        let (line, measure) = try bar(result, 6)
+        let arrows = line.techniques.strums
+        try #require(arrows.count == 2)
+        #expect(arrows.allSatisfy { $0.rolled })
+        // A downstroke goes from the bass strings towards the treble, upwards on the page.
+        #expect(arrows[0].from.y == line.stringYs[2] && arrows[0].to.y == line.stringYs[0])
+        #expect(arrows[1].from.y == line.stringYs[0] && arrows[1].to.y == line.stringYs[2])
+        let frets = numbers(measure, string: 1)
+        try #require(frets.count == 2)
+        for (arrow, fret) in zip(arrows, frets) {
+            #expect(arrow.from.x < fret.frame.minX && arrow.from.x > measure.left)
+        }
+        let brushes = layout(try song(softSpot)).lines.flatMap { $0.techniques.strums }
+        #expect(brushes.count == 11 && brushes.allSatisfy { !$0.rolled && $0.from.y < $0.to.y })
+        #expect(texts(line, .rasgueado).map(\.text) == ["Rasg."])
+        let (hitLine, hitBar) = try bar(result, 7)
+        let hits = texts(hitLine, .hit)
+        #expect(hits.map(\.text) == ["Tap", "Slap", "Pop"])
+        let played = numbers(hitBar, string: 3).dropFirst()
+        try #require(played.count == 3)
+        for (hit, note) in zip(hits, played) {
+            #expect(abs(hit.frame.midX - note.frame.midX) < 0.001)
+            #expect(isInRow(hit.frame, hitLine))
+        }
+    }
+
+    @Test func namesAndDiagramsFollowTheirChord() throws {
+        let original = try song(softSpot)
+        let soft = layout(original)
+        let names = soft.lines.flatMap { $0.techniques.chords }
+        #expect(names.count == 110 && names.allSatisfy { $0.diagram == nil })
+        #expect(names.prefix(5).map(\.name) == ["G", "Gadd9", "Bm/F#", "Em9", "Em7"])
+        let first = try #require(soft.lines.first)
+        let beat = try #require(first.bars.first?.notes.first)
+        let name = try #require(names.first)
+        #expect(abs(name.frame.midX - beat.frame.midX) < 0.001)
+        #expect(first.techniques.ranges.allSatisfy { $0.frame.minY > name.frame.maxY })
+        let generated = layout(try song(techniques))
+        let (line, measure) = try bar(generated, 8)
+        let chord = try #require(line.techniques.chords.first)
+        let grid = try #require(chord.diagram)
+        #expect(chord.name == "C")
+        #expect(grid.frets == [-1, 3, 2, 0, 1, 0])
+        #expect(grid.firstFret == 1)
+        let last = try #require(numbers(measure, string: 3).last)
+        #expect(abs(grid.frame.midX - last.frame.midX) < 0.001)
+        #expect(grid.frame.minY > chord.frame.maxY)
+        #expect(grid.frame.maxY < line.staffTop)
+        let plain = layout(try song(noPunctuation))
+        #expect(plain.lines.allSatisfy { $0.techniques.chords.isEmpty })
+    }
+
+    @Test func aBarreCannotFretAnOpenString() throws {
+        var input = try song(techniques)
+        func grid(_ input: Song) throws -> TabLayout.Techniques.Diagram {
+            let line = try bar(layout(input), 8).line
+            return try #require(line.techniques.chords.first?.diagram)
+        }
+        // The generated C carries an inconsistent barre over the open high E.
+        let open = try grid(input)
+        #expect(open.barres.isEmpty)
+        var beat = input.tracks[0].measures[8].voices[0].beats[3]
+        guard case .new(var chord) = beat.chord?.format else {
+            Issue.record("Missing new-format chord")
+            return
+        }
+        chord.frets[0] = 1
+        beat.chord?.format = .new(chord)
+        input.tracks[0].measures[8].voices[0].beats[3] = beat
+        let closed = try grid(input)
+        let barre = try #require(closed.barres.first)
+        #expect(barre.contains(CGPoint(x: closed.frame.maxX, y: closed.frame.minY + 3)))
+    }
+
+    @Test func upperMarksStayClearAtDifferentWidths() throws {
+        for path in RepoFiles.allFixtures {
+            let input = try song(path)
+            for width: CGFloat in [250, 400, 760, 1100] {
+                for line in layout(input, width: width).lines {
+                    let t = line.techniques
+                    let frames =
+                        t.chords.map(\.frame) + t.chords.compactMap { $0.diagram?.frame }
+                        + t.ranges.map(\.frame)
+                    for (i, frame) in frames.enumerated() {
+                        #expect(
+                            frame.minX >= line.staffLeft - 0.001
+                                && frame.maxX <= line.staffRight + 0.001)
+                        if t.ranges.contains(where: { $0.text == "P.M." && $0.frame == frame }) {
+                            #expect(
+                                frame.minY > line.staffBottom && frame.maxY < line.top + line.height
+                            )
+                        } else {
+                            #expect(frame.minY >= line.top && frame.maxY < line.staffTop)
+                        }
+                        for other in frames.dropFirst(i + 1) {
+                            #expect(
+                                !frame.intersects(other),
+                                "\(path) width \(width) bar \(line.bars.first?.index ?? -1), \(frame) and \(other)"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Show both hands and the two overlapping ranges on an in-memory copy.
+    @Test(arguments: [false, true])
+    func rightHandSnapshot(boxed: Bool) throws {
+        var input = try song(techniques)
+        let bass = Note(
+            string: 6, value: NoteValue(kind: 1, fret: 3), fingering: Fingering(left: 3, right: 0))
+        var beats = [Beat]()
+        for i in 0..<4 {
+            var high = Note(string: 1, value: NoteValue(kind: 1, fret: 0))
+            high.effects = NoteEffects(flags1: 0x08)
+            var low = bass
+            if i > 0 { low.effects = NoteEffects(flags2: 0x02) }
+            beats.append(Beat(notes: [high, low]))
+        }
+        input.tracks[0].measures[0].voices[0].beats = beats
+        input.tracks[0].measures[1] = input.tracks[0].measures[7]
+        input.tracks[0].measures[2] = input.tracks[0].measures[6]
+        input.tracks[0].measures[2].voices[0].beats[1].effects?.stroke = Stroke(down: 0, up: 2)
+        input.tracks[0].measures = Array(input.tracks[0].measures.prefix(3))
+        var style = style
+        style.boxedHits = boxed
+        style.showTabFingering = true
+        let layout = TabLayout(
+            song: input, track: 0, width: 490, style: style, rhythm: .aboveAndBelow)
+        let hits = layout.lines.flatMap { texts($0, .hit) }
+        #expect(hits.map(\.text) == (boxed ? ["T", "S", "P"] : ["Tap", "Slap", "Pop"]))
+        for hit in hits {
+            #expect((hit.box != nil) == boxed)
+            if let box = hit.box { #expect(box.contains(hit.frame)) }
+        }
+        let picture = try #require(
+            TabImage.render(layout, colors: .light, background: TabColors.lightBackground))
+        try Snapshot.check(picture, named: boxed ? "right-hand-boxed" : "right-hand")
     }
 
     // MARK: Pictures

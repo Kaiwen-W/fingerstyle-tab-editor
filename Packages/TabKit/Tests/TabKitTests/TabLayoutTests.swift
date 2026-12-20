@@ -82,7 +82,7 @@ import Testing
         #expect(first.techniques.row != nil)
         let above =
             style.startRowHeight + style.marksRowHeight + style.labelRowHeight
-            + style.techniqueRowHeight
+            + style.techniqueRowHeight + style.chordRowHeight + style.rangeRowHeight
         #expect(first.staffTop == above)
         #expect(first.stringYs.count == 6)
         #expect(first.height == above + 5 * style.stringSpacing + style.rhythmSpace)

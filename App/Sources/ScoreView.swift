@@ -30,6 +30,9 @@ final class ScoreView: NSView {
     var rhythm: RhythmStyle = .aboveAndBelow {
         didSet { if rhythm != oldValue { relayout() } }
     }
+    var tabStyle = TabStyle.standard {
+        didSet { if tabStyle != oldValue { relayout() } }
+    }
     /// A trackpad pinch: how much bigger (0.1 = 10%) or smaller (negative) to make the tab.
     var onMagnify: ((CGFloat) -> Void)?
 
@@ -117,7 +120,8 @@ final class ScoreView: NSView {
 
         tabOrigin = CGPoint(x: left, y: separator.frame.maxY + 18)
         layout = TabLayout(
-            song: song, track: trackIndex, width: max(100, (right - left) / zoom), rhythm: rhythm)
+            song: song, track: trackIndex, width: max(100, (right - left) / zoom), style: tabStyle,
+            rhythm: rhythm)
         contentHeight = tabOrigin.y + layout.height * zoom + 12
         highlight?.removeFromSuperview()
         highlight = nil
@@ -188,7 +192,9 @@ final class ScoreView: NSView {
         appearance.performAsCurrentDrawingAppearance {
             colors = TabColors(
                 ink: NSColor.labelColor.cgColor, secondary: NSColor.secondaryLabelColor.cgColor,
-                strings: NSColor.labelColor.cgColor, barLines: NSColor.labelColor.cgColor)
+                strings: NSColor.labelColor.cgColor, barLines: NSColor.labelColor.cgColor,
+                fingering: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                    ? TabColors.dark.fingering : TabColors.light.fingering)
         }
         return colors
     }

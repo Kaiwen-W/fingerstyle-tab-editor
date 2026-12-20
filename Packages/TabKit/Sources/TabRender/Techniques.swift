@@ -4,7 +4,7 @@ extension TabLayout {
     /// A line's playing techniques (S2.6, option A of the mockups, as in the user's reference):
     /// arcs over hammer-ons and pull-offs, slide lines, bend arrows, and a row just above the tab
     /// for H, P, sl., vibrato, bend amounts, accents, staccato and harmonic names. Dead notes,
-    /// ghost notes, natural harmonics and grace notes are written in the numbers themselves.
+    /// ghost notes, harmonics and grace notes are written in the numbers themselves.
     public struct Techniques: Sendable, Equatable {
         /// An arc over a run of hammer-ons and pull-offs on one string, or from a grace note to its
         /// note. It bulges upwards from its ends.
@@ -37,10 +37,10 @@ extension TabLayout {
         public struct Text: Sendable, Equatable {
             public enum Kind: Sendable, Equatable {
                 /// H, P and sl.
-                case hammer, pull, slide
+                case hammer, pull, slide, hit, rasgueado
                 /// "full", "½" over a bend arrow.
                 case bend
-                /// A.H., T.H. 12
+                /// AH, T.H. 12
                 case harmonic
             }
 
@@ -48,6 +48,8 @@ extension TabLayout {
             public var text: String
             /// The text's box (as tall as a capital letter); its bottom edge is the baseline.
             public var frame: CGRect
+            /// The rounded outline for a single-letter hit.
+            public var box: CGRect?
         }
 
         /// A wavy line in the row, over a note's length.
@@ -79,6 +81,53 @@ extension TabLayout {
             public var kind: Kind
             public var center: CGPoint
         }
+
+        public struct Finger: Sendable, Equatable {
+            public var text: String
+            public var picking: Bool
+            public var string: Int
+            public var frame: CGRect
+        }
+
+        public struct Strum: Sendable, Equatable {
+            public var from: CGPoint
+            public var to: CGPoint
+            public var rolled: Bool
+        }
+
+        public struct Sustain: Sendable, Equatable {
+            public enum Kind: Sendable, Equatable {
+                case sustain, artificialHarmonic
+            }
+
+            public var text: String
+            public var frame: CGRect
+            /// Offset from the dashed line to the end of the hook, in page coordinates.
+            public var hookOffset: CGFloat
+            /// First and last marked beats. A single beat has no dashed extension.
+            public var from: CGFloat
+            public var to: CGFloat
+            public var kind = Kind.sustain
+        }
+
+        public struct Diagram: Sendable, Equatable {
+            public var frame: CGRect
+            public var firstFret: Int
+            /// Bass to treble, left to right. -1 means muted, 0 open.
+            public var frets: [Int]
+            public var barres: [CGRect]
+        }
+
+        public struct ChordMark: Sendable, Equatable {
+            public var name: String
+            public var frame: CGRect
+            public var diagram: Diagram?
+        }
+
+        public var fingers: [Finger] = []
+        public var strums: [Strum] = []
+        public var ranges: [Sustain] = []
+        public var chords: [ChordMark] = []
 
         /// The row above the tab (top to bottom); nil on lines that don't need it.
         public var row: ClosedRange<CGFloat>?
