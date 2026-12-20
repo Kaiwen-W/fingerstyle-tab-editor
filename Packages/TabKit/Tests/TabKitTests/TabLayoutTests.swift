@@ -75,10 +75,14 @@ import Testing
         for (line, next) in zip(layout.lines, layout.lines.dropFirst()) {
             #expect(next.top == line.top + line.height)
         }
-        // The first line has the capo and the tempo above its bar numbers (S2.5); a line without
-        // such marks keeps this layout's height (BarMarkLayoutTests).
+        // The first line has the capo and the tempo above its bar numbers (S2.5), and the row for
+        // techniques above its strings (S2.6: a slide and a hammer-on in bar 2); a line without
+        // them keeps this layout's height (BarMarkLayoutTests, TechniqueLayoutTests).
         let first = try #require(layout.lines.first)
-        let above = style.startRowHeight + style.marksRowHeight + style.labelRowHeight
+        #expect(first.techniques.row != nil)
+        let above =
+            style.startRowHeight + style.marksRowHeight + style.labelRowHeight
+            + style.techniqueRowHeight
         #expect(first.staffTop == above)
         #expect(first.stringYs.count == 6)
         #expect(first.height == above + 5 * style.stringSpacing + style.rhythmSpace)
@@ -129,12 +133,13 @@ import Testing
         #expect(bar.notes.count == played.count)
     }
 
+    /// A capital X, as in the user's reference (S2.6; a small x before).
     @Test func deadNotesAreDrawnAsX() throws {
         let path = "Fixtures/generated/techniques.gp5"
         let dead = try song(path).tracks[0].measures.flatMap(\.voices).flatMap(\.beats)
             .flatMap(\.notes).filter { $0.value?.isDead == true }
         let drawn = try layout(path).lines.flatMap(\.bars).flatMap(\.notes).filter {
-            $0.text == "x"
+            $0.text == "X"
         }
         #expect(!dead.isEmpty)
         #expect(drawn.count == dead.count)

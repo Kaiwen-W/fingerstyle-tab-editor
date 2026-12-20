@@ -70,6 +70,18 @@ public struct TabStyle: Sendable, Equatable {
     public var thickLineWidth: CGFloat = 3
     public var repeatSignRoom: CGFloat = 12
 
+    // Techniques (S2.6).
+    /// Just above the tab, on lines that need it: H, P, sl., vibrato, bend amounts, accents,
+    /// staccato, A.H. and T.H.
+    public var techniqueRowHeight: CGFloat = 20
+    /// H, P, sl., "full", A.H. (Times New Roman); grace notes (Arial).
+    public var techniqueFontSize: CGFloat = 9.5
+    public var graceFontSize: CGFloat = 8.5
+    /// Line widths: hammer-on arcs; slides and bend arrows; vibrato (wide vibrato is bolder).
+    public var arcWidth: CGFloat = 0.8
+    public var slideWidth: CGFloat = 0.9
+    public var vibratoWidth: CGFloat = 1
+
     public init() {}
 
     public static let standard = TabStyle()

@@ -75,7 +75,8 @@ public enum TabDrawing {
             context.strokePath()
 
             for note in line.bars.flatMap(\.notes) {
-                text(note.text, font: fonts.fret, color: colors.ink, frame: note.frame, in: context)
+                let font = note.kind == .grace ? fonts.grace : fonts.fret
+                text(note.text, font: font, color: colors.ink, frame: note.frame, in: context)
             }
             for label in line.labels {
                 switch label.kind {
@@ -94,6 +95,8 @@ public enum TabDrawing {
                 }
             }
             drawRhythm(line.rhythm, fonts: fonts, color: colors.ink, in: context)
+            drawTechniques(
+                line.techniques, fonts: fonts, style: layout.style, color: colors.ink, in: context)
             drawMarks(
                 line.marks, line: line, fonts: fonts, style: layout.style, colors: colors,
                 in: context)
@@ -310,6 +313,104 @@ public enum TabDrawing {
             context.strokePath()
         }
         for circle in rhythm.circles { context.strokeEllipse(in: circle.frame) }
+    }
+
+    /// Hammer-on arcs, slide lines, bend arrows, vibrato, accents and staccato, and the words in
+    /// the row above the tab (S2.6).
+    private static func drawTechniques(
+        _ techniques: TabLayout.Techniques, fonts: TabFonts, style: TabStyle, color: CGColor,
+        in context: CGContext
+    ) {
+        context.setStrokeColor(color)
+        context.setFillColor(color)
+        context.setLineWidth(style.arcWidth)
+        for arc in techniques.arcs {
+            // A curve's middle reaches ¾ of the way to its control points.
+            let rise = arc.lift * 4 / 3
+            let across = arc.to.x - arc.from.x
+            context.move(to: arc.from)
+            context.addCurve(
+                to: arc.to, control1: CGPoint(x: arc.from.x + across * 0.2, y: arc.from.y - rise),
+                control2: CGPoint(x: arc.to.x - across * 0.2, y: arc.to.y - rise))
+        }
+        context.strokePath()
+
+        context.setLineWidth(style.slideWidth)
+        for slide in techniques.slides {
+            context.move(to: slide.from)
+            context.addLine(to: slide.to)
+        }
+        var heads: [(CGPoint, CGFloat)] = []  // arrowheads: point, and 1 for up or -1 for down
+        for bend in techniques.bends {
+            let below = CGPoint(x: bend.tip.x, y: bend.tip.y + 3.5)
+            context.move(to: bend.start)
+            if abs(bend.start.x - bend.tip.x) < 0.01 {
+                context.addLine(to: below)
+            } else {
+                context.addCurve(
+                    to: below, control1: CGPoint(x: bend.start.x + 5, y: bend.start.y),
+                    control2: CGPoint(x: bend.tip.x, y: bend.tip.y + 9))
+            }
+            heads.append((bend.tip, 1))
+            if let release = bend.release {
+                context.move(to: CGPoint(x: bend.tip.x + 0.5, y: bend.tip.y + 1.5))
+                context.addCurve(
+                    to: CGPoint(x: release.x, y: release.y - 4),
+                    control1: CGPoint(x: bend.tip.x + 4, y: bend.tip.y + 2),
+                    control2: CGPoint(x: release.x, y: release.y - 8.5))
+                heads.append((release, -1))
+            }
+        }
+        for articulation in techniques.articulations where articulation.kind == .accent {
+            let c = articulation.center
+            context.move(to: CGPoint(x: c.x - 3.2, y: c.y - 2.3))
+            context.addLine(to: CGPoint(x: c.x + 3.2, y: c.y))
+            context.addLine(to: CGPoint(x: c.x - 3.2, y: c.y + 2.3))
+        }
+        context.strokePath()
+        context.setLineWidth(style.slideWidth * 4 / 3)
+        for articulation in techniques.articulations where articulation.kind == .heavyAccent {
+            let c = articulation.center
+            context.move(to: CGPoint(x: c.x - 3, y: c.y + 2.8))
+            context.addLine(to: CGPoint(x: c.x, y: c.y - 2.8))
+            context.addLine(to: CGPoint(x: c.x + 3, y: c.y + 2.8))
+        }
+        context.strokePath()
+
+        for vibrato in techniques.vibratos {
+            let (height, length) = vibrato.isWide ? (5, 7.5) : (3.6, 5) as (CGFloat, CGFloat)
+            context.setLineWidth(style.vibratoWidth * (vibrato.isWide ? 1.4 : 1))
+            let count = max(1, ((vibrato.to - vibrato.from) / length).rounded())
+            let step = (vibrato.to - vibrato.from) / count
+            context.move(to: CGPoint(x: vibrato.from, y: vibrato.y))
+            for index in 0..<Int(count) {
+                let x = vibrato.from + CGFloat(index) * step
+                context.addQuadCurve(
+                    to: CGPoint(x: x + step / 2, y: vibrato.y),
+                    control: CGPoint(x: x + step / 4, y: vibrato.y - height))
+                context.addQuadCurve(
+                    to: CGPoint(x: x + step, y: vibrato.y),
+                    control: CGPoint(x: x + step * 3 / 4, y: vibrato.y + height))
+            }
+            context.strokePath()
+        }
+
+        // Filled shapes last: filling clears the path being built.
+        for (point, direction) in heads {
+            context.move(to: point)
+            context.addLine(to: CGPoint(x: point.x - 2.3, y: point.y + 4.2 * direction))
+            context.addLine(to: CGPoint(x: point.x + 2.3, y: point.y + 4.2 * direction))
+            context.closePath()
+        }
+        context.fillPath()
+        for articulation in techniques.articulations where articulation.kind == .staccato {
+            let c = articulation.center
+            context.fillEllipse(in: CGRect(x: c.x - 1.3, y: c.y - 1.3, width: 2.6, height: 2.6))
+        }
+        for mark in techniques.texts {
+            let font = mark.kind == .slide ? fonts.techniqueItalic : fonts.technique
+            text(mark.text, font: font, color: color, frame: mark.frame, in: context)
+        }
     }
 
     /// Draws a Bravura glyph with its origin at `origin`.

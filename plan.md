@@ -111,7 +111,7 @@ Raw           byte blobs for any section we read but don't interpret
 ## 3. Milestones
 
 ### UI slices start with mockups
-Before any tests or code, slices that change what you see start with 2–3 concrete mockup options. You say what to keep, add or improve, and only that gets built. These slices are S2.1–S2.3, S2.5–S2.7, S3.1, S3.4, S3.7, S3.8, S4.1–S4.4, S5.4–S5.6, S6.1–S6.3 and S7.1.
+Before any tests or code, slices that change what you see start with an artifact showing 2–3 concrete design options, made by a lower-level model than the one doing the work (rule added 2026-12-20; see AGENTS.md). You pick the best one and say what to keep, add or improve, and only that gets built. These slices are S2.1–S2.3, S2.5–S2.7, S3.1, S3.4, S3.7, S3.8, S4.1–S4.4, S5.4–S5.6, S6.1–S6.3 and S7.1.
 
 ### Definition of done (every slice)
 1. The slice's tests are written first, run, and shown failing for the right reason.
@@ -324,8 +324,18 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh TabStyleTests` · `scripts/review.sh` · `scripts/test-app.sh`
 
 **S2.6 Techniques I: left hand and note types**
-- Tests first (`TechniqueLayoutTests`): hammer/pull arcs span the right notes; slides, bends, vibrato, dead notes, ghost notes, accents, staccato, harmonics (natural/artificial/tapped) and grace notes are drawn; one snapshot per generated fixture.
-- [ ] Tests pass; you approve the snapshots.
+- Mockups (canvas "Tab Editor S2.6 technique mockups"): A like the reference (H, P, sl. in a row above the tab); B the same arcs and lines without letters; C letters in the tab like web tabs. **Your choice (2026-12-20): A, as drawn.**
+- Look A in detail:
+  - hammer-ons and pull-offs: one thin arc over each run on a string (7–9–7 gets one arc), with H or P (Times) in a row just above the tab, between the two notes
+  - slides (shift and legato alike): a slanted line between the numbers, rising for a higher fret, with "sl." (Times italic) in that row; sliding into or out of a note: a short slanted dash before or after it
+  - vibrato: a wavy line in that row over the note's length; wide (beat) vibrato: a bigger, bolder wave
+  - bends: an arrow from the number up into that row, labelled "full", "½", "1½"…; a release is a second arrow back down
+  - accents (>), heavy accents (^) and staccato dots above the beat in that row; artificial and tapped harmonics: "A.H." and "T.H. 12" there too
+  - dead notes as X (was x); ghost notes in brackets (5); natural harmonics in angle brackets <12>; grace notes as a small number just before their note, with a small arc (hammer) or line (slide) to it
+  - the row only appears on lines that use it (20 points). With rhythm style B it sits between the tab and voice 1's rhythm, which moves up; with style C (stems from the numbers) it sits above the rhythm; with style A or no rhythm, right above the tab
+  - not shown (kept in the file): pinch and semi harmonics, trills, tremolo picking, the whammy bar, fade-in
+- Tests first (`TechniqueLayoutTests`): hammer/pull arcs span the right notes; slides, bends, vibrato, dead notes, ghost notes, accents, staccato, harmonics (natural/artificial/tapped) and grace notes are drawn; the row appears only where needed and never collides with the rhythm or the labels; snapshots `techniques` and `techniques-dark` (the generated techniques file; its GP 5.00 twin must lay out identically). Existing snapshots of your songs change and need your approval.
+- [x] Tests pass; you approved the 2 new and 9 redrawn snapshots (2026-12-20); light and dark app screenshots.
 - Prove: `scripts/test.sh TechniqueLayoutTests` · `scripts/review.sh`
 
 **S2.7 Techniques II: right hand and extras**

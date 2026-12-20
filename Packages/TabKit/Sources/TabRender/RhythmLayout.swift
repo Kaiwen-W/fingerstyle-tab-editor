@@ -137,7 +137,11 @@ extension LayoutBuilder {
     ) {
         let beside = rhythmStyle != .onNumbers
         let away: CGFloat = up ? -1 : 1  // away from the strings
-        let edge = up ? line.staffTop : line.staffBottom
+        // Style B: voice 1's rhythm sits above the technique row when the line has one.
+        let top =
+            beside
+            ? min(line.techniques.row?.lowerBound ?? line.staffTop, line.staffTop) : line.staffTop
+        let edge = up ? top : line.staffBottom
         let beamLine =
             beside
             ? edge + away * (style.rhythmOffset + style.stemLength)

@@ -264,17 +264,23 @@ import Testing
 
     @Test func extraRowsOnlyOnLinesThatNeedThem() throws {
         let soft = layout(try song(softSpot))
-        // Line 1: capo, then the tempo, then the bar numbers.
+        // Line 1: capo, then the tempo, then the bar numbers. Both lines also have the row for
+        // techniques (S2.6: a slide and a hammer-on in bar 2, vibrato in bar 5).
         let first = soft.lines[0]
+        let techniqueRow = style.techniqueRowHeight
+        #expect(first.techniques.row != nil && soft.lines[1].techniques.row != nil)
         #expect(
             first.staffTop - first.top
-                == style.startRowHeight + style.marksRowHeight + style.labelRowHeight)
-        // Line 2 (bars 5–8) has no marks: laid out exactly as before S2.5.
+                == style.startRowHeight + style.marksRowHeight + style.labelRowHeight
+                + techniqueRow)
+        // Line 2 (bars 5–8) has no marks: laid out as before S2.5, apart from that row.
         let second = soft.lines[1]
         #expect(second.marks == TabLayout.Marks())
-        #expect(second.staffTop - second.top == style.labelRowHeight)
+        #expect(second.staffTop - second.top == style.labelRowHeight + techniqueRow)
         #expect(
-            second.height == style.labelRowHeight + 5 * style.stringSpacing + style.rhythmSpace)
+            second.height
+                == style.labelRowHeight + techniqueRow + 5 * style.stringSpacing
+                + style.rhythmSpace)
         // The structure fixture's line also has endings.
         let line = layout(try song(structure)).lines[0]
         #expect(

@@ -7,6 +7,10 @@ struct BarSpacing: Equatable {
         var duration: Int
         /// Width of the widest number in the column; 0 when nothing is drawn there.
         var textWidth: CGFloat
+        /// More room before the numbers (grace notes, slides into a note) and after them (slides
+        /// out of a note, bends).
+        var before: CGFloat = 0
+        var after: CGFloat = 0
     }
 
     /// Room after a column: never less than `minimum` (the numbers need it), `natural` when there
@@ -30,13 +34,14 @@ struct BarSpacing: Equatable {
             return
         }
         isEmpty = false
-        lead = max(style.barLead, first.textWidth / 2 + 5)
+        lead = max(style.barLead, first.before + first.textWidth / 2 + 5)
         gaps = columns.indices.map { index in
             let column = columns[index]
             let needed =
                 index + 1 < columns.count
                 ? (column.textWidth + columns[index + 1].textWidth) / 2 + style.numberGap
-                : column.textWidth / 2 + style.barTail
+                    + column.after + columns[index + 1].before
+                : column.textWidth / 2 + style.barTail + column.after
             let room = Self.room(for: column.duration, style: style)
             return Gap(minimum: needed, natural: max(needed, room))
         }
