@@ -21,6 +21,14 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Does MuseScore open a file, and what does it see: `scripts/musescore-check.sh <file.gp5>`
 - Full check before every commit (must print `ALL CHECKS PASSED`): `scripts/check.sh`
 
+## Model choice
+Use a strong model for exploration and planning. Switch to the implementation setting when you start writing tests and code.
+
+| Model family | Planning | Implementation |
+| --- | --- | --- |
+| GPT | GPT-6.3 Astra (Medium) | GPT-6.2 Sol (High) |
+| Claude | Claude Opus 5.5 (Extra High) | Claude Opus 5.5 (Medium) |
+
 ## Workflow
 - One slice from plan.md at a time: explore → plan → failing tests → implement → `scripts/check.sh` → commit. Ask before starting the next slice.
 - Test-driven: write the slice's tests first, run them, and show them failing for the right reason before writing implementation code.

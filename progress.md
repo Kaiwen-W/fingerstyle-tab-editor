@@ -3,7 +3,7 @@
 _Last updated: 2026-12-21_
 
 ## Current milestone
-**M2 — Show the tab is complete.** Awaiting permission to start M3 with S3.1.
+**M2 — Show the tab is complete** through S2.8 (`45f7824`). S3.1 has not started. See [HANDOFF.md](HANDOFF.md) for the verified stopping point.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -52,8 +52,12 @@ _Last updated: 2026-12-21_
 - Release compiler diagnostics prompted two fixes. Reference JSON now converts optional integers directly. All six comparisons matched PyGuitarPro. TabDocument publishes the loaded song and overview as one pair under a lock, outside of file reading and window creation. The Release app rebuilt and displayed bar 89. Xcode's App Intents metadata tool still reports there is no AppIntents dependency.
 - Full check on 2026-12-21 printed `ALL CHECKS PASSED` with 167 engine tests in 21 suites, six byte-identical GP5 round trips and 71 app cases with zero failures or skips. See `out/s28/check.log`.
 
+### Session handoff — 2026-12-21
+- Verified `24482b0` (S2.6), `1ae577a` (window colours), `7b61129` (S2.7) and `45f7824` (S2.8). The handoff rerun passed with 3.92 ms and 3.84 ms release medians. Strict lint, both app builds and the full check passed again, with 167 engine tests, 71 app cases and six file checks. See `out/handoff/`.
+- The user requested a WIP commit of HANDOFF.md, progress.md and the existing AGENTS.md model table. Keep the two reference assets and the scheduled-task lock untracked.
+
 ## Next
-- Ask before S3.1 (cursor and shortcut map). Start with the UI options and seek the user's choice before tests or code.
+- Check the new prompt for S3.1 authorisation. Once authorised, present cursor options and proposed shortcuts before tests or code. After selection, start with screenshot keystroke replay, then cursor navigation and click tests. Record the approved map in plan.md.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
