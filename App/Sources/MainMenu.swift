@@ -6,7 +6,7 @@ import TabRender
 enum MainMenu {
     static func make() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), viewMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), viewMenu(), windowMenu()] {
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             main.addItem(item)
@@ -47,6 +47,19 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(
             withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        return menu
+    }
+
+    /// Undo and Redo take their names from the edit ("Undo Typing"); the song window sets them.
+    private static func editMenu() -> NSMenu {
+        let menu = NSMenu(title: "Edit")
+        menu.addItem(
+            withTitle: "Undo", action: #selector(ScoreViewController.undoEdit(_:)),
+            keyEquivalent: "z")
+        menu.addItem(
+            withTitle: "Redo", action: #selector(ScoreViewController.redoEdit(_:)),
+            keyEquivalent: "z"
+        ).keyEquivalentModifierMask = [.shift, .command]
         return menu
     }
 

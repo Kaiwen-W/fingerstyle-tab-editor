@@ -3,7 +3,7 @@ import Testing
 
 @testable import TabEditor
 
-/// The menu bar: File › Open…, Open Recent, Close; View › Show Sidebar, zoom.
+/// The menu bar: File › Open…, Open Recent, Close; Edit › Undo, Redo; View › Show Sidebar, zoom.
 @MainActor
 @Suite struct MainMenuTests {
     private let menu = MainMenu.make()
@@ -22,6 +22,18 @@ import Testing
         let close = try item("File", "Close")
         #expect(close.action == #selector(NSWindow.performClose(_:)))
         #expect(close.keyEquivalent == "w")
+    }
+
+    @Test func editMenuUndoesAndRedoes() throws {
+        #expect(menu.items.map(\.title).prefix(4) == ["Tab Editor", "File", "Edit", "View"])
+        let undo = try item("Edit", "Undo")
+        #expect(undo.action == #selector(ScoreViewController.undoEdit(_:)))
+        #expect(undo.keyEquivalent == "z")
+        #expect(undo.keyEquivalentModifierMask == .command)
+        let redo = try item("Edit", "Redo")
+        #expect(redo.action == #selector(ScoreViewController.redoEdit(_:)))
+        #expect(redo.keyEquivalent == "z")
+        #expect(redo.keyEquivalentModifierMask == [.shift, .command])
     }
 
     @Test func viewMenuTogglesTheSidebar() throws {

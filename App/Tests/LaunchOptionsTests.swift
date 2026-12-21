@@ -125,6 +125,11 @@ import Testing
             ])
     }
 
+    @Test func bothDeleteKeysHaveNames() throws {
+        let options = try LaunchOptions.parse(["TabEditor", "--keys", "delete forwarddelete"])
+        #expect(options.keys == [KeyStroke(.delete), KeyStroke(.forwardDelete)])
+    }
+
     @Test func unknownKeyNamesAreRefused() {
         #expect(throws: LaunchOptions.ParseError.badKey("sideways")) {
             try LaunchOptions.parse(["TabEditor", "--keys", "right sideways"])

@@ -386,7 +386,14 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh CursorTests` · `scripts/test.sh GoToTests` · `scripts/test-app.sh` · `scripts/app-screenshot.sh out/s31/cursor.png light gp5-examples/soft-spot.gp5 --keys "…"`
 
 **S3.2 Enter and delete notes; undo/redo**
-- Tests first (`EditingTests`): typing `1` then `2` quickly gives fret 12; Delete removes the note; undo after any edit restores exactly the previous song (`==`); redo restores the edit.
+- Your choices (2026-12-21) from `out/s32/editing-designs.html` (made by Sonnet; https://claude.ai/artifact/CEyQnSKJpFFZCM1WbejD1C):
+  - typing option 1, "Straight in": a digit goes into the tab at once. Only a first digit of 1 or 2 can grow: a second digit within 0.8 s joins it (1 then 2 = 12) when the result isn't above the track's highest fret (Soft Spot 20, No Punctuation 24); otherwise the second digit is a new fret (3 then 5 = 5). While a 1 or 2 can still grow, the status bar adds "type another digit within a moment for 10–19". Esc in that moment puts back what was there. A joined 12 is one edit.
+  - typing in a bar or voice with nothing in it (a): a quarter note at the start of the bar; the rest of the bar stays empty until note lengths (S3.4).
+  - unsaved edits (b, the simplest, until S3.3): no "Edited" mark; closing forgets the edits. The app never offers to save and never writes the file in S3.2.
+  - rules, all approved: typing on a number replaces the fret and keeps its techniques; a dead X or held (n) becomes a played note; held notes after a changed note take the new fret; typing on a rest makes a note of the same length; typing on an empty string adds a note to that beat; deleting the only note of a beat leaves a rest of the same length (time never shifts); deleting a note also removes the held notes that continue it (across bar lines); typing is refused, with a message in the status bar, where the other voice already has a number on that string at that moment; undo/redo go one edit at a time and put the cursor back where the edit was.
+  - an Edit menu with Undo and Redo (⌘Z, ⇧⌘Z), named after the edit ("Undo Typing", "Undo Delete Note"), greyed out when there's nothing to undo.
+  - added while building: a new note takes the loudness (GP5 dynamic) of another note in its beat, else the voice's previous note, else the next, so it plays like its neighbours.
+- Tests first (`EditingTests`): typing `1` then `2` quickly gives fret 12; Delete removes the note; undo after any edit restores exactly the previous song (`==`); redo restores the edit; every rule above; edited songs survive GP5 write → read unchanged. App: the keys, the status bar hint, Esc, the Edit menu, and that closing never writes the file.
 - [ ] Tests pass.
 - [ ] A screenshot shows the edited note.
 - Prove: `scripts/test.sh EditingTests` · `scripts/test-app.sh`

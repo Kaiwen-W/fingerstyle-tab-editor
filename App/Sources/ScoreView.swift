@@ -15,7 +15,10 @@ final class ScoreView: NSView {
     let tuningLabel = NSTextField(labelWithString: "")
     private let separator = NSBox()
 
-    private let song: Song
+    /// Changing it (an edit) lays the tab out again.
+    var song: Song {
+        didSet { if song != oldValue { relayout() } }
+    }
     private var trackIndex: Int
     private(set) var layout: TabLayout
     /// Where the tab's top-left corner sits on the page.

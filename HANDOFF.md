@@ -1,10 +1,10 @@
-# Tab Editor handoff · 21 December 2026 (S3.1 built)
+# Tab Editor handoff · 21 December 2026 (S3.1 committed, S3.2 built)
 
 ## 1. Goal
 S3.1 "Cursor, Go to and shortcut map" (plan.md §3 M3, rewritten this session). Acceptance: failing-first tests (`--keys` screenshot replay, `CursorTests`, `GoToTests`, app tests) then passing; cursor A visible and moving in light/dark screenshots; ⌘F Go to panel works; `scripts/check.sh` prints `ALL CHECKS PASSED`; map in plan.md §5 (done).
 
 ## 2. Status
-S3.1 built test-first and checked; committed as "S3.1: …" together with plan.md, progress.md and this file (see `git log`). S3.2 not started (needs the user's go-ahead).
+S3.1 committed (`3a3dcda`). S3.2 built test-first and checked; not committed yet (the user asked to see screenshots and the explanation before every commit). Details in progress.md "S3.2".
 
 ## 3. Done this session
 - No commits. HEAD is `0e480ce` (WIP handoff), last product commit `45f7824`; `main` is 2 ahead of `origin/main` (`7b61129`). Nothing pushed.
@@ -43,8 +43,8 @@ S3.1 built test-first and checked; committed as "S3.1: …" together with plan.m
 - `scripts/build-app.sh` installs outside the repo (needs the user's OK). `out/` is git-ignored.
 
 ## 9. Next steps
-1. Ask the user before starting S3.2 (enter and delete notes; undo/redo). It is a UI slice: design mockups by the lower-level model first.
-2. The user's own checks of S3.1 in the real app (`scripts/run.sh`): arrow keys, clicks, ⌘F, grey cursor in a background window.
+1. When the user approves: commit S3.2 (code, tests, plan.md, progress.md, HANDOFF.md). Untracked `.claude/` and `references/` stay untracked.
+2. Ask before S3.3 (new, save, save as, `.bak`, crash recovery). S3.3 must remove `TabDocument.updateChangeCount`'s no-op and replace it with real change tracking.
 
 ## 10. Open questions / blockers
 - Should Go to (⌘F) and the Move keys also appear in a menu (e.g. a Go menu)? Not in the approved mockups, so not built.

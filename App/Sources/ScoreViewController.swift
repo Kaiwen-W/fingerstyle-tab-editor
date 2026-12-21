@@ -4,7 +4,7 @@ import TabRender
 
 /// The area right of the sidebar: a scrolling page with the song header and the tab. Handles
 /// zoom, jumping to a bar, and reports which bar is at the top as you scroll.
-final class ScoreViewController: NSViewController {
+final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let scrollView = NSScrollView()
     let scoreView: ScoreView
     /// Describes the cursor, along the bottom of the score column.
@@ -12,15 +12,29 @@ final class ScoreViewController: NSViewController {
     private let statusStrip = StatusStripView()
     /// The Go to box (⌘F), over the page.
     let goTo = GoToPanel()
-    let cursorMap: CursorMap
+    /// The song as edited so far (S3.2), with its undo list.
+    private var editor: NoteEditor
+    var song: Song { editor.song }
+    private(set) var cursorMap: CursorMap
     /// Moving it redraws it, updates the status bar and scrolls the page to keep it in view.
+    /// Moving it by hand also makes a half-typed fret final.
     var cursor: TabCursor {
         didSet {
             guard cursor != oldValue else { return }
+            if !isEditing {
+                editor.stopTyping()
+                statusMessage = nil
+            }
             showCursor()
             keepCursorInView()
         }
     }
+    /// Seconds, to tell a quick second digit from a slow one (tests use their own).
+    var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
+    /// Why the last edit couldn't be made; shown instead of the description until the cursor moves.
+    private var statusMessage: String?
+    private var isEditing = false
+
     /// Called with the cursor's bar (0-based) after the cursor moves.
     var onCursorBarChange: ((Int) -> Void)?
     var titleLabel: NSTextField { scoreView.titleLabel }
@@ -38,7 +52,9 @@ final class ScoreViewController: NSViewController {
 
     init(song: Song, overview: SongOverview) {
         scoreView = ScoreView(song: song, overview: overview)
-        cursorMap = CursorMap(song: song, track: overview.guitarTracks.first?.trackIndex ?? 0)
+        let track = overview.guitarTracks.first?.trackIndex ?? 0
+        editor = NoteEditor(song: song, track: track)
+        cursorMap = CursorMap(song: song, track: track)
         cursor = cursorMap.start
         super.init(nibName: nil, bundle: nil)
         goTo.search = GoTo(song: song, title: overview.title)
@@ -113,7 +129,10 @@ final class ScoreViewController: NSViewController {
 
     private func showCursor() {
         scoreView.cursor = cursor
-        statusBar.stringValue = cursorMap.status(cursor)
+        let hint = editor.waitingHint(at: cursor, time: clock())
+        statusBar.stringValue =
+            statusMessage ?? cursorMap.status(cursor)
+            + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
         statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
     }
 
@@ -121,6 +140,25 @@ final class ScoreViewController: NSViewController {
     /// keys the tab doesn't use, so they reach the rest of the app.
     func handle(_ key: KeyStroke) -> Bool {
         let modifiers = key.modifiers
+        switch (key.key, modifiers) {
+        case (.character("z"), [.command]):
+            undoEdit(nil)
+            return true
+        case (.character("z"), [.shift, .command]):
+            redoEdit(nil)
+            return true
+        case (.character(let character), []) where character.isASCII && character.isWholeNumber:
+            type(digit: character.wholeNumberValue ?? 0)
+            return true
+        case (.delete, []), (.forwardDelete, []):
+            edit(editor.deleteNote(at: cursor))
+            return true
+        case (.escape, []):
+            if let outcome = editor.cancelTyping(time: clock()) { edit(outcome) }
+            return true
+        default:
+            break
+        }
         // ⇧ only ever extends a selection (S3.9); ⌃ belongs to macOS.
         guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
         let move: CursorMove?
@@ -154,6 +192,73 @@ final class ScoreViewController: NSViewController {
         guard let move else { return false }
         cursor = cursorMap.moved(cursor, move)
         return true
+    }
+
+    // MARK: Editing (S3.2)
+
+    /// A digit goes into the tab at once; a 1 or a 2 shows a hint while a second digit can
+    /// still join it, and the hint goes when that moment has passed.
+    private func type(digit: Int) {
+        edit(editor.type(digit: digit, at: cursor, time: clock()))
+        guard editor.waitingHint(at: cursor, time: clock()) != nil else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(NoteEditor.joinWindow + 0.05))
+            self?.refreshStatus()
+        }
+    }
+
+    private func edit(_ outcome: EditOutcome) {
+        statusMessage = outcome.message
+        if outcome.changed { songChanged() }
+        place(outcome.cursor)
+    }
+
+    /// The tab is laid out again and the cursor's moments worked out again.
+    private func songChanged() {
+        cursorMap = CursorMap(song: editor.song, track: editor.track)
+        scoreView.song = editor.song
+    }
+
+    /// Moves the cursor for an edit, without ending a half-typed fret.
+    private func place(_ cursor: TabCursor) {
+        isEditing = true
+        self.cursor = cursor
+        isEditing = false
+        showCursor()
+    }
+
+    func refreshStatus() {
+        showCursor()
+    }
+
+    /// Edit › Undo (⌘Z): takes back the last edit and puts the cursor back where it was.
+    @objc func undoEdit(_ sender: Any?) {
+        guard let cursor = editor.undo() else { return }
+        statusMessage = nil
+        songChanged()
+        place(cursor)
+    }
+
+    /// Edit › Redo (⇧⌘Z).
+    @objc func redoEdit(_ sender: Any?) {
+        guard let cursor = editor.redo() else { return }
+        statusMessage = nil
+        songChanged()
+        place(cursor)
+    }
+
+    /// Undo and Redo are named after the edit ("Undo Typing") and greyed out with nothing to do.
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(undoEdit(_:)):
+            menuItem.title = editor.undoName.map { "Undo \($0)" } ?? "Undo"
+            return editor.undoName != nil
+        case #selector(redoEdit(_:)):
+            menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
+            return editor.redoName != nil
+        default:
+            return true
+        }
     }
 
     /// ⌘← and ⌘→: the first moment of the cursor's line, or the last.
@@ -222,7 +327,13 @@ final class ScoreViewController: NSViewController {
 
     /// Shows another guitar track.
     func show(_ track: SongOverview.GuitarTrack) {
+        // Another track: its own cursor and undo list (one guitar track is edited at a time).
+        editor = NoteEditor(song: editor.song, track: track.trackIndex)
+        cursorMap = CursorMap(song: editor.song, track: track.trackIndex)
+        statusMessage = nil
         scoreView.show(track)
+        cursor = cursorMap.start
+        showCursor()
     }
 
     // MARK: Zoom

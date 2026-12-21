@@ -3,7 +3,7 @@
 _Last updated: 2026-12-21_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is built and checked (2026-12-21); S3.2 waits for the user's go-ahead. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is built and checked, waiting for the user's OK to commit. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -71,8 +71,15 @@ _Last updated: 2026-12-21_
 - Bug found by an existing test (`theTabStopsBelowTheToolbar`): views aren't clipped to their bounds on current macOS, so a view filling its whole `dirtyRect` painted over the page. Fixed by filling only `dirtyRect ∩ bounds`.
 - Screenshots (looked at, light and dark): `out/s31/cursor-*.png`, `cursor-v2-*.png`, `goto-*.png`, `goto-far-*.png`, `went-*.png`.
 
+### S3.2 — Enter and delete notes; undo/redo (built 2026-12-21)
+- Design page by Sonnet: `out/s32/editing-designs.html` (private https://claude.ai/artifact/CEyQnSKJpFFZCM1WbejD1C). The user chose typing option 1 "Straight in", empty bar (a) quarter note at the start, unsaved edits "whichever is easiest" (b: no Edited mark, closing forgets), and approved all rules (plan.md S3.2).
+- Engine `TabKit/Editing/NoteEditor.swift`: `NoteEditor` (type a digit with a time, 0.8 s join window, only 1 and 2 wait and only up to the track's fret count; Esc puts back; delete with held continuations; undo/redo of whole-song snapshots with the cursor), `EditOutcome`. A new note copies a neighbour's dynamic. `EditingTests` (20): red log `out/s32/editing-red.log`. Three test-setup fixes before green: a mutating call inside `#require`, a crash on indexing turned into `#require`, made-up bars given their line-break byte; two tests made stricter so they couldn't pass without edits.
+- App: keys 0–9, ⌫/⌦ (`--keys` names `delete`, `forwarddelete`), Esc, ⌘Z/⇧⌘Z; Edit menu (Undo/Redo named after the edit, `ScoreViewController.undoEdit/redoEdit` + `validateMenuItem`); status hint and refusal messages; tab and cursor moments rebuilt after each edit. `TabDocument.updateChangeCount` does nothing until S3.3, so the window is never "Edited" (the Go to field's own typing would otherwise have marked it) and closing never writes. Switching guitar track starts a fresh undo list. Tests: `EditingViewTests` (7), `MainMenuTests`, `LaunchOptionsTests`; red log `out/s32/app-red.log`.
+- Screenshots (looked at, light and dark): `out/s32/typed12-*.png`, `waiting-*.png`, `deleted-*.png`, `refused-*.png`. Window pictures now come out at 1× (1040×680): the main display seems to have changed.
+
 ## Next
-- S3.2 (enter and delete notes, undo/redo) needs the user's go-ahead, and starts with its design mockups.
+- Commit S3.2 when the user approves; then ask before S3.3 (new, save, save as, .bak, crash recovery).
+- Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.

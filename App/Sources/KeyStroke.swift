@@ -4,6 +4,7 @@ import AppKit
 struct KeyStroke: Equatable {
     enum Key: Equatable {
         case left, right, up, down, home, end, pageUp, pageDown, tab, returnKey, escape
+        case delete, forwardDelete
         case character(Character)
     }
 
@@ -25,7 +26,8 @@ struct KeyStroke: Equatable {
 }
 
 extension KeyStroke {
-    /// Reads names like `right`, `opt+left`, `opt+cmd+right`, `tab`, `cmd+f` or `5`: modifiers
+    /// Reads names like `right`, `opt+left`, `opt+cmd+right`, `tab`, `delete` (⌫),
+    /// `forwarddelete` (⌦), `cmd+f` or `5`: modifiers
     /// (`cmd`, `opt`, `shift`, `ctrl`) joined by `+` to one key name or a single character.
     init?(name: String) {
         var parts = name.lowercased().split(separator: "+", omittingEmptySubsequences: false)
@@ -53,6 +55,8 @@ extension KeyStroke {
         case "tab": key = .tab
         case "return": key = .returnKey
         case "esc": key = .escape
+        case "delete": key = .delete
+        case "forwarddelete": key = .forwardDelete
         default:
             guard last.count == 1, let character = last.first else { return nil }
             key = .character(character)
@@ -82,6 +86,8 @@ extension KeyStroke {
         case .pageDown?: key = .pageDown
         case .tab?, .backTab?: key = .tab
         case .carriageReturn?, .enter?, .newline?: key = .returnKey
+        case .delete?: key = .delete
+        case .deleteForward?: key = .forwardDelete
         default:
             if event.keyCode == 53 {
                 key = .escape
@@ -116,11 +122,13 @@ extension KeyStroke {
         case .tab: (characters, keyCode) = ("\t", 48)
         case .returnKey: (characters, keyCode) = ("\r", 36)
         case .escape: (characters, keyCode) = ("\u{1b}", 53)
+        case .delete: (characters, keyCode) = ("\u{7f}", 51)
+        case .forwardDelete: (characters, keyCode) = (Self.function(NSDeleteFunctionKey), 117)
         case .character(let character): (characters, keyCode) = (String(character), 0)
         }
         switch key {
         case .left, .right, .up, .down: flags.formUnion([.function, .numericPad])
-        case .home, .end, .pageUp, .pageDown: flags.insert(.function)
+        case .home, .end, .pageUp, .pageDown, .forwardDelete: flags.insert(.function)
         default: break
         }
         return NSEvent.keyEvent(
