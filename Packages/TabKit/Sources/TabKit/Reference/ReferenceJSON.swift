@@ -80,7 +80,8 @@ public enum ReferenceJSON {
     }
 
     static func optional(_ value: (some BinaryInteger)?) -> JSONValue {
-        value.map(number) ?? .null
+        guard let value else { return .null }
+        return number(value)
     }
 
     public static func header(_ h: SongHeader, measureCount: Int32, trackCount: Int32) -> JSONValue

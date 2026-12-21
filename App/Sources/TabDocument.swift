@@ -1,4 +1,5 @@
 import AppKit
+import Synchronization
 import TabKit
 
 /// One open .gp5 file. Read-only for now: the file is read once and never written
@@ -8,8 +9,17 @@ final class TabDocument: NSDocument {
     /// Guitar Pro's identifier for .gp5 files, declared in project.yml.
     static let typeIdentifier = "com.arobas-music.guitarpro5.document"
 
-    private(set) var song: Song?
-    private(set) var overview: SongOverview?
+    private struct LoadedTab: Sendable {
+        let song: Song
+        let overview: SongOverview
+    }
+
+    // AppKit can read the file outside the main actor. Publish both values together.
+    private nonisolated let content = Mutex<LoadedTab?>(nil)
+
+    private var loadedTab: LoadedTab? { content.withLock { $0 } }
+    var song: Song? { loadedTab?.song }
+    var overview: SongOverview? { loadedTab?.overview }
 
     /// Classic saving (you choose when to save), as planned.
     override class var autosavesInPlace: Bool { false }
@@ -28,19 +38,19 @@ final class TabDocument: NSDocument {
         guard !overview.guitarTracks.isEmpty else {
             throw OpenFailure(fileURL: url, kind: .noGuitarTrack, details: Self.trackList(song))
         }
-        self.song = song
-        self.overview = overview
+        content.withLock { $0 = LoadedTab(song: song, overview: overview) }
     }
 
     override func makeWindowControllers() {
-        guard let song, let overview else { return }
+        guard let loadedTab else { return }
         addWindowController(
             DocumentWindowController(
-                song: song, overview: overview, fileName: fileURL?.lastPathComponent ?? ""))
+                song: loadedTab.song, overview: loadedTab.overview,
+                fileName: fileURL?.lastPathComponent ?? ""))
     }
 
     /// "Tracks: Bass (4 strings), Drums (drums)".
-    private static func trackList(_ song: Song) -> String {
+    private nonisolated static func trackList(_ song: Song) -> String {
         guard !song.tracks.isEmpty else { return "The file has no tracks." }
         let tracks = song.tracks.map { track in
             "\(track.name) (\(track.isPercussion ? "drums" : "\(track.stringCount) strings"))"

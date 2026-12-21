@@ -357,8 +357,9 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 **S2.8 Speed with a 100-bar song**
 - Tests first (`PerformanceTests`, release build): opening and laying out a 100-bar fixture takes under 1 s; a full re-layout takes under 50 ms.
-- [ ] The timings are met.
-- [ ] Scrolling your longest song is smooth (your check).
+- [x] Timings met on 2026-12-21. The release test uses nine samples with all 89 bars of Soft Spot and the first 11 repeated in memory. Median GP5 decoding from bytes plus layout at 760 pt took 4.21 ms. Median full layout at 500 pt took 4.21 ms. These timings exclude app launch, disk access and painting the window.
+- [x] You confirmed scrolling Soft Spot in the Release build was smooth (2026-12-21).
+- Release builds also flagged two compiler issues during the check. Use direct optional number conversion for reference JSON and keep the loaded song and overview together when passing them to the window.
 - Prove: `scripts/test.sh --release PerformanceTests`
 
 ### M3 — Edit the tab

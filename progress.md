@@ -1,9 +1,9 @@
 # Progress
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-21_
 
 ## Current milestone
-**M2 — Show the tab.** S2.1 through S2.7 and the window-picture colour fix are complete. Awaiting permission to start S2.8.
+**M2 — Show the tab is complete.** Awaiting permission to start M3 with S3.1.
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -46,8 +46,14 @@ _Last updated: 2026-12-20_
 - P.M. sits below the bass rhythm with an upward end hook for a range. Let ring stays above. Added strums, rolls, rasgueado, chord names and stored diagrams. Soft Spot has 110 GP5 chord names without diagrams. No Punctuation uses plain beat text for chord names (S4.3). See plan.md for how stroke speed and contradictory barres are handled.
 - Tests failed first for missing marks, placement, menu actions, hidden fingering and its colour (logs in `out/s27/*red.log`). Three older tests still check exact heights. `linesStackDownThePage` and `extraRowsOnlyOnLinesThatNeedThem` include chord names and let ring. `theRowIsAddedOnlyToLinesThatUseIt` accounts for the let-ring row when effects are removed. Soft Spot still splits into 4 + 4.
 
+### S2.8 — Speed with a 100-bar song
+- On 2026-12-21 the user confirmed smooth scrolling through Soft Spot in the workspace Release build. No installation was performed.
+- `scripts/test.sh --release PerformanceTests` passed on the first run. No speed changes were needed. The test constructs a GP5 in memory from Soft Spot and the first 11 bars repeated. It checks all 100 bar indexes, labels, spacing and both rhythm voices at 760 and 500 pt. The final nine-sample release run measured 4.21 ms median for GP5 decoding plus layout and 4.21 ms for full layout at the new width (limits 1,000 ms and 50 ms). Debug checks correctness only. See `out/s28/performance-release-final.log`.
+- Release compiler diagnostics prompted two fixes. Reference JSON now converts optional integers directly. All six comparisons matched PyGuitarPro. TabDocument publishes the loaded song and overview as one pair under a lock, outside of file reading and window creation. The Release app rebuilt and displayed bar 89. Xcode's App Intents metadata tool still reports there is no AppIntents dependency.
+- Full check on 2026-12-21 printed `ALL CHECKS PASSED` with 167 engine tests in 21 suites, six byte-identical GP5 round trips and 71 app cases with zero failures or skips. See `out/s28/check.log`.
+
 ## Next
-- Ask before starting S2.8, the 100-bar performance check.
+- Ask before S3.1 (cursor and shortcut map). Start with the UI options and seek the user's choice before tests or code.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
