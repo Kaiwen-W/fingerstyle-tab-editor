@@ -3,7 +3,7 @@
 _Last updated: 2026-12-21_
 
 ## Current milestone
-**M2 — Show the tab is complete** through S2.8 (`45f7824`). S3.1 has not started. See [HANDOFF.md](HANDOFF.md) for the verified stopping point.
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is built and checked (2026-12-21); S3.2 waits for the user's go-ahead. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -56,8 +56,24 @@ _Last updated: 2026-12-21_
 - Verified `24482b0` (S2.6), `1ae577a` (window colours), `7b61129` (S2.7) and `45f7824` (S2.8). The handoff rerun passed with 3.92 ms and 3.84 ms release medians. Strict lint, both app builds and the full check passed again, with 167 engine tests, 71 app cases and six file checks. See `out/handoff/`.
 - The user requested a WIP commit of HANDOFF.md, progress.md and the existing AGENTS.md model table. Keep the two reference assets and the scheduled-task lock untracked.
 
+### S3.1 design — approved 2026-12-21 (no code yet)
+- The user authorised S3.1. Sonnet, the lower-level model for Opus per AGENTS.md, made the mockups in place of Sol. They are `out/s31/cursor-designs.html` (private link https://claude.ai/artifact/7DUJK2hynAqFyDEyc93fws) and `out/s31/goto-designs.html` (https://claude.ai/artifact/3qYAiXia1SJNXR3X1uSYch), each with a `*-local.html` copy for opening from disk.
+- Chosen: cursor A, the outlined slot with a status bar. ← and → step through every moment in either voice. The cursor follows the voice of the number it lands on; voice keys snap back to the start of the beat. Held notes stay hidden, and Tab, ⌥↑ and ⌥↓ choose a voice.
+- New request, Go to: ⌘F opens a floating panel. ⌘B, ⌘S and ⌘L narrow it, and lyric search comes in S4.4. The shortcut map is approved, with ⌘J dropped and ⌘, added. All of this is in plan.md (S3.1, S4.4, §5, and open question 4 closed).
+- Handoff check, 2026-12-21: `scripts/check.sh` printed `ALL CHECKS PASSED`, with 167 engine tests in 21 suites, six identical files and 71 app cases. `scripts/build.sh` passed. The logs are in `out/s31/handoff/`.
+
+### S3.1 — Cursor, Go to and shortcut map (built 2026-12-21)
+- Every test was run failing first, for the right reason (logs in `out/s31/red/`: `keys-red`, `cursor-red`, `click-red`, `goto-red`, `app-red`). Small placeholders made the new tests compile so they failed on behaviour, not on missing names.
+- Screenshot replay: `--keys "right right opt+right"` (`LaunchOptions`, `KeyStroke`, `KeyReplay`); unknown names are refused with a message; `scripts/app-screenshot.sh … --keys "…"`. ⌘ keys are offered as key equivalents first, as with real typing.
+- Engine `TabKit/Cursor/Cursor.swift`: `TabCursor`, `CursorMove`, `CursorMap` (moments of both voices, follow-the-number, voice keys moving back to the sounding beat's start, bars, lines via first/last moment of a bar, sections, rests, empty bars, empty voices, status text). `TabKit/Overview/GoTo.swift` (bars, sections, messages; lyrics say "Searching lyrics isn’t available yet." until S4.4). `TabRender`: `TabLayout.Bar.moments` and `TabLayout.target(at:)` for clicks; an empty bar's one moment sits at its lead. Tests: `CursorTests` (21), `GoToTests` (7); no snapshot changed.
+- App: cursor A in `ScoreView` (band, voice bracket on the real stem where one is drawn, rounded slot, dashed with no beat, grey in a background window); status strip under the score column only (HANDOFF open question settled with the recommended option); keys per §5 Move/Go to rows (⇧ and ⌃ combinations do nothing yet); clicks; Page Up/Down; scrolling keeps the cursor's line in view and the sidebar shows the cursor's section; `GoToPanel` (option 2). Tests: `CursorViewTests` (11).
+- Decisions while building (tell the user): plan.md's "voice keys move back to where the beat starts" was followed where the mockup's demo kept the moment; the Go to box handles ⌘A/⌘C/⌘X/⌘V/⌘Z itself because the app has no Edit menu yet; ⌘F is not in any menu yet.
+- Bug found by an existing test (`theTabStopsBelowTheToolbar`): views aren't clipped to their bounds on current macOS, so a view filling its whole `dirtyRect` painted over the page. Fixed by filling only `dirtyRect ∩ bounds`.
+- Screenshots (looked at, light and dark): `out/s31/cursor-*.png`, `cursor-v2-*.png`, `goto-*.png`, `goto-far-*.png`, `went-*.png`.
+
 ## Next
-- Check the new prompt for S3.1 authorisation. Once authorised, present cursor options and proposed shortcuts before tests or code. After selection, start with screenshot keystroke replay, then cursor navigation and click tests. Record the approved map in plan.md.
+- S3.2 (enter and delete notes, undo/redo) needs the user's go-ahead, and starts with its design mockups.
+- Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
@@ -65,7 +81,7 @@ _Last updated: 2026-12-21_
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
-- From plan.md: paper size (M7), M8 hit codes, shortcut map (S3.1), tuning-change behaviour (S3.8), lyrics rule (S4.4), playback scheduling (S5.0).
+- From plan.md: paper size (M7), M8 hit codes, tuning-change behaviour (S3.8), lyrics rule (S4.4), playback scheduling (S5.0).
 
 ## Environment notes
 - `xcodebuild` prints "CoreSimulator is out of date" warnings: an iOS-simulator component on this Mac is older than Xcode 27.2 expects. Harmless for macOS builds; the scripts hide it. Fixing it means installing system components (ask the user first).

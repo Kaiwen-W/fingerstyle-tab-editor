@@ -7,6 +7,22 @@ import TabRender
 final class ScoreViewController: NSViewController {
     let scrollView = NSScrollView()
     let scoreView: ScoreView
+    /// Describes the cursor, along the bottom of the score column.
+    let statusBar = NSTextField(labelWithString: "")
+    private let statusStrip = StatusStripView()
+    /// The Go to box (⌘F), over the page.
+    let goTo = GoToPanel()
+    let cursorMap: CursorMap
+    /// Moving it redraws it, updates the status bar and scrolls the page to keep it in view.
+    var cursor: TabCursor {
+        didSet {
+            guard cursor != oldValue else { return }
+            showCursor()
+            keepCursorInView()
+        }
+    }
+    /// Called with the cursor's bar (0-based) after the cursor moves.
+    var onCursorBarChange: ((Int) -> Void)?
     var titleLabel: NSTextField { scoreView.titleLabel }
     var bylineLabel: NSTextField { scoreView.bylineLabel }
     var tempoLabel: NSTextField { scoreView.tempoLabel }
@@ -22,7 +38,10 @@ final class ScoreViewController: NSViewController {
 
     init(song: Song, overview: SongOverview) {
         scoreView = ScoreView(song: song, overview: overview)
+        cursorMap = CursorMap(song: song, track: overview.guitarTracks.first?.trackIndex ?? 0)
+        cursor = cursorMap.start
         super.init(nibName: nil, bundle: nil)
+        goTo.search = GoTo(song: song, title: overview.title)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -48,15 +67,146 @@ final class ScoreViewController: NSViewController {
         scrollView.contentInsets = NSEdgeInsetsZero
         // A starting size, so the split view gives this column the room left by the sidebar.
         let page = PageBackgroundView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        statusBar.font = .systemFont(ofSize: 12)
+        statusBar.lineBreakMode = .byTruncatingTail
+        statusBar.cell?.truncatesLastVisibleLine = true
+        for view in [scrollView, statusStrip, statusBar, goTo] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+        }
         page.addSubview(scrollView)
+        page.addSubview(statusStrip)
+        statusStrip.addSubview(statusBar)
+        page.addSubview(goTo)
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: page.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: page.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: statusStrip.topAnchor),
+            statusStrip.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            statusStrip.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            statusStrip.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            statusStrip.heightAnchor.constraint(equalToConstant: 28),
+            statusBar.leadingAnchor.constraint(equalTo: statusStrip.leadingAnchor, constant: 14),
+            statusBar.trailingAnchor.constraint(
+                lessThanOrEqualTo: statusStrip.trailingAnchor, constant: -14),
+            statusBar.centerYAnchor.constraint(equalTo: statusStrip.centerYAnchor, constant: 0.5),
+            goTo.topAnchor.constraint(equalTo: scrollView.topAnchor),
+            goTo.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
+            goTo.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
+            goTo.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
         ])
+        statusBar.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view = page
+
+        scoreView.onKey = { [weak self] key in self?.handle(key) ?? false }
+        scoreView.onClick = { [weak self] target in self?.click(target) }
+        scoreView.onActiveChange = { [weak self] _ in self?.showCursor() }
+        goTo.onGo = { [weak self] bar in self?.go(toBar: bar) }
+        goTo.onClose = { [weak self] in
+            guard let self else { return }
+            view.window?.makeFirstResponder(scoreView)
+        }
+        showCursor()
+    }
+
+    // MARK: The cursor
+
+    private func showCursor() {
+        scoreView.cursor = cursor
+        statusBar.stringValue = cursorMap.status(cursor)
+        statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
+    }
+
+    /// What a key does to the cursor (plan.md §5, "S3.1 Move" and "Go to"). Returns false for
+    /// keys the tab doesn't use, so they reach the rest of the app.
+    func handle(_ key: KeyStroke) -> Bool {
+        let modifiers = key.modifiers
+        // ⇧ only ever extends a selection (S3.9); ⌃ belongs to macOS.
+        guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
+        let move: CursorMove?
+        switch (key.key, modifiers) {
+        case (.left, []): move = .previousMoment
+        case (.right, []): move = .nextMoment
+        case (.up, []): move = .stringUp
+        case (.down, []): move = .stringDown
+        case (.left, [.option]): move = .previousBar
+        case (.right, [.option]): move = .nextBar
+        case (.left, [.command]): move = lineEnd(first: true)
+        case (.right, [.command]): move = lineEnd(first: false)
+        case (.up, [.command]), (.home, []): move = .songStart
+        case (.down, [.command]), (.end, []): move = .songEnd
+        case (.tab, []): move = .otherVoice
+        case (.up, [.option]): move = .voice(0)
+        case (.down, [.option]): move = .voice(1)
+        case (.left, [.option, .command]): move = .previousSection
+        case (.right, [.option, .command]): move = .nextSection
+        case (.pageUp, []):
+            scrollPage(down: false)
+            return true
+        case (.pageDown, []):
+            scrollPage(down: true)
+            return true
+        case (.character("f"), [.command]):
+            goTo.open()
+            return true
+        default: move = nil
+        }
+        guard let move else { return false }
+        cursor = cursorMap.moved(cursor, move)
+        return true
+    }
+
+    /// ⌘← and ⌘→: the first moment of the cursor's line, or the last.
+    private func lineEnd(first: Bool) -> CursorMove? {
+        let layout = scoreView.layout
+        guard let line = layout.lineIndex(ofBar: cursor.bar).map({ layout.lines[$0] }),
+            let bar = first ? line.bars.first?.index : line.bars.last?.index
+        else { return nil }
+        return first ? .firstMoment(ofBar: bar) : .lastMoment(ofBar: bar)
+    }
+
+    /// A click on a number moves there and takes its voice; a click among the stems above or
+    /// below the strings chooses voice 1 or 2 at that moment, keeping the string.
+    private func click(_ target: TabLayout.Target) {
+        if let voice = target.voice {
+            let there = cursorMap.cursor(
+                bar: target.bar, tick: target.tick, string: cursor.string, voice: voice)
+            cursor = cursorMap.moved(there, .voice(voice))
+        } else {
+            cursor = cursorMap.cursor(
+                bar: target.bar, tick: target.tick, string: target.string, voice: cursor.voice)
+        }
+    }
+
+    /// Go to: the bar's first moment, keeping the string, scrolled to and highlighted.
+    private func go(toBar bar: Int) {
+        let index = min(max(bar - 1, 0), cursorMap.barCount - 1)
+        cursor = cursorMap.moved(cursor, .firstMoment(ofBar: index))
+        jump(toBar: index)
+        onCursorBarChange?(index)
+    }
+
+    /// Scrolls just enough to show the cursor's whole line (the first line scrolls to the very
+    /// top, so the song's title shows too), then tells the sidebar where the cursor is.
+    private func keepCursorInView() {
+        defer { onCursorBarChange?(cursor.bar) }
+        guard let wanted = scoreView.cursorLineFrame() else { return }
+        let visible = scrollView.documentVisibleRect
+        guard !visible.contains(wanted) else { return }
+        if scoreView.layout.lineIndex(ofBar: cursor.bar) == 0 {
+            scroll(toPageY: 0, animated: false)
+        } else if wanted.minY < visible.minY || wanted.height > visible.height {
+            scroll(toPageY: wanted.minY - 8, animated: false)
+        } else {
+            scroll(toPageY: wanted.maxY + 8 - visible.height, animated: false)
+        }
+    }
+
+    /// Page Up and Page Down: a screen at a time, keeping a little of the last one.
+    private func scrollPage(down: Bool) {
+        let visible = scrollView.documentVisibleRect
+        let step = max(40, visible.height - 40)
+        scroll(toPageY: visible.minY + (down ? step : -step), animated: false)
     }
 
     private var hasScrolledToTop = false
@@ -173,6 +323,20 @@ final class ScoreViewController: NSViewController {
 
     @objc private func didScroll(_ notification: Notification) {
         if let bar = topBar { onTopBarChange?(bar) }
+    }
+}
+
+/// The strip under the page holding the status bar: the window's colour with a line on top.
+private final class StatusStripView: NSView {
+    override var isOpaque: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        // Views aren't clipped to their bounds, and dirtyRect can reach past them.
+        NSColor.windowBackgroundColor.setFill()
+        dirtyRect.intersection(bounds).fill()
+        NSColor.separatorColor.setFill()
+        NSRect(x: bounds.minX, y: bounds.maxY - 1, width: bounds.width, height: 1)
+            .fill(using: .sourceOver)
     }
 }
 

@@ -12,6 +12,8 @@ import TabRender
 ///     --jump <bar>              with --open: jump to this bar (1 = the first), as a section click does
 ///     --rhythm under|split|numbers  with --open: draw rhythm in that style (the saved setting
 ///                               is left alone)
+///     --keys "right opt+right"  with --open: press these keys in the song's window (after
+///                               --zoom and --jump), then take the picture
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -22,6 +24,7 @@ struct LaunchOptions: Equatable {
         case badAppearance(String)
         case badNumber(String, String)
         case badRhythm(String)
+        case badKey(String)
 
         var description: String {
             switch self {
@@ -31,6 +34,9 @@ struct LaunchOptions: Equatable {
                 "\(flag) needs a whole number above 0, not '\(value)'"
             case .badRhythm(let value):
                 "unknown rhythm style '\(value)' (use under, split or numbers)"
+            case .badKey(let name):
+                "unknown key '\(name)' (use names like right, opt+left, cmd+down, tab or a "
+                    + "single character)"
             }
         }
     }
@@ -42,6 +48,7 @@ struct LaunchOptions: Equatable {
     var zoomPercent: Int?
     var jumpBar: Int?
     var rhythm: RhythmStyle?
+    var keys: [KeyStroke] = []
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -78,6 +85,15 @@ struct LaunchOptions: Equatable {
                 let name = try value(after: index, in: arguments, for: argument)
                 guard let style = RhythmStyle(rawValue: name) else { throw .badRhythm(name) }
                 options.rhythm = style
+                index += 1
+            case "--keys":
+                let text = try value(after: index, in: arguments, for: argument)
+                let names = text.split(separator: " ").map(String.init)
+                guard !names.isEmpty else { throw .missingValue(argument) }
+                options.keys = try names.map { name throws(ParseError) in
+                    guard let stroke = KeyStroke(name: name) else { throw .badKey(name) }
+                    return stroke
+                }
                 index += 1
             default:
                 break

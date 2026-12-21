@@ -33,6 +33,31 @@ final class ScoreView: NSView {
     var tabStyle = TabStyle.standard {
         didSet { if tabStyle != oldValue { relayout() } }
     }
+    /// The editing cursor, drawn as an outlined slot (cursor A); nil draws none.
+    var cursor: TabCursor? {
+        didSet {
+            guard cursor != oldValue else { return }
+            for rect in [cursorRegion(for: oldValue), cursorRegion(for: cursor)] {
+                if let rect { setNeedsDisplay(rect) }
+            }
+        }
+    }
+    /// False while the window is in the background: the cursor turns grey.
+    var isActive = false {
+        didSet {
+            guard isActive != oldValue else { return }
+            if let rect = cursorRegion(for: cursor) { setNeedsDisplay(rect) }
+            onActiveChange?(isActive)
+        }
+    }
+    var onActiveChange: ((Bool) -> Void)?
+    /// A key pressed while the tab has the keyboard; returns false for keys it doesn't use.
+    var onKey: ((KeyStroke) -> Bool)?
+    /// A click on the tab, as the bar, moment and string nearest to it.
+    var onClick: ((TabLayout.Target) -> Void)?
+
+    var cursorColor: NSColor { isActive ? .controlAccentColor : .tertiaryLabelColor }
+
     /// A trackpad pinch: how much bigger (0.1 = 10%) or smaller (negative) to make the tab.
     var onMagnify: ((CGFloat) -> Void)?
 
@@ -168,6 +193,152 @@ final class ScoreView: NSView {
         }
     }
 
+    // MARK: The cursor
+
+    /// Where the cursor is on the tab (layout coordinates): its line, its x, and the width of the
+    /// number under it.
+    private func cursorGeometry(
+        for cursor: TabCursor?
+    ) -> (line: TabLayout.Line, x: CGFloat, y: CGFloat, labelWidth: CGFloat)? {
+        guard let cursor, let lineIndex = layout.lineIndex(ofBar: cursor.bar) else { return nil }
+        let line = layout.lines[lineIndex]
+        guard let bar = line.bars.first(where: { $0.index == cursor.bar }),
+            let moment = bar.moments.last(where: { $0.tick <= cursor.tick }) ?? bar.moments.first,
+            line.stringYs.indices.contains(cursor.string - 1)
+        else { return nil }
+        let number = bar.notes.first {
+            $0.kind == .fret && $0.string == cursor.string && abs($0.frame.midX - moment.x) < 0.5
+        }
+        return (line, moment.x, line.stringYs[cursor.string - 1], number?.frame.width ?? 12.8)
+    }
+
+    private func pageRect(_ rect: CGRect) -> CGRect {
+        CGRect(
+            x: tabOrigin.x + rect.minX * zoom, y: tabOrigin.y + rect.minY * zoom,
+            width: rect.width * zoom, height: rect.height * zoom)
+    }
+
+    private static func slotRect(x: CGFloat, y: CGFloat, labelWidth: CGFloat) -> CGRect {
+        let width = max(19, labelWidth + 6)
+        return CGRect(x: x - width / 2, y: y - 6, width: width, height: 12)
+    }
+
+    /// The outlined slot on the page.
+    var cursorFrame: CGRect? {
+        cursorGeometry(for: cursor).map {
+            pageRect(Self.slotRect(x: $0.x, y: $0.y, labelWidth: $0.labelWidth))
+        }
+    }
+
+    /// Everything the cursor draws, on the page: the band, the stem bracket and the slot, within
+    /// the height of its line.
+    private func cursorRegion(for cursor: TabCursor?) -> CGRect? {
+        cursorGeometry(for: cursor).map { geometry in
+            let line = geometry.line
+            let width = max(24, geometry.labelWidth + 10)
+            return pageRect(
+                CGRect(x: geometry.x - width / 2, y: line.top, width: width, height: line.height))
+        }
+    }
+
+    /// The line and cursor area on the page, for keeping the cursor in view.
+    func cursorLineFrame() -> CGRect? {
+        guard let geometry = cursorGeometry(for: cursor), let region = cursorRegion(for: cursor)
+        else { return nil }
+        let line = geometry.line
+        return pageRect(CGRect(x: 0, y: line.top, width: layout.width, height: line.height))
+            .union(region)
+    }
+
+    /// Cursor A: a faint band through the strings, a bracket on the voice's stems (above the tab
+    /// for voice 1, below for voice 2) and a rounded outline on the string, dashed where the
+    /// voice has no beat. Drawn in layout coordinates.
+    private func drawCursor(in context: CGContext) {
+        guard let cursor, let geometry = cursorGeometry(for: cursor) else { return }
+        let color = cursorColor.cgColor
+        let (top, bottom, x) = (geometry.line.staffTop, geometry.line.staffBottom, geometry.x)
+        context.saveGState()
+        context.setFillColor(color.copy(alpha: 0.09) ?? color)
+        context.addPath(
+            CGPath(
+                roundedRect: CGRect(x: x - 10, y: top - 3, width: 20, height: bottom - top + 6),
+                cornerWidth: 4, cornerHeight: 4, transform: nil))
+        context.fillPath()
+        let above = cursor.voice == 0
+        // On the voice's own stem where one is drawn there (rhythm style B), otherwise in the
+        // space next to the strings.
+        let stem = geometry.line.rhythm.stems.first {
+            $0.voice == cursor.voice + 1 && abs($0.x - x) < 1.5
+        }
+        let (stemTop, stemBottom) =
+            stem.map { ($0.top - 2, $0.bottom + 2) }
+            ?? (above ? (top - 30, top - 6) : (bottom + 6, bottom + 30))
+        context.setFillColor(color.copy(alpha: 0.2) ?? color)
+        context.addPath(
+            CGPath(
+                roundedRect: CGRect(x: x - 5, y: stemTop, width: 10, height: stemBottom - stemTop),
+                cornerWidth: 2, cornerHeight: 2, transform: nil))
+        context.fillPath()
+        context.setStrokeColor(color)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        context.setLineWidth(1.5)
+        let end = above ? stemTop : stemBottom
+        let hook: CGFloat = above ? 3.5 : -3.5
+        context.move(to: CGPoint(x: x - 5, y: end + hook))
+        context.addLine(to: CGPoint(x: x - 5, y: end))
+        context.addLine(to: CGPoint(x: x + 5, y: end))
+        context.addLine(to: CGPoint(x: x + 5, y: end + hook))
+        context.strokePath()
+        context.setLineWidth(1.6)
+        if cursor.beat == nil { context.setLineDash(phase: 0, lengths: [3, 2]) }
+        context.addPath(
+            CGPath(
+                roundedRect: Self.slotRect(x: x, y: geometry.y, labelWidth: geometry.labelWidth),
+                cornerWidth: 3.4, cornerHeight: 3.4, transform: nil))
+        context.strokePath()
+        context.restoreGState()
+    }
+
+    // MARK: Keys and clicks
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func keyDown(with event: NSEvent) {
+        if let key = KeyStroke(event: event), onKey?(key) == true { return }
+        super.keyDown(with: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        let point = convert(event.locationInWindow, from: nil)
+        // Clicks on the song's header above the tab don't move the cursor.
+        guard point.y >= tabOrigin.y - 8,
+            let target = layout.target(
+                at: CGPoint(x: (point.x - tabOrigin.x) / zoom, y: (point.y - tabOrigin.y) / zoom))
+        else { return }
+        onClick?(target)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(
+            self, name: NSWindow.didBecomeKeyNotification, object: nil)
+        NotificationCenter.default.removeObserver(
+            self, name: NSWindow.didResignKeyNotification, object: nil)
+        guard let window else { return }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(windowBecameKey), name: NSWindow.didBecomeKeyNotification,
+            object: window)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(windowResignedKey), name: NSWindow.didResignKeyNotification,
+            object: window)
+        isActive = window.isKeyWindow
+    }
+
+    @objc private func windowBecameKey(_ notification: Notification) { isActive = true }
+    @objc private func windowResignedKey(_ notification: Notification) { isActive = false }
+
     // MARK: Drawing
 
     override func draw(_ dirtyRect: NSRect) {
@@ -182,6 +353,7 @@ final class ScoreView: NSView {
             width: dirtyRect.width / zoom, height: dirtyRect.height / zoom)
         TabDrawing.draw(
             layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible)
+        drawCursor(in: context)
         context.restoreGState()
     }
 

@@ -33,6 +33,31 @@ public struct TabLayout: Sendable, Equatable {
         public var left: CGFloat
         public var right: CGFloat
         public var notes: [NoteMark]
+        /// Every moment a beat starts in either voice, left to right, and where its numbers are
+        /// centred. An empty bar has one, at its start.
+        public var moments: [Moment] = []
+    }
+
+    public struct Moment: Sendable, Equatable {
+        /// Ticks from the bar's start.
+        public var tick: Int
+        public var x: CGFloat
+    }
+
+    /// What a click points at. `voice` is 0 above the strings, 1 below, nil on them (the cursor
+    /// then follows the number's voice).
+    public struct Target: Sendable, Equatable {
+        public var bar: Int
+        public var tick: Int
+        public var string: Int
+        public var voice: Int?
+
+        public init(bar: Int, tick: Int, string: Int, voice: Int?) {
+            self.bar = bar
+            self.tick = tick
+            self.string = string
+            self.voice = voice
+        }
     }
 
     /// A fret number on a string: `X` for a dead note, `(5)` for a ghost note, `<12>` for a
@@ -93,6 +118,21 @@ public struct TabLayout: Sendable, Equatable {
     public func lineIndex(atY y: CGFloat) -> Int? {
         guard !lines.isEmpty else { return nil }
         return lines.firstIndex { y < $0.top + $0.height } ?? lines.count - 1
+    }
+
+    /// The nearest bar, moment and string to `point` on the line under it.
+    public func target(at point: CGPoint) -> Target? {
+        guard let line = lineIndex(atY: point.y).map({ lines[$0] }),
+            let bar = line.bars.first(where: { point.x < $0.right }) ?? line.bars.last,
+            let moment = bar.moments.min(by: { abs($0.x - point.x) < abs($1.x - point.x) }),
+            let string = line.stringYs.indices.min(by: {
+                abs(line.stringYs[$0] - point.y) < abs(line.stringYs[$1] - point.y)
+            })
+        else { return nil }
+        let half = style.stringSpacing / 2
+        let voice: Int? =
+            point.y < line.staffTop - half ? 0 : (point.y > line.staffBottom + half ? 1 : nil)
+        return Target(bar: bar.index, tick: moment.tick, string: string + 1, voice: voice)
     }
 
     /// The area a bar covers, from its label row to its lowest string.
@@ -416,8 +456,16 @@ struct LayoutBuilder {
                         NoteFrames(fret: frame, touch: touch)
                 }
             }
+            let moments =
+                placed.positions.isEmpty
+                ? [TabLayout.Moment(tick: 0, x: x + min(style.barLead, placed.width / 2))]
+                : zip(measured.ticks, placed.positions).map {
+                    TabLayout.Moment(tick: $0, x: x + $1)
+                }
             bars.append(
-                .init(index: measured.index, left: x, right: x + placed.width, notes: notes))
+                .init(
+                    index: measured.index, left: x, right: x + placed.width, notes: notes,
+                    moments: moments))
             x += placed.width
         }
         var (techniques, graces) = placeTechniques(

@@ -56,6 +56,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidebar.onTrackChange = { [weak self] track in self?.score.show(track) }
         sidebar.onSectionChosen = { [weak self] bar in self?.score.jump(toBar: bar) }
         score.onTopBarChange = { [weak self] bar in self?.sidebar.showSection(containingBar: bar) }
+        score.onCursorBarChange = { [weak self] bar in
+            self?.sidebar.showSection(containingBar: bar)
+        }
         score.onZoomChange = { [weak self] zoom in self?.showZoom(zoom) }
 
         zoomControl.segmentCount = 3
@@ -92,6 +95,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         NotificationCenter.default.addObserver(
             self, selector: #selector(techniquesChanged), name: TechniqueSetting.didChange,
             object: techniques)
+        // The tab has the keyboard from the start, so the arrow keys move the cursor.
+        window.initialFirstResponder = score.scoreView
+        window.makeFirstResponder(score.scoreView)
     }
 
     required init?(coder: NSCoder) { nil }

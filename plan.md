@@ -102,7 +102,7 @@ Raw           byte blobs for any section we read but don't interpret
 1. OK to commit `gp5-examples/` (your two real files) to the local repo as test fixtures? More real files are welcome at any time; they improve coverage.
 2. PDF paper size: use each file's own page setup, and for new files US Letter or A4?
 3. Codes for the M8 hits, in the same style as `(T)` (knock, golpe, thumb slap, nail snare): settled before S8.3.
-4. Keyboard shortcut map: I'll propose one in S3.1 for your approval.
+4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
 5. Lyrics rule (do syllables skip rests and tied notes?): settled in S1.0/S4.4 using MuseScore's importer as the reference.
 6. Playback scheduling (`AVAudioSequencer` or our own scheduler): settled in the S5.0 spike.
 7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled in S3.8.
@@ -364,11 +364,26 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M3 — Edit the tab
 
-**S3.1 Cursor and shortcut map** (screenshot mode learns to replay keystrokes first, so edited states can be captured)
-- Tests first (`CursorTests`): arrow keys move across beats, strings, bars and voices and stop at the ends; a click point maps to (bar, beat, string).
-- [ ] The cursor is visible and moves.
-- [ ] The shortcut map is written into this plan and approved by you.
-- Prove: `scripts/test.sh CursorTests` · `scripts/app-screenshot.sh …`
+**S3.1 Cursor, Go to and shortcut map** (screenshot mode learns to replay keystrokes first, so edited states can be captured)
+- Your choices (2026-12-21) from the mockups in `out/s31/cursor-designs.html` (made by Sonnet):
+  - cursor A, "Outlined slot": a rounded outline in the accent colour on the cursor's string at its beat, a faint band through the six strings, and a small bracket on the current voice's stem (above the tab for voice 1, below for voice 2). It turns grey when the window is in the background and is dashed in an empty bar.
+  - a status bar along the bottom of the score: "Bar 2 of 89 · Intro · Beat 3 of 7 · Voice 1 (melody) · B string · Eighth note · Fret 5" (or "No note", "Held 10", "Eighth rest")
+  - ← and → step through every moment in either voice, in time order, across bars and lines. They stop at the song's first and last moment; nothing is added.
+  - the cursor takes the voice of the number it lands on (voice 1 where both voices share a string at that moment), after ←/→ and after ↑/↓. On an empty slot it keeps its voice if that voice has a beat starting there, otherwise it takes the voice that does. Tab, ⌥↑ and ⌥↓ choose a voice directly, landing on that voice's beat sounding at that moment. If that beat started earlier (a long melody note over moving bass), the cursor moves back to where it starts, so it is always on a beat you can edit (decided 2026-12-21).
+  - ↑ and ↓ change string and stop at e and E. Held notes stay hidden, as now.
+  - it starts at bar 1, first moment, top string, voice 1
+  - a click picks the nearest moment and string in the bar under the pointer (and follows the number's voice); a click among the stems above the tab picks voice 1, below picks voice 2
+  - the page scrolls to keep the cursor in view, and the sidebar follows
+- Go to (added 2026-12-21 at your request): ⌘F opens one box. A number goes to that bar; words match section names (and lyrics, from S4.4). Inside the box, ⌘B, ⌘S and ⌘L narrow the search to bars, sections or lyrics (they don't save, select or loop there). Return goes, Esc closes without moving. Going puts the cursor on the first moment of the bar (keeping the string, following the number's voice) and briefly highlights the bar, as section jumps do. A bar beyond the song's end or a search with no match says so. Your choice (2026-12-21) from the mockups in `out/s31/goto-designs.html`: option 2, a floating panel centred over the tab, which dims behind it. It has a large field, the kind buttons All · Bar ⌘B · Section ⌘S · Lyric ⌘L under it, and results grouped as Bars, Sections and Lyrics with the bar number on the right. ↑/↓ choose a result, clicking one goes there, and clicking outside closes the panel. A plain number means a bar only. Pressing ⌘B, ⌘S or ⌘L again goes back to All. ⌘F reopens with the last search highlighted.
+- Tests first:
+  - screenshot replay (`LaunchOptionsTests` and an app test): `--keys "right right opt+right"` is read; an unknown key name is refused with a message; the replayed keys move the cursor before the picture is taken
+  - `CursorTests` (engine): moves across moments, strings, bars, lines and voices and stops at the ends; the follow-the-number rule; voice keys land on the sounding beat; rests and empty bars; a click point maps to (bar, beat, string, voice) at several widths and zooms
+  - `GoToTests` (engine): "5" → bar 5; "120" in an 89-bar song → out of range; "ver" → Verse 1 and Verse 2; ⌘S narrows to sections; no match
+  - app: keys and clicks move the drawn cursor; the page scrolls to keep it in view; the status bar text; grey in a background window; the Go to box opens with ⌘F, goes with Return, closes with Esc
+- [x] The cursor is visible and moves (light and dark screenshots after replayed keys, `out/s31/`, 2026-12-21).
+- Built as planned, plus (2026-12-21): the status bar runs under the score column only, level with the sidebar's summary; the Lyric kind says "Searching lyrics isn’t available yet." until S4.4; inside the Go to box ⌘A, ⌘C, ⌘X, ⌘V and ⌘Z edit the search (there is no Edit menu yet); ⌘F has no menu item yet.
+- [x] The shortcut map is written into this plan (§5) and approved by you (2026-12-21).
+- Prove: `scripts/test.sh CursorTests` · `scripts/test.sh GoToTests` · `scripts/test-app.sh` · `scripts/app-screenshot.sh out/s31/cursor.png light gp5-examples/soft-spot.gp5 --keys "…"`
 
 **S3.2 Enter and delete notes; undo/redo**
 - Tests first (`EditingTests`): typing `1` then `2` quickly gives fret 12; Delete removes the note; undo after any edit restores exactly the previous song (`==`); redo restores the edit.
@@ -452,6 +467,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - lyrics are drawn under the tab (snapshot)
 - [ ] Tests pass.
 - [ ] Same words under the same notes in our app and in MuseScore.
+- Go to lyric (decided in S3.1): ⌘F then ⌘L finds a word in the lyrics and puts the cursor on the beat where it's sung; a word sung more than once lists every place. Tested in `LyricsTests`.
 - Prove: `scripts/test.sh LyricsTests` · `scripts/musescore-check.sh out/saved.gp5`
 
 ### M5 — Playback (completes the first usable version)
@@ -565,3 +581,24 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - PyGuitarPro round-trips both files with no change visible to MuseScore.
   - `scripts/musescore-check.sh` fails on damaged files.
   - MuseScore shows standard notation only, not tab, for these files, which confirms the app's purpose.
+
+## 5. Shortcut map (approved 2026-12-21)
+
+Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F Go to added in place of ⌘J. Each key is built in the slice named. Bare digits type frets, so note lengths use ⌥ and a digit. Bare letters act on the note or beat at the cursor; ⇧ and the same letter is a close variant. ⇧ with any movement key only ever extends the selection. Keys macOS uses (⌃ with arrows or digits, ⌘Space, ⌃Space, ⌘Tab, ⌘`, ⇧⌘3/4/5, ⌃⌘Q, ⌃⌘F, ⌥⌘D, ⌥⌘Esc, ⌘?, ⇧⌘Q) are left alone. `/ \ [ ]` assume a US keyboard.
+
+| Slice | Keys |
+|---|---|
+| In the app now | ⌘1 ⌘2 ⌘3 rhythm style · ⌘+ (⌘=) zoom in · ⌘− zoom out · ⌘0 actual size · ⌃⌘S sidebar · ⌘O open · ⌘W close · ⌘Q quit · ⌘H hide · ⌥⌘H hide others · ⌘M minimise |
+| S3.1 Move | ← → previous/next moment · ↑ ↓ string · ⌥← ⌥→ previous/next bar · ⌘← ⌘→ start/end of the line · ⌘↑ ⌘↓ (or Home/End) first/last moment of the song · Tab other voice · ⌥↑ voice 1 · ⌥↓ voice 2 · ⌥⌘← ⌥⌘→ previous/next section · Page Up/Down scroll a screen |
+| S3.1 Go to | ⌘F opens Go to (a number goes to a bar, words find sections, and lyrics from S4.4) · inside it: ⌘B bars only · ⌘S sections only · ⌘L lyrics only · Return go · Esc close |
+| S3.2 Type and delete | 0–9 fret (1 then 2 quickly = 12) · ⌫ or ⌦ delete the note · Esc cancel a half-typed fret, otherwise clear the selection · ⌘Z undo · ⇧⌘Z redo |
+| S3.3 Files | ⌘N new · ⌘S save · ⇧⌘S save as |
+| S3.4 Lengths and beats | ⌥1–⌥7 whole, half, quarter, eighth, sixteenth, 32nd, 64th · [ shorter · ] longer · . dotted · ⌥T triplet · other tuplets: menu · R rest · I insert a beat before the cursor · ⇧⌫ delete the beat |
+| S3.5 Bars and structure | ⌘↩ insert a bar after · ⇧⌘↩ insert a bar before · ⌘⌫ delete the bar · ⌘T time signature… · ⌘K key signature… · ⇧⌘T tempo… · ⌘[ repeat start · ⌘] repeat end · ⇧⌘] repeat end with a count… · ⌘E 1st/2nd ending… · ⌘D directions (Segno, Coda, D.S., D.C., Fine, To Coda)… · ⇧⌘D double bar |
+| S3.7 Left hand and note types | H hammer-on/pull-off · S legato slide · ⇧S shift slide · ⌥/ slide in from below · ⌥\ slide in from above · / slide out upwards · \ slide out downwards · B bend (again: ½, full, 1½, off) · ⇧B bend and release · V vibrato · ⇧V wide vibrato · X dead note · G ghost note · ⇧G grace note · N natural harmonic · ⇧N artificial harmonic · ⌥N tapped harmonic · A accent · ⇧A heavy accent · K staccato · T tie |
+| S3.8 Right hand and track | M palm mute · L let ring · ⇧T tap · ⌥S slap · P pop · D brush down · U brush up · ⇧D rolled down · ⇧U rolled up · ⌥R rasgueado · F then 1–4 or T fretting-hand finger · ⇧F then P, I, M or A picking-hand finger (Esc cancels) · tuning… and capo…: menu |
+| S3.9 Select, copy, paste | ⇧← ⇧→ by beat · ⇧↑ ⇧↓ by string · ⇧⌥← ⇧⌥→ by bar · ⇧⌘← ⇧⌘→ to the line's start/end · ⇧⌘↑ ⇧⌘↓ to the song's start/end · ⌘B select the bar · ⌘A select all · ⌘C copy · ⌘X cut · ⌘V paste |
+| M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (typing mode) |
+| M5 Playback | Space play/pause from the cursor · ⇧Space play from the start · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo · ⌘, settings (sound) |
+| M7 | ⇧⌘E export PDF |
+| M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe, T thumb slap or N nail snare |

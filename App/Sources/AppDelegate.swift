@@ -85,7 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case noWindow
     }
 
-    /// The song's window when `--open` is given, zoomed and jumped as `--zoom`/`--jump` say (or,
+    /// The song's window when `--open` is given, zoomed and jumped as `--zoom`/`--jump` say and
+    /// with the `--keys` pressed (or,
     /// for a file that can't be opened, its alert), otherwise the Recent window.
     private func saveScreenshot(to url: URL) throws {
         guard let file = options.openURL else {
@@ -119,6 +120,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let bar = options.jumpBar {
                 controller.score.jump(toBar: bar - 1)
+            }
+            if !options.keys.isEmpty {
+                // Drawn as in the front window, then the keys pressed as if typed.
+                controller.score.scoreView.isActive = true
+                KeyReplay.press(options.keys, in: window)
+                window.layoutIfNeeded()
             }
             try WindowSnapshot.write(window, to: url)
         } catch let failure as OpenFailure {

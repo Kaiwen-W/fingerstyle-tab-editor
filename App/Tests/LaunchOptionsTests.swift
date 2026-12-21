@@ -92,6 +92,61 @@ import Testing
         }
     }
 
+    @Test func keysAreReadInOrderWithTheirModifiers() throws {
+        let options = try LaunchOptions.parse([
+            "TabEditor", "--open", "/tmp/song.gp5", "--keys", "right right opt+right",
+        ])
+        #expect(
+            options.keys == [
+                KeyStroke(.right), KeyStroke(.right), KeyStroke(.right, [.option]),
+            ])
+    }
+
+    @Test func everyMoveAndGoToKeyHasAName() throws {
+        let options = try LaunchOptions.parse([
+            "TabEditor", "--keys",
+            "left up down opt+left cmd+left cmd+right cmd+up cmd+down home end tab opt+up "
+                + "opt+down opt+cmd+left cmd+opt+right pageup pagedown cmd+f cmd+b cmd+s cmd+l "
+                + "return esc 5 v shift+right",
+        ])
+        #expect(
+            options.keys == [
+                KeyStroke(.left), KeyStroke(.up), KeyStroke(.down),
+                KeyStroke(.left, [.option]), KeyStroke(.left, [.command]),
+                KeyStroke(.right, [.command]), KeyStroke(.up, [.command]),
+                KeyStroke(.down, [.command]), KeyStroke(.home), KeyStroke(.end),
+                KeyStroke(.tab), KeyStroke(.up, [.option]), KeyStroke(.down, [.option]),
+                KeyStroke(.left, [.option, .command]), KeyStroke(.right, [.option, .command]),
+                KeyStroke(.pageUp), KeyStroke(.pageDown), KeyStroke(.character("f"), [.command]),
+                KeyStroke(.character("b"), [.command]), KeyStroke(.character("s"), [.command]),
+                KeyStroke(.character("l"), [.command]), KeyStroke(.returnKey),
+                KeyStroke(.escape), KeyStroke(.character("5")), KeyStroke(.character("v")),
+                KeyStroke(.right, [.shift]),
+            ])
+    }
+
+    @Test func unknownKeyNamesAreRefused() {
+        #expect(throws: LaunchOptions.ParseError.badKey("sideways")) {
+            try LaunchOptions.parse(["TabEditor", "--keys", "right sideways"])
+        }
+        #expect(throws: LaunchOptions.ParseError.badKey("hyper+left")) {
+            try LaunchOptions.parse(["TabEditor", "--keys", "hyper+left"])
+        }
+        #expect(
+            LaunchOptions.ParseError.badKey("sideways").description
+                == "unknown key 'sideways' (use names like right, opt+left, cmd+down, tab or a "
+                + "single character)")
+    }
+
+    @Test func keysWithoutNamesIsAnError() {
+        #expect(throws: LaunchOptions.ParseError.missingValue("--keys")) {
+            try LaunchOptions.parse(["TabEditor", "--keys"])
+        }
+        #expect(throws: LaunchOptions.ParseError.missingValue("--keys")) {
+            try LaunchOptions.parse(["TabEditor", "--keys", "  "])
+        }
+    }
+
     @Test func openWithoutPathIsAnError() {
         #expect(throws: LaunchOptions.ParseError.missingValue("--open")) {
             try LaunchOptions.parse(["TabEditor", "--open"])
