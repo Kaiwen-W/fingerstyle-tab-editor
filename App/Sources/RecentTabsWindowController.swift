@@ -26,7 +26,7 @@ struct RecentTab: Equatable {
     }
 }
 
-/// Shown when the app starts without a file: recent songs (one click opens one) and
+/// Shown when the app starts without a file: recent songs (one click opens one), New Song, and
 /// Open Other… for any other file.
 final class RecentTabsWindowController: NSWindowController, NSTableViewDataSource,
     NSTableViewDelegate
@@ -34,14 +34,20 @@ final class RecentTabsWindowController: NSWindowController, NSTableViewDataSourc
     let table = NSTableView()
     let emptyLabel = NSTextField(labelWithString: "No recent tabs yet")
     let openOtherButton = NSButton(title: "Open Other…", target: nil, action: nil)
+    let newSongButton = NSButton(title: "New Song", target: nil, action: nil)
     private let tabs: [RecentTab]
     private let open: (URL) -> Void
     private let openOther: () -> Void
+    private let newSong: () -> Void
 
-    init(tabs: [RecentTab], open: @escaping (URL) -> Void, openOther: @escaping () -> Void) {
+    init(
+        tabs: [RecentTab], open: @escaping (URL) -> Void, openOther: @escaping () -> Void,
+        newSong: @escaping () -> Void = {}
+    ) {
         self.tabs = tabs
         self.open = open
         self.openOther = openOther
+        self.newSong = newSong
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 360, height: 380),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -73,6 +79,10 @@ final class RecentTabsWindowController: NSWindowController, NSTableViewDataSourc
         openOther()
     }
 
+    @objc private func newSongClicked() {
+        newSong()
+    }
+
     private func makeContent() -> NSView {
         let title = NSTextField(labelWithString: "Tab Editor")
         title.font = .systemFont(ofSize: 18, weight: .semibold)
@@ -101,9 +111,11 @@ final class RecentTabsWindowController: NSWindowController, NSTableViewDataSourc
         openOtherButton.target = self
         openOtherButton.action = #selector(openOtherClicked)
         if tabs.isEmpty { openOtherButton.keyEquivalent = "\r" }
+        newSongButton.target = self
+        newSongButton.action = #selector(newSongClicked)
 
         let content = NSView()
-        for subview in [title, subtitle, scroll, emptyLabel, openOtherButton] {
+        for subview in [title, subtitle, scroll, emptyLabel, newSongButton, openOtherButton] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(subview)
         }
@@ -122,6 +134,9 @@ final class RecentTabsWindowController: NSWindowController, NSTableViewDataSourc
             openOtherButton.trailingAnchor.constraint(
                 equalTo: content.trailingAnchor, constant: -16),
             openOtherButton.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
+            newSongButton.trailingAnchor.constraint(
+                equalTo: openOtherButton.leadingAnchor, constant: -8),
+            newSongButton.centerYAnchor.constraint(equalTo: openOtherButton.centerYAnchor),
         ])
         return content
     }

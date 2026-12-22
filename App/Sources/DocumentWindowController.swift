@@ -10,6 +10,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     let sidebar: SidebarViewController
     let score: ScoreViewController
     private let overview: SongOverview
+    /// For the window title (note edits don't change it).
+    private let header: SongHeader
     private let rhythmSetting: RhythmSetting
     private let techniqueSetting: TechniqueSetting
 
@@ -22,6 +24,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared
     ) {
         self.overview = overview
+        header = song.header
         rhythmSetting = rhythm
         techniqueSetting = techniques
         sidebar = SidebarViewController(overview: overview)
@@ -102,8 +105,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     required init?(coder: NSCoder) { nil }
 
+    /// "Title — Artist"; a song without a title shows its file's name ("Untitled" until saved).
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
-        overview.windowTitle
+        let name = document?.fileURL?.deletingPathExtension().lastPathComponent ?? displayName
+        return SongOverview.windowTitle(of: header, fileName: name)
     }
 
     // MARK: Rhythm style (View menu and toolbar)

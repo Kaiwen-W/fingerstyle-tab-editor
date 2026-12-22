@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Build the app and save a PNG of a window, without showing it on screen.
 # Usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 [--zoom <percent>] [--jump <bar>] [--rhythm under|split|numbers] [--keys "right opt+right"]]
+#        scripts/app-screenshot.sh <out.png> [light|dark] --new [--keys "5"]
 #        scripts/app-screenshot.sh <out.png> [light|dark] --recent <file.gp5>...
 #   no file:     the Recent window (with the app's real recent list)
+#   --new:       a new song's window, as File › New makes it
 #   file.gp5:    that song's window; for a file that can't be opened, its error alert, plus
 #                <out>-details.png with the details folded out
 #   --zoom:      zoom the tab first (e.g. 150)
@@ -32,7 +34,11 @@ if [[ $# -ge 1 && $1 == --recent ]]; then
     [[ $# -ge 1 ]] || usage
     for file in "$@"; do extra+=(--recent "$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"); done
 elif [[ $# -ge 1 ]]; then
-    extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
+    if [[ $1 == --new ]]; then
+        extra=(--new)
+    else
+        extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
+    fi
     shift
     while [[ $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --keys ) ]]; do
         extra+=("$1" "$2")

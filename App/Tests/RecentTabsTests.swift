@@ -47,6 +47,23 @@ import Testing
         #expect(asked)
     }
 
+    @Test func newSongMakesAnUntitledSong() throws {
+        var made = 0
+        let controller = RecentTabsWindowController(
+            tabs: RecentTab.list(from: [TestFiles.softSpot]), open: { _ in }, openOther: {},
+            newSong: { made += 1 })
+        let window = try #require(controller.window)
+        window.layoutIfNeeded()
+        let button = controller.newSongButton
+        #expect(button.title == "New Song")
+        // Beside Open Other…, on its left.
+        let new = button.convert(button.bounds, to: nil)
+        let other = controller.openOtherButton.convert(controller.openOtherButton.bounds, to: nil)
+        #expect(new.maxX <= other.minX && abs(new.midY - other.midY) < 1)
+        button.performClick(nil)
+        #expect(made == 1)
+    }
+
     @Test func noRecentSongsSaysSo() {
         let controller = RecentTabsWindowController(tabs: [], open: { _ in }, openOther: {})
         _ = controller.window

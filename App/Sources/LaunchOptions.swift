@@ -12,7 +12,8 @@ import TabRender
 ///     --jump <bar>              with --open: jump to this bar (1 = the first), as a section click does
 ///     --rhythm under|split|numbers  with --open: draw rhythm in that style (the saved setting
 ///                               is left alone)
-///     --keys "right opt+right"  with --open: press these keys in the song's window (after
+///     --new                     with --screenshot: a new song's window (as File › New makes)
+///     --keys "right opt+right"  with --open or --new: press these keys in the song's window (after
 ///                               --zoom and --jump), then take the picture
 struct LaunchOptions: Equatable {
     enum Appearance: String {
@@ -49,6 +50,7 @@ struct LaunchOptions: Equatable {
     var jumpBar: Int?
     var rhythm: RhythmStyle?
     var keys: [KeyStroke] = []
+    var newSong = false
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -86,6 +88,8 @@ struct LaunchOptions: Equatable {
                 guard let style = RhythmStyle(rawValue: name) else { throw .badRhythm(name) }
                 options.rhythm = style
                 index += 1
+            case "--new":
+                options.newSong = true
             case "--keys":
                 let text = try value(after: index, in: arguments, for: argument)
                 let names = text.split(separator: " ").map(String.init)

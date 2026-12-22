@@ -547,6 +547,22 @@ def compare(ours_path, ref_path):
     return 0
 
 
+def make_new_song_fixture(folder):
+    """What File > New makes (S3.3): PyGuitarPro's default song as 5.10 with no tempo name, one
+    track "Guitar" and one 4/4 bar with a whole rest in voice 1. The app's new song must equal it."""
+    song = guitarpro.Song()
+    song.versionTuple = (5, 1, 0)
+    song.tempoName = ""  # the approved design shows just "♩ = 120"
+    track = song.tracks[0]
+    track.name = "Guitar"
+    voice = track.measures[0].voices[0]
+    voice.beats = [m.Beat(voice, duration=m.Duration(value=1), status=m.BeatStatus.rest)]
+    target = Path(folder) / "new-song.gp5"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    guitarpro.write(song, str(target))
+    print(f"wrote {target}")
+
+
 def make_structure_fixture(folder):
     """Six bars, two tracks: repeats, 1st/2nd endings, key and time changes, directions, markers."""
     song = guitarpro.Song()
@@ -727,6 +743,7 @@ def main(argv):
     elif command == "make-fixtures" and len(args) == 1:
         make_lyrics_thump_fixture(args[0])
         make_structure_fixture(args[0])
+        make_new_song_fixture(args[0])
         make_techniques_fixtures(args[0])
     elif command == "json" and len(args) == 1:
         sys.stdout.write(to_json(reference(args[0])))

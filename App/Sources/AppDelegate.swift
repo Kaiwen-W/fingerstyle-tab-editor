@@ -62,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = RecentTabsWindowController(
             tabs: RecentTab.list(from: NSDocumentController.shared.recentDocumentURLs),
             open: { TabDocumentController.open($0) },
-            openOther: { NSDocumentController.shared.openDocument(nil) })
+            openOther: { NSDocumentController.shared.openDocument(nil) },
+            newSong: { NSDocumentController.shared.newDocument(nil) })
         recentWindow = controller
         controller.showWindow(nil)
         NSApp.activate()
@@ -89,6 +90,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// with the `--keys` pressed (or,
     /// for a file that can't be opened, its alert), otherwise the Recent window.
     private func saveScreenshot(to url: URL) throws {
+        if options.newSong {
+            try snapshot(try TabDocument(type: TabDocument.typeIdentifier), to: url)
+            return
+        }
         guard let file = options.openURL else {
             let urls =
                 options.recentURLs.isEmpty
@@ -100,34 +105,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         do {
-            let document = try TabDocument(contentsOf: file, ofType: TabDocument.typeIdentifier)
-            document.makeWindowControllers()
-            guard let controller = document.windowControllers.first as? DocumentWindowController,
-                let window = controller.window
-            else {
-                throw ScreenshotError.noWindow
-            }
-            window.layoutIfNeeded()
-            controller.score.animatesScrolling = false
-            if let style = options.rhythm {
-                // Shown, not saved: the user's setting stays as it is.
-                controller.score.rhythm = style
-                controller.rhythmControl.selectedSegment =
-                    RhythmStyle.allCases.firstIndex(of: style) ?? 1
-            }
-            if let percent = options.zoomPercent {
-                controller.score.zoom = CGFloat(percent) / 100
-            }
-            if let bar = options.jumpBar {
-                controller.score.jump(toBar: bar - 1)
-            }
-            if !options.keys.isEmpty {
-                // Drawn as in the front window, then the keys pressed as if typed.
-                controller.score.scoreView.isActive = true
-                KeyReplay.press(options.keys, in: window)
-                window.layoutIfNeeded()
-            }
-            try WindowSnapshot.write(window, to: url)
+            try snapshot(
+                try TabDocument(contentsOf: file, ofType: TabDocument.typeIdentifier), to: url)
         } catch let failure as OpenFailure {
             // The alert as it first appears, then with the details folded out. Alerts are
             // see-through; the window colour stands in for whatever is behind them.
@@ -141,5 +120,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try WindowSnapshot.write(
                 shown.alert.window, to: detailsURL, backdrop: .windowBackgroundColor)
         }
+    }
+
+    /// The song's window, set up as the options say, drawn into a PNG.
+    private func snapshot(_ document: TabDocument, to url: URL) throws {
+        document.makeWindowControllers()
+        guard let controller = document.windowControllers.first as? DocumentWindowController,
+            let window = controller.window
+        else {
+            throw ScreenshotError.noWindow
+        }
+        window.layoutIfNeeded()
+        controller.score.animatesScrolling = false
+        if let style = options.rhythm {
+            // Shown, not saved: the user's setting stays as it is.
+            controller.score.rhythm = style
+            controller.rhythmControl.selectedSegment =
+                RhythmStyle.allCases.firstIndex(of: style) ?? 1
+        }
+        if let percent = options.zoomPercent {
+            controller.score.zoom = CGFloat(percent) / 100
+        }
+        if let bar = options.jumpBar {
+            controller.score.jump(toBar: bar - 1)
+        }
+        if !options.keys.isEmpty {
+            // Drawn as in the front window, then the keys pressed as if typed.
+            controller.score.scoreView.isActive = true
+            KeyReplay.press(options.keys, in: window)
+            window.layoutIfNeeded()
+        }
+        try WindowSnapshot.write(window, to: url)
     }
 }

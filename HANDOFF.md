@@ -1,10 +1,10 @@
-# Tab Editor handoff · 21 December 2026 (S3.1 committed, S3.2 built)
+# Tab Editor handoff · 22 December 2026 (S3.2 committed, S3.3 built)
 
 ## 1. Goal
 S3.1 "Cursor, Go to and shortcut map" (plan.md §3 M3, rewritten this session). Acceptance: failing-first tests (`--keys` screenshot replay, `CursorTests`, `GoToTests`, app tests) then passing; cursor A visible and moving in light/dark screenshots; ⌘F Go to panel works; `scripts/check.sh` prints `ALL CHECKS PASSED`; map in plan.md §5 (done).
 
 ## 2. Status
-S3.1 committed (`3a3dcda`). S3.2 built test-first and checked; not committed yet (the user asked to see screenshots and the explanation before every commit). Details in progress.md "S3.2".
+S3.1 (`3a3dcda`) and S3.2 (`eec56a9`) committed. S3.3 built test-first and checked; not committed yet (the user sees screenshots and the explanation before every commit). Details in progress.md "S3.3". AGENTS.md has an uncommitted model-table edit (5.5 → 5.6) not made by me; left alone.
 
 ## 3. Done this session
 - No commits. HEAD is `0e480ce` (WIP handoff), last product commit `45f7824`; `main` is 2 ahead of `origin/main` (`7b61129`). Nothing pushed.
@@ -43,8 +43,8 @@ S3.1 committed (`3a3dcda`). S3.2 built test-first and checked; not committed yet
 - `scripts/build-app.sh` installs outside the repo (needs the user's OK). `out/` is git-ignored.
 
 ## 9. Next steps
-1. When the user approves: commit S3.2 (code, tests, plan.md, progress.md, HANDOFF.md). Untracked `.claude/` and `references/` stay untracked.
-2. Ask before S3.3 (new, save, save as, `.bak`, crash recovery). S3.3 must remove `TabDocument.updateChangeCount`'s no-op and replace it with real change tracking.
+1. When the user approves: commit S3.3 (code, tests, fixture + reference, tools/pygp, project.yml, plan.md, progress.md, HANDOFF.md). Not AGENTS.md, `.claude/`, `references/`.
+2. Ask before S3.4 (durations and beats; UI slice: mockups by the lower-level model first).
 
 ## 10. Open questions / blockers
 - Should Go to (⌘F) and the Move keys also appear in a menu (e.g. a Go menu)? Not in the approved mockups, so not built.

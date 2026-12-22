@@ -125,6 +125,16 @@ import Testing
             ])
     }
 
+    @Test func newShowsANewSongsWindow() throws {
+        let options = try LaunchOptions.parse([
+            "TabEditor", "--screenshot", "/tmp/shot.png", "--new", "--keys", "5",
+        ])
+        #expect(options.newSong)
+        #expect(options.openURL == nil)
+        #expect(options.keys == [KeyStroke(.character("5"))])
+        #expect(try LaunchOptions.parse(["TabEditor"]).newSong == false)
+    }
+
     @Test func bothDeleteKeysHaveNames() throws {
         let options = try LaunchOptions.parse(["TabEditor", "--keys", "delete forwarddelete"])
         #expect(options.keys == [KeyStroke(.delete), KeyStroke(.forwardDelete)])

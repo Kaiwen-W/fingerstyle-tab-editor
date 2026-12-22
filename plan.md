@@ -399,15 +399,23 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh EditingTests` · `scripts/test-app.sh`
 
 **S3.3 New, Save, Save As, .bak, crash recovery**
+- Your choices (2026-12-22) from `out/s33/saving-designs.html` (made by Sonnet; https://claude.ai/artifact/YVzAXeAe7VXLvDthLsmCs3):
+  - backup notice 3: after the save that makes the backup, the status bar says "Saved. Your original is kept as soft-spot.gp5.bak." for a few seconds. Nothing else is shown.
+  - new song b: "Untitled", no artist, ♩ = 120, C major, standard tuning, one track "Guitar" (6 strings, no capo, 24 frets), no sections (the sidebar's existing "No sections in this song"), one 4/4 bar with a whole rest in voice 1 (voice 2 empty), saved as Guitar Pro 5.10. Built in the engine and checked equal to the same song made by PyGuitarPro (`Fixtures/generated/new-song.gp5`).
+  - after an unexpected quit a: like other Mac apps. Unsaved changes are autosaved every 15 s to macOS's own Autosave Information folder (never to your file) and the windows reopen with them, marked "Edited".
+  - standard Mac behaviour unchanged: "Edited" mark; "Do you want to save the changes…?" when closing a changed song; the review prompt when quitting; Save As in the standard panel (Guitar Pro 5 only); an alert with the reason when saving fails, keeping the changes. File menu: New ⌘N, Open…, Open Recent, Close, Save ⌘S, Save As… ⇧⌘S; a "New Song" button in the Recent window.
+  - backups: before any save overwrites an existing .gp5 (Save, or Save As onto an existing file), it is copied to `<name>.gp5.bak` unless that already exists. If the copy fails, the save stops. Autosaves never make or touch backups.
+  - edits mark the song "Edited"; undoing back to the saved song clears it; typing in the Go to box never counts. (This replaces S3.2's "never marked, closing forgets".) The .gp5 document type becomes an Editor type in project.yml so macOS allows saving.
 - Tests first (`SaveTests`):
   - a saved file round-trips
   - the first overwrite creates `X.gp5.bak` identical to the original; later saves don't touch it
   - crash-recovery autosave never writes to the original
   - New creates 4/4, 120 bpm, standard tuning, 1 bar
-- [ ] Tests pass.
-- [ ] Closing with unsaved changes asks first.
-- [ ] A file saved by the app passes `scripts/musescore-check.sh`.
-- Prove: `scripts/test-app.sh` · `scripts/musescore-check.sh out/saved.gp5`
+- [x] Tests pass (2026-12-22).
+- [x] Closing with unsaved changes asks first (the song is marked "Edited"; macOS's standard sheet).
+- [x] A file saved by the app passes `scripts/musescore-check.sh` (`out/s33/saved-by-app.gp5`, written by `SaveTests`).
+- Added while building: the new song has no tempo name (the design shows "♩ = 120", PyGuitarPro's default says "Moderate"); `scripts/app-screenshot.sh … --new [--keys …]` pictures a new song.
+- Prove: `scripts/test.sh NewSongTests` · `scripts/test-app.sh` · `scripts/musescore-check.sh out/s33/saved-by-app.gp5`
 
 **S3.4 Durations and beats**
 - Tests first (`DurationEditingTests`): shortcuts set duration, dot and tuplet; insert/delete beats; incomplete or overfull bars are flagged; all undoable.

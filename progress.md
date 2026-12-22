@@ -3,7 +3,7 @@
 _Last updated: 2026-12-21_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is built and checked, waiting for the user's OK to commit. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (saving) is built and checked, waiting for the user's OK to commit. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -77,8 +77,18 @@ _Last updated: 2026-12-21_
 - App: keys 0–9, ⌫/⌦ (`--keys` names `delete`, `forwarddelete`), Esc, ⌘Z/⇧⌘Z; Edit menu (Undo/Redo named after the edit, `ScoreViewController.undoEdit/redoEdit` + `validateMenuItem`); status hint and refusal messages; tab and cursor moments rebuilt after each edit. `TabDocument.updateChangeCount` does nothing until S3.3, so the window is never "Edited" (the Go to field's own typing would otherwise have marked it) and closing never writes. Switching guitar track starts a fresh undo list. Tests: `EditingViewTests` (7), `MainMenuTests`, `LaunchOptionsTests`; red log `out/s32/app-red.log`.
 - Screenshots (looked at, light and dark): `out/s32/typed12-*.png`, `waiting-*.png`, `deleted-*.png`, `refused-*.png`. Window pictures now come out at 1× (1040×680): the main display seems to have changed.
 
+### S3.3 — New, Save, Save As, backup, crash recovery (built 2026-12-22)
+- Design page by Sonnet (the first run stopped at a usage limit after finishing the page): `out/s33/saving-designs.html` (private https://claude.ai/artifact/YVzAXeAe7VXLvDthLsmCs3). The user chose backup notice 3 (status bar), new song b (whole rest), recovery a (standard), no changes to standard behaviour.
+- Engine: `Song.blank()` (`TabKit/Model/NewSong.swift`), equal to `Fixtures/generated/new-song.gp5` made by PyGuitarPro (`make_new_song_fixture` in `tools/pygp/pygp.py`, reference `Fixtures/reference/generated/new-song.json`; the other generated files stayed byte-identical). `NewSongTests` (5); `RepoFiles.allFixtures` includes it. Red: compile failure (no `blank`), `out/s33/newsong-red.log`.
+- App: `TabDocument` saves (`data(ofType:)`, GP5 errors become a readable reason), backs up before overwriting (`writeSafely`, `backUp`; a failed copy stops the save; encoding is checked before the backup), tracks changes against the last saved song (`songChanged(to:)`), has no document undo manager (Go to typing never counts), makes new songs (`init(type:)`), updates the subtitle after Save As. `TabDocumentController.autosavingDelay = 15`. File menu New/Save/Save As…; Recent window "New Song"; project.yml role Viewer → Editor; status bar `showMessage(_:seconds:)`; window title from the file's name for untitled songs; screenshot `--new`. Tests: `SaveTests` (14), `MainMenuTests`, `RecentTabsTests`, `LaunchOptionsTests`. Red logs `out/s33/app-red.log` (12 failing; 2 carried-over S3.2 behaviours passing), `out/s33/new-flag-red.log`.
+- Replaced S3.2's `EditingViewTests.editsAreNeverSavedAndClosingLeavesTheFileAlone` (its "never marked Edited" was the temporary S3.2 choice); its other parts live on in `SaveTests` (`typingInGoToIsNotAnEdit`, `closingWithoutSavingLeavesTheFileAlone`).
+- Kept the sidebar's existing "No sections in this song" (approved in S2.1, tested) instead of the mockup's "No sections yet".
+- Checked: the app-saved file `out/s33/saved-by-app.gp5` MATCHes PyGuitarPro and MuseScore opens it; `gp5-examples/` untouched (sha prefixes 2f1a463f…, 8dfa3e84…). Screenshots (looked at): `out/s33/new-*.png`, `new-typed-*.png`, `recent-*.png`, `edited-*.png`, `backup-message-*.png` (written by `SaveTests` from a temporary copy).
+
 ## Next
-- Commit S3.2 when the user approves; then ask before S3.3 (new, save, save as, .bak, crash recovery).
+- Commit S3.3 when the user approves; then ask before S3.4 (durations and beats; a UI slice with mockups).
+- Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
+- AGENTS.md has an uncommitted change (model table: Opus 5.5 → 5.6) made outside this work on 2026-12-21 21:05; left as is, not committed by me.
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.

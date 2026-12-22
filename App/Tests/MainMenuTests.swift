@@ -3,7 +3,8 @@ import Testing
 
 @testable import TabEditor
 
-/// The menu bar: File › Open…, Open Recent, Close; Edit › Undo, Redo; View › Show Sidebar, zoom.
+/// The menu bar: File › New, Open…, Open Recent, Close, Save, Save As…; Edit › Undo, Redo;
+/// View › Show Sidebar, zoom.
 @MainActor
 @Suite struct MainMenuTests {
     private let menu = MainMenu.make()
@@ -22,6 +23,25 @@ import Testing
         let close = try item("File", "Close")
         #expect(close.action == #selector(NSWindow.performClose(_:)))
         #expect(close.keyEquivalent == "w")
+    }
+
+    @Test func fileMenuMakesAndSavesSongs() throws {
+        let file = try #require(menu.items.first { $0.title == "File" }?.submenu)
+        #expect(
+            file.items.map(\.title)
+                == ["New", "Open…", "Open Recent", "", "Close", "", "Save", "Save As…"])
+        let new = try item("File", "New")
+        #expect(new.action == #selector(NSDocumentController.newDocument(_:)))
+        #expect(new.keyEquivalent == "n")
+        #expect(new.keyEquivalentModifierMask == .command)
+        let save = try item("File", "Save")
+        #expect(save.action == #selector(NSDocument.save(_:)))
+        #expect(save.keyEquivalent == "s")
+        #expect(save.keyEquivalentModifierMask == .command)
+        let saveAs = try item("File", "Save As…")
+        #expect(saveAs.action == #selector(NSDocument.saveAs(_:)))
+        #expect(saveAs.keyEquivalent == "s")
+        #expect(saveAs.keyEquivalentModifierMask == [.shift, .command])
     }
 
     @Test func editMenuUndoesAndRedoes() throws {

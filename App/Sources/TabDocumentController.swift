@@ -6,6 +6,15 @@ final class TabDocumentController: NSDocumentController {
     /// Called after a song opens, e.g. to close the Recent window.
     var onDocumentAdded: (() -> Void)?
 
+    /// Unsaved changes are kept every 15 seconds in macOS's Autosave Information folder (never in
+    /// the song's file), so they come back after an unexpected quit.
+    override init() {
+        super.init()
+        autosavingDelay = 15
+    }
+
+    required init?(coder: NSCoder) { nil }
+
     override func addDocument(_ document: NSDocument) {
         super.addDocument(document)
         onDocumentAdded?()

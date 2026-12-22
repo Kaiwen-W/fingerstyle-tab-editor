@@ -35,6 +35,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     private var statusMessage: String?
     private var isEditing = false
 
+    /// Called with the song after every edit, undo and redo.
+    var onSongChange: ((Song) -> Void)?
     /// Called with the cursor's bar (0-based) after the cursor moves.
     var onCursorBarChange: ((Int) -> Void)?
     var titleLabel: NSTextField { scoreView.titleLabel }
@@ -217,6 +219,19 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     private func songChanged() {
         cursorMap = CursorMap(song: editor.song, track: editor.track)
         scoreView.song = editor.song
+        onSongChange?(editor.song)
+    }
+
+    /// Shows `text` in the status bar for `seconds`, or until the cursor moves.
+    func showMessage(_ text: String, seconds: Double) {
+        statusMessage = text
+        showCursor()
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let self, statusMessage == text else { return }
+            statusMessage = nil
+            showCursor()
+        }
     }
 
     /// Moves the cursor for an edit, without ending a half-typed fret.

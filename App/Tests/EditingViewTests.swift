@@ -139,22 +139,4 @@ import Testing
         press("right", in: window)
         #expect(score.statusBar.stringValue.hasPrefix("Bar 1 of 89"))
     }
-
-    /// Saving arrives in S3.3: until then edits are never marked as unsaved, macOS never offers
-    /// to save, and closing the window leaves the file exactly as it was.
-    @Test func editsAreNeverSavedAndClosingLeavesTheFileAlone() throws {
-        let folder = try TestFiles.temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let copy = folder.appendingPathComponent("soft-spot.gp5")
-        try FileManager.default.copyItem(at: TestFiles.softSpot, to: copy)
-        let fingerprint = try TestFiles.sha256(copy)
-        let (document, controller, window) = try window(for: copy)
-        controller.score.cursor = onFive
-        press("1 2 down 4 delete cmd+z cmd+f 2 5 esc", in: window)
-        #expect(controller.score.song != (try GP5.read(Array(Data(contentsOf: copy)))))
-        #expect(!document.isDocumentEdited)
-        #expect(!window.isDocumentEdited)
-        document.close()
-        #expect(try TestFiles.sha256(copy) == fingerprint)
-    }
 }

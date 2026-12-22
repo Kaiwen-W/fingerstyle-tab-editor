@@ -39,7 +39,7 @@ targets:
         # .gp5 files open as TabDocument. Viewer until editing arrives (M3).
         CFBundleDocumentTypes:
           - CFBundleTypeName: Guitar Pro 5 tab
-            CFBundleTypeRole: Viewer
+            CFBundleTypeRole: Editor
             LSHandlerRank: Default
             LSItemContentTypes: [com.arobas-music.guitarpro5.document]
             NSDocumentClass: TabDocument

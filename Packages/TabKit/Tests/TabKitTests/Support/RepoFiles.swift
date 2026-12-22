@@ -29,7 +29,10 @@ enum RepoFiles {
     ]
 
     static let allFixtures =
-        realExamples + ["Fixtures/generated/lyrics-thump.gp5", "Fixtures/generated/structure.gp5"]
+        realExamples + [
+            "Fixtures/generated/lyrics-thump.gp5", "Fixtures/generated/structure.gp5",
+            "Fixtures/generated/new-song.gp5",
+        ]
         + techniqueFixtures
 
     /// PyGuitarPro's reading of a fixture (written by `scripts/pygp references`).
