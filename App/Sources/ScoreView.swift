@@ -220,13 +220,13 @@ final class ScoreView: NSView {
         guard let cursor, let lineIndex = layout.lineIndex(ofBar: cursor.bar) else { return nil }
         let line = layout.lines[lineIndex]
         guard let bar = line.bars.first(where: { $0.index == cursor.bar }),
-            let moment = bar.moments.last(where: { $0.tick <= cursor.tick }) ?? bar.moments.first,
             line.stringYs.indices.contains(cursor.string - 1)
         else { return nil }
+        let x = bar.x(atTick: cursor.tick)
         let number = bar.notes.first {
-            $0.kind == .fret && $0.string == cursor.string && abs($0.frame.midX - moment.x) < 0.5
+            $0.kind == .fret && $0.string == cursor.string && abs($0.frame.midX - x) < 0.5
         }
-        return (line, moment.x, line.stringYs[cursor.string - 1], number?.frame.width ?? 12.8)
+        return (line, x, line.stringYs[cursor.string - 1], number?.frame.width ?? 12.8)
     }
 
     private func pageRect(_ rect: CGRect) -> CGRect {

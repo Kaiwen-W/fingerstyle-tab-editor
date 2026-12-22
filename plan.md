@@ -446,9 +446,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh StructureEditingTests` · `scripts/test-app.sh`
 
 **S3.6 Second voice**
-- Tests first (`VoiceEditingTests`): switching voice moves the cursor to voice 2; notes entered there save to voice 2; undoable.
-- [ ] Tests pass; a screenshot shows two voices.
-- Prove: `scripts/test.sh VoiceEditingTests`
+- Your choices (2026-12-22) from `out/s36/voice-designs.html` (made by Sonnet; https://claude.ai/artifact/PBcv7VugAKAWa86ioTF1WH): C plus 1a 2a 3a 4a:
+  - C, a voice switch: "Melody | Thumb" at the left end of the status bar, the current voice filled in, clickable. Nothing on the tab fades. The Note menu gains Melody Voice ⌥↑, Thumb Voice ⌥↓ and Other Voice ⇥.
+  - 1a: the arrow keys and jumps stay in the voice you picked; only Tab, ⌥↑, ⌥↓, the switch, the menu or a click change it (this replaces S3.1's "the cursor takes the voice of the number it lands on")
+  - 2a: a number typed where the voice has nothing yet goes exactly there; when that jumps ahead, rests fill the bar before and after it so it adds up. At the bar's start or straight after the voice's last beat it just adds the note (this replaces S3.2's "at the start of the bar")
+  - 3a: → after a voice's last beat, while its bar isn't full, goes to the free place after it (either voice)
+  - 4a: a note typed into a free place is as long as the note before it in that voice (in this bar or the one before; a crotchet if there is none), shortened to fit the bar
+- Rules: one undo step per edit; the other voice never changes; where the voice is still holding a longer note, typing changes nothing and says "The thumb is still holding a minim here. Shorten it first."
+- Settled while building: ← and → still stop at every moment of either voice; a note typed in the middle of a long rest splits it; I in a free place adds a rest after the voice's last beat; pressing a voice's own key goes to the note it is holding; a held note in the next bar that new rests cut off is played at the same fret; inserting or deleting a bar keeps the voice; clicking a number takes its voice, clicking an empty place keeps yours.
+- Tests first (`VoiceEditingTests`; app `VoiceSwitchTests`): all of the above; notes entered in voice 2 save to voice 2; undoable.
+- [x] Tests pass; a screenshot shows two voices (`out/s36/thumb-*.png`, 2026-12-22). Files written this way `MATCH` PyGuitarPro and open in MuseScore.
+- Prove: `scripts/test.sh VoiceEditingTests` · `scripts/test-app.sh`
 
 **S3.7 Techniques toolbar and shortcuts: left hand and note types**
 - Tests first (`TechniqueEditingTests`): each S2.6 technique toggles on/off by shortcut and toolbar; each is undoable; a saved file `MATCH`es PyGuitarPro.

@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed ("S3.5: bars and song structure"). S3.6 (second voice) has started. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed ("S3.5: bars and song structure"). S3.6 (second voice) is committed ("S3.6: second voice"). S3.7 (left-hand techniques) has started with its design step. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -105,8 +105,16 @@ _Last updated: 2026-12-22_
 - Found by tests and pictures: windows whose toolbars share an identifier share their items, so each window now has its own; a new bar set to 2/4 kept its 4-beat rest and was flagged, so bars of rests are refilled.
 - Red logs in `out/s35/red/`; screenshots `out/s35/{panel,directions,closed}-{light,dark}.png`, `smallest-light.png`; edited songs `out/s35/edited-*.gp5`.
 
+### S3.6 — Second voice (built 2026-12-22)
+- Design page by Sonnet: `out/s36/voice-designs.html` (private https://claude.ai/artifact/PBcv7VugAKAWa86ioTF1WH). The user chose C, 1a 2a 3a 4a.
+- Engine: `Editing/VoiceEditing.swift` (notes and rests where a voice has no beat), `CursorMap` stays in its voice and stops at free places, `TabLayout.Bar.x(atTick:)`. Tests: `VoiceEditingTests`.
+- App: `VoiceSwitch.swift` (drawn in the accent colour as designed; macOS draws its own in grey), Note menu voice items. Tests: `VoiceSwitchTests`.
+- Five older tests described rules these choices replaced and were changed to the new ones: three in `CursorTests` (follow the number), one in `EditingTests` (always a crotchet in an empty bar), one in `DurationViewTests` (the Note menu's list).
+- Red logs `out/s36/red/`; pictures `out/s36/{thumb,free,song}-{light,dark}.png`; files `out/s36/written-*.gp5`, results `out/s36/files.log`.
+
 ## Next
-- S3.6 (second voice), approved by the user on 2026-12-22; then ask before S3.7.
+- S3.7 (techniques toolbar, left hand and note types), approved by the user on 2026-12-22: design page first, then the user's choice; no tests or code before that. Then ask before S3.8.
+- Your checks for S3.6 in the real app, on a copy of a song: Tab, ⌥↑ ⌥↓, clicking Melody | Thumb, the Note menu's voice items, and writing a thumb part with numbers and →.
 - Your checks for S3.5 in the real app, on a copy of a song: ⌘↩ ⇧⌘↩ ⌘⌫ ⌘[ ⌘] ⇧⌘D, the keys that open the panel (above all ⇧⌘]), Tab through the panel, the Bar menu, and ⌘Z while the panel has the keyboard.
 - Your checks for S3.4 in the real app (`scripts/run.sh`), on a copy of a song: ⌥1–⌥7, `[` `]` `.` ⌥T R I ⇧⌫ on the real keyboard, the Note menu, View › Bar Lengths, and typing r or i in the Go to box and a Save As name.
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).

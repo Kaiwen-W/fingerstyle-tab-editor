@@ -217,14 +217,15 @@ import Testing
         #expect(noteAt(editor.song, 0, voice: 0, 1, string: 2)?.dynamic == 3)
     }
 
-    @Test func typingInAnEmptyBarPutsAQuarterNoteAtItsStart() throws {
+    @Test func typingInAnEmptyBarPutsANoteAtItsStart() throws {
         var editor = NoteEditor(
             song: try song([([beat(-2, note(1, 0))], emptyVoice), (emptyVoice, emptyVoice)]),
             track: 0)
         let outcome = editor.type(digit: 5, at: at(1, 0, string: 3, voice: 0, beat: nil), time: 0)
         #expect(outcome.cursor == at(1, 0, string: 3, voice: 0, beat: 0))
-        #expect(editor.song.tracks[0].measures[1].voices[0].beats == [beat(0, note(3, 5))])
-        // An empty voice in a bar that has beats: also at the bar's start.
+        // As long as the voice's note before it (S3.6), a semibreve.
+        #expect(editor.song.tracks[0].measures[1].voices[0].beats == [beat(-2, note(3, 5))])
+        // An empty voice in a bar that has beats, with no note before: a crotchet.
         let inVoice = editor.type(digit: 7, at: at(0, 0, string: 6, voice: 1, beat: nil), time: 5)
         #expect(inVoice.cursor == at(0, 0, string: 6, voice: 1, beat: 0))
         #expect(editor.song.tracks[0].measures[0].voices[1].beats == [beat(0, note(6, 7))])

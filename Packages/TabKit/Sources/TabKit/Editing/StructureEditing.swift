@@ -270,8 +270,7 @@ extension NoteEditor {
         return EditOutcome(song: song, cursor: after, changed: true)
     }
 
-    /// The start of a bar on the cursor's string, in its voice if that has beats there, else in
-    /// the other.
+    /// The start of a bar on the cursor's string, in its voice.
     private static func start(
         ofBar bar: Int, for cursor: TabCursor, in song: Song, track: Int
     ) -> TabCursor {
@@ -279,14 +278,11 @@ extension NoteEditor {
             song.tracks[track].measures.indices.contains(bar)
         else { return TabCursor(bar: bar, tick: 0, string: cursor.string, voice: 0, beat: nil) }
         let voices = song.tracks[track].measures[bar].voices
-        for voice in [cursor.voice, 1 - cursor.voice] where voices.indices.contains(voice) {
-            if let beat = voices[voice].beats.firstIndex(where: { $0.status != 0 }) {
-                return TabCursor(
-                    bar: bar, tick: 0, string: cursor.string, voice: voice, beat: beat)
-            }
-        }
+        let beat =
+            voices.indices.contains(cursor.voice)
+            ? voices[cursor.voice].beats.firstIndex { $0.status != 0 } : nil
         return TabCursor(
-            bar: bar, tick: 0, string: cursor.string, voice: cursor.voice, beat: nil)
+            bar: bar, tick: 0, string: cursor.string, voice: cursor.voice, beat: beat)
     }
 }
 
@@ -520,6 +516,22 @@ extension Track {
         measures.remove(at: bar)
     }
 
+    /// If the next note on a string after a beat is held on from before, it is played.
+    mutating func playNextNote(on string: Int, voice: Int, after place: (bar: Int, beat: Int)) {
+        let frets = resolvedFrets()
+        let beats = measures[place.bar].voices[voice].beats
+        for (beat, stored) in beats.enumerated().dropFirst(place.beat + 1) {
+            guard let note = stored.notes.firstIndex(where: { $0.string == string }) else {
+                continue
+            }
+            if stored.notes[note].value?.isTie == true {
+                play(note, bar: place.bar, voice: voice, beat: beat, frets: frets)
+            }
+            return
+        }
+        playNextNote(on: string, voice: voice, from: place.bar + 1, frets: frets)
+    }
+
     /// If the next note on a string is held on from before, it is played.
     private mutating func playNextNote(
         on string: Int, voice: Int, from start: Int, frets: [[[[Int]]]]
@@ -540,10 +552,10 @@ extension Track {
     }
 
     /// Plays the notes at the start of a bar that are held on from the bar before.
-    fileprivate mutating func playHeldNotes(inBar bar: Int) {
+    mutating func playHeldNotes(inBar bar: Int, voice only: Int? = nil) {
         guard measures.indices.contains(bar) else { return }
         let frets = resolvedFrets()
-        for voice in measures[bar].voices.indices {
+        for voice in measures[bar].voices.indices where only == nil || voice == only {
             let beats = measures[bar].voices[voice].beats
             guard let first = beats.firstIndex(where: { $0.status != 0 }) else { continue }
             for note in beats[first].notes.indices

@@ -106,9 +106,9 @@ public struct BarCheck: Equatable, Sendable {
     // MARK: Counting
 
     /// Parts per tick, divisible by every tuplet size (3, 5, 6, 7, 9–13).
-    private static let parts = 180_180
+    static let parts = 180_180
 
-    private static func units(_ beat: Beat) -> Int {
+    static func units(_ beat: Beat) -> Int {
         var plain = beat
         plain.tuplet = nil
         let (enters, times) = beat.tupletRatio
@@ -137,7 +137,7 @@ public struct BarCheck: Equatable, Sendable {
     }
 
     /// `size` as a number of `unit`s: "2", "1½", "3/16", "1 3/16".
-    private static func amount(_ size: Int, of unit: Int) -> String {
+    static func amount(_ size: Int, of unit: Int) -> String {
         let whole = size / unit
         let rest = size % unit
         guard rest > 0 else { return "\(whole)" }

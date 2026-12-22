@@ -5,8 +5,8 @@ import Testing
 
 @testable import TabKit
 
-/// The editing cursor (S3.1): it steps through every moment either voice starts a beat, takes the
-/// voice of the number it lands on, and never adds anything to the song.
+/// The editing cursor (S3.1): it steps through every moment either voice starts a beat, stays in
+/// its voice (S3.6), and never adds anything to the song.
 @Suite struct CursorTests {
     private func softSpot() throws -> Song {
         try GP5.read(Array(RepoFiles.data("gp5-examples/soft-spot.gp5")))
@@ -58,7 +58,7 @@ import Testing
         #expect(map.moments(inBar: 1) == [0, 480, 960, 1440, 1920, 2400, 2880, 3360])
     }
 
-    @Test func rightStepsThroughEveryMomentAndFollowsTheNumbersVoice() throws {
+    @Test func rightStepsThroughEveryMomentAndStaysInItsVoice() throws {
         let map = CursorMap(song: try softSpot(), track: 0)
         var cursor = map.start
         var visited: [TabCursor] = []
@@ -68,12 +68,12 @@ import Testing
         }
         #expect(
             visited == [
-                at(0, 480, voice: 1, beat: 1),  // nothing on e: only voice 2 starts a beat here
-                at(0, 960, voice: 1, beat: 2),
-                at(0, 1920, voice: 1, beat: 3),  // both voices start here: keeps voice 2
+                at(0, 480, voice: 0, beat: nil),  // only voice 2 starts a beat here
+                at(0, 960, voice: 0, beat: nil),
+                at(0, 1920, voice: 0, beat: 1),  // both voices start here
                 at(0, 2400, voice: 0, beat: 2),  // voice 1's 5 on the e string
                 at(0, 2880, voice: 0, beat: 3),  // voice 1's 7
-                at(0, 3360, voice: 1, beat: 6),
+                at(0, 3360, voice: 0, beat: nil),
                 at(1, 0, voice: 0, beat: 0),  // next bar, voice 1's 3
                 at(1, 480, voice: 0, beat: 1),
             ])
@@ -96,13 +96,13 @@ import Testing
         #expect(map.barCount == song.tracks[0].measures.count)
     }
 
-    // MARK: Strings and the follow-the-number rule
+    // MARK: Strings, and the voice of a click
 
-    @Test func upAndDownChangeStringFollowTheNumberAndStopAtEAndE() throws {
+    @Test func upAndDownChangeStringKeepTheVoiceAndStopAtEAndE() throws {
         let map = CursorMap(song: try softSpot(), track: 0)
         let onSeven = at(0, 2880, voice: 0, beat: 3)  // voice 1's 7 on e
         // Below it, voice 2's open B string.
-        #expect(map.moved(onSeven, .stringDown) == at(0, 2880, string: 2, voice: 1, beat: 5))
+        #expect(map.moved(onSeven, .stringDown) == at(0, 2880, string: 2, voice: 0, beat: 3))
         #expect(map.moved(onSeven, .stringUp) == onSeven)
         var cursor = onSeven
         for _ in 0..<5 { cursor = map.moved(cursor, .stringDown) }
@@ -120,7 +120,7 @@ import Testing
                 == at(0, 0, string: 3, voice: 0, beat: 0))
     }
 
-    @Test func anEmptySlotKeepsTheVoiceIfItStartsABeatThereElseTakesTheOther() throws {
+    @Test func aClickOnAnEmptySlotKeepsTheVoice() throws {
         let map = CursorMap(
             song: try song([
                 (
@@ -140,7 +140,7 @@ import Testing
                 == at(0, 0, string: 3, voice: 0, beat: 0))
         #expect(
             map.cursor(bar: 0, tick: 960, string: 3, voice: 0)
-                == at(0, 960, string: 3, voice: 1, beat: 1))
+                == at(0, 960, string: 3, voice: 0, beat: nil))
         #expect(
             map.cursor(bar: 0, tick: 1920, string: 3, voice: 0)
                 == at(0, 1920, string: 3, voice: 0, beat: 1))

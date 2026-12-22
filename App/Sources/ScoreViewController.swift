@@ -9,6 +9,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let scoreView: ScoreView
     /// Describes the cursor, along the bottom of the score column.
     let statusBar = NSTextField(labelWithString: "")
+    /// Melody | Thumb, at the left end of the status bar (S3.6).
+    let voiceSwitch = VoiceSwitch()
     private let statusStrip = StatusStripView()
     /// The Go to box (⌘F), over the page.
     let goTo = GoToPanel()
@@ -99,11 +101,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         statusBar.font = .systemFont(ofSize: 12)
         statusBar.lineBreakMode = .byTruncatingTail
         statusBar.cell?.truncatesLastVisibleLine = true
-        for view in [scrollView, statusStrip, statusBar, goTo] as [NSView] {
+        voiceSwitch.target = self
+        voiceSwitch.action = #selector(switchVoice(_:))
+        for view in [scrollView, statusStrip, voiceSwitch, statusBar, goTo] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         page.addSubview(scrollView)
         page.addSubview(statusStrip)
+        statusStrip.addSubview(voiceSwitch)
         statusStrip.addSubview(statusBar)
         page.addSubview(goTo)
         NSLayoutConstraint.activate([
@@ -115,7 +120,9 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             statusStrip.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             statusStrip.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             statusStrip.heightAnchor.constraint(equalToConstant: 28),
-            statusBar.leadingAnchor.constraint(equalTo: statusStrip.leadingAnchor, constant: 14),
+            voiceSwitch.leadingAnchor.constraint(equalTo: statusStrip.leadingAnchor, constant: 8),
+            voiceSwitch.centerYAnchor.constraint(equalTo: statusStrip.centerYAnchor),
+            statusBar.leadingAnchor.constraint(equalTo: voiceSwitch.trailingAnchor, constant: 10),
             statusBar.trailingAnchor.constraint(
                 lessThanOrEqualTo: statusStrip.trailingAnchor, constant: -14),
             statusBar.centerYAnchor.constraint(equalTo: statusStrip.centerYAnchor, constant: 0.5),
@@ -142,6 +149,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     private func showCursor() {
         scoreView.cursor = cursor
+        voiceSwitch.selectedSegment = cursor.voice
+        voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
             statusMessage ?? cursorMap.status(cursor)
@@ -207,6 +216,20 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         guard let move else { return false }
         cursor = cursorMap.moved(cursor, move)
         return true
+    }
+
+    // MARK: Voices (S3.6)
+
+    /// Puts the cursor in voice 1 (0) or 2 (1), at the beat sounding there or in the same place.
+    func choose(voice: Int) {
+        cursor = cursorMap.moved(cursor, .voice(voice))
+        showCursor()
+    }
+
+    /// The Melody | Thumb switch. The keyboard goes back to the tab.
+    @objc private func switchVoice(_ sender: NSSegmentedControl) {
+        choose(voice: sender.selectedSegment)
+        view.window?.makeFirstResponder(scoreView)
     }
 
     // MARK: Editing (S3.2)
@@ -298,7 +321,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
             return editor.redoName != nil
         default:
-            return validateNoteItem(menuItem) ?? validateBarItem(menuItem) ?? true
+            return validateNoteItem(menuItem) ?? validateVoiceItem(menuItem)
+                ?? validateBarItem(menuItem) ?? true
         }
     }
 

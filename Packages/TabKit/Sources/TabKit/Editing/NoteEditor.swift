@@ -9,7 +9,7 @@ public struct EditOutcome: Equatable, Sendable {
 
 /// Typing frets, deleting notes, undo and redo for one track (S3.2). These change notes only:
 /// no beat is added, removed or made longer, so nothing after them moves in time. (The one
-/// exception: typing into a voice with nothing in its bar puts a crotchet at the bar's start.)
+/// exception: typing where the voice has no beat yet adds one, see VoiceEditing.swift.)
 /// Lengths and beats are in DurationEditing.swift.
 public struct NoteEditor: Sendable {
     /// How long a 1 or a 2 waits for a second digit, in seconds (1 then 2 = 12).
@@ -119,8 +119,10 @@ public struct NoteEditor: Sendable {
         switch Self.locate(cursor, in: song, track: track) {
         case .failure(let message):
             return refuse(message, at: cursor)
-        case .emptyVoice:
+        case .emptyVoice, .free:
             return refuse("There is nothing to delete here.", at: cursor)
+        case .holding:
+            return refuse(Self.noBeatStarts(cursor), at: cursor)
         case .beat(let index):
             let beat = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats[index]
             if beat.status == 2 {
@@ -189,17 +191,25 @@ public struct NoteEditor: Sendable {
         switch Self.locate(cursor, in: song, track: track) {
         case .failure(let message):
             return refuse(message, at: cursor)
-        case .emptyVoice:
-            after = TabCursor(
-                bar: cursor.bar, tick: 0, string: cursor.string, voice: cursor.voice, beat: 0)
-            if let message = otherVoiceMessage(at: after) { return refuse(message, at: cursor) }
+        case .emptyVoice, .free, .holding:
+            if let message = otherVoiceMessage(at: cursor) { return refuse(message, at: cursor) }
+            let beats = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats
+            var tick = 0
+            let index = beats.firstIndex { beat in
+                tick += beat.ticks
+                return tick > cursor.tick
+            }
             let note = Note(
                 string: cursor.string, value: value,
                 dynamic: Self.neighbourDynamic(
-                    bar: cursor.bar, index: nil, voice: cursor.voice, in: song.tracks[track]))
-            changed.tracks[track].measures[cursor.bar].voices[cursor.voice].beats = [
-                Beat(duration: 0, notes: [note])
-            ]
+                    bar: cursor.bar, index: index ?? beats.count, voice: cursor.voice,
+                    in: song.tracks[track]))
+            switch placing(note, at: cursor) {
+            case .refused(let message): return refuse(message, at: cursor)
+            case .placed(let song, let beat):
+                changed = song
+                after.beat = beat
+            }
         case .beat(let index):
             if let message = otherVoiceMessage(at: cursor) { return refuse(message, at: cursor) }
             var beat = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats[index]
@@ -239,7 +249,12 @@ public struct NoteEditor: Sendable {
 
     enum Location {
         case beat(Int)
+        /// The voice has nothing in the bar.
         case emptyVoice
+        /// After the voice's last beat.
+        case free
+        /// While this beat, which started earlier, still lasts.
+        case holding(Int)
         case failure(String)
     }
 
@@ -252,10 +267,23 @@ public struct NoteEditor: Sendable {
         else { return .failure("There is nothing to edit here.") }
         let beats = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats
         if beats.allSatisfy({ $0.status == 0 }) { return .emptyVoice }
-        guard let index = cursor.beat, beats.indices.contains(index), beats[index].status != 0,
+        guard let index = cursor.beat else {
+            var tick = 0
+            for (index, beat) in beats.enumerated() where beat.status != 0 {
+                if tick == cursor.tick { return .beat(index) }
+                tick += beat.ticks
+                if tick > cursor.tick { return .holding(index) }
+            }
+            return .free
+        }
+        guard beats.indices.contains(index), beats[index].status != 0,
             beats[..<index].reduce(0, { $0 + $1.ticks }) == cursor.tick
-        else { return .failure("Voice \(cursor.voice + 1) has no beat starting here.") }
+        else { return .failure(noBeatStarts(cursor)) }
         return .beat(index)
+    }
+
+    static func noBeatStarts(_ cursor: TabCursor) -> String {
+        "Voice \(cursor.voice + 1) has no beat starting here."
     }
 
     /// A message when the other voice already has a number (not a held note) on the cursor's
@@ -312,10 +340,9 @@ public struct NoteEditor: Sendable {
         }
     }
 
-    /// The loudness for a new note: the voice's previous played note, else its next one. With
-    /// no `index` (a voice with nothing in its bar), notes in other bars only.
+    /// The loudness for a new note: the voice's previous played note, else its next one.
     private static func neighbourDynamic(
-        bar: Int, index: Int?, voice: Int, in track: Track
+        bar: Int, index: Int, voice: Int, in track: Track
     ) -> Int8? {
         var before: [Note] = []
         var after: [Note] = []
@@ -324,7 +351,7 @@ public struct NoteEditor: Sendable {
             for (beatIndex, beat) in measure.voices[voice].beats.enumerated()
             where beat.status != 0 && beat.status != 2 {
                 guard let note = beat.notes.first else { continue }
-                let place = barIndex == bar ? index.map { beatIndex - $0 } ?? 0 : barIndex - bar
+                let place = barIndex == bar ? beatIndex - index : barIndex - bar
                 if place < 0 { before.append(note) } else if place > 0 { after.append(note) }
             }
         }

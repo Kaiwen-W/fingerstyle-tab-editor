@@ -8,8 +8,8 @@ public struct TabCursor: Equatable, Sendable {
     public var string: Int
     /// 0 = voice 1, 1 = voice 2.
     public var voice: Int
-    /// The beat the cursor is on, as an index into the voice's stored beats; nil when the voice
-    /// has nothing in this bar.
+    /// The beat the cursor is on, as an index into the voice's stored beats; nil when none
+    /// starts here: a free place, or the middle of a longer note or rest.
     public var beat: Int?
 
     public init(bar: Int, tick: Int, string: Int, voice: Int, beat: Int?) {
@@ -53,6 +53,17 @@ public struct CursorMap: Sendable {
         /// held notes aren't drawn).
         var drawn: [Int: [Int: Int]]
         var isEmpty: Bool
+        /// One beat of the time signature, in ticks.
+        var unit: Int
+        /// Each voice's free place: the end of its last beat, when its bar isn't full yet.
+        var free: [Int?]
+
+        /// Where ← and → stop in a voice.
+        func stops(_ voice: Int) -> [Int] {
+            guard free.indices.contains(voice), let end = free[voice], !moments.contains(end)
+            else { return moments }
+            return (moments + [end]).sorted()
+        }
     }
 
     private let bars: [BarSlots]
@@ -73,6 +84,7 @@ public struct CursorMap: Sendable {
         let count = min(song.measureHeaders.count, track.measures.count)
         let frets = track.resolvedFrets()
         let strings = track.openStrings.count
+        let problems = check.problems
         bars = (0..<count).map { index in
             var drawn: [Int: [Int: Int]] = [:]
             var starts = Set<Int>()
@@ -100,7 +112,13 @@ public struct CursorMap: Sendable {
             }
             return BarSlots(
                 voices: voices, moments: starts.isEmpty ? [0] : starts.sorted(), drawn: drawn,
-                isEmpty: starts.isEmpty)
+                isEmpty: starts.isEmpty,
+                unit: 3840 / max(1, Int(song.timeSignature(ofBar: index).denominator)),
+                free: voices.indices.map { voice in
+                    let isShort =
+                        problems[index]?.contains { $0.voice == voice && !$0.isTooLong } == true
+                    return isShort ? voices[voice].last.map { $0.tick + $0.beat.ticks } : nil
+                })
         }
         let open = track.openStrings  // lowest first
         stringNames = (1...max(1, strings)).map { string in
@@ -131,58 +149,45 @@ public struct CursorMap: Sendable {
         guard !bars.isEmpty else {
             return TabCursor(bar: 0, tick: 0, string: 1, voice: 0, beat: nil)
         }
-        return cursor(bar: 0, tick: bars[0].moments[0], string: 1, voice: 0)
+        return staying(bar: 0, tick: bars[0].moments[0], string: 1, voice: 0)
     }
 
     public func moments(inBar bar: Int) -> [Int] {
         bars.indices.contains(bar) ? bars[bar].moments : []
     }
 
-    /// The cursor at a moment and string, taking the voice of the number drawn there. On an
-    /// empty slot it keeps `voice` if that voice starts a beat there, otherwise it takes the
-    /// voice that does.
+    /// A click: the cursor at a moment and string, in the voice of the number drawn there; on an
+    /// empty slot it keeps `voice`.
     public func cursor(bar: Int, tick: Int, string: Int, voice: Int) -> TabCursor {
         guard bars.indices.contains(bar) else {
             return TabCursor(bar: bar, tick: tick, string: string, voice: voice, beat: nil)
         }
-        let slots = bars[bar]
-        let chosen: Int
-        if let drawn = slots.drawn[tick]?[string] {
-            chosen = drawn
-        } else if startingBeat(in: slots, voice: voice, at: tick) != nil {
-            chosen = voice
-        } else if startingBeat(in: slots, voice: 1 - voice, at: tick) != nil {
-            chosen = 1 - voice
-        } else {
-            chosen = voice
-        }
-        let beat =
-            startingBeat(in: slots, voice: chosen, at: tick)
-            ?? soundingBeat(in: slots, voice: chosen, at: tick)
-        return TabCursor(bar: bar, tick: tick, string: string, voice: chosen, beat: beat?.index)
+        return staying(
+            bar: bar, tick: tick, string: string, voice: bars[bar].drawn[tick]?[string] ?? voice)
     }
 
     /// Where `move` takes the cursor; the cursor itself when it can go no further.
     public func moved(_ cursor: TabCursor, _ move: CursorMove) -> TabCursor {
         guard bars.indices.contains(cursor.bar) else { return cursor }
-        let moments = bars[cursor.bar].moments
-        let position = moments.lastIndex { $0 <= cursor.tick } ?? 0
+        let stops = bars[cursor.bar].stops(cursor.voice)
         switch move {
         case .nextMoment:
-            if position + 1 < moments.count {
-                return follow(cursor, bar: cursor.bar, tick: moments[position + 1])
+            if let next = stops.first(where: { $0 > cursor.tick }) {
+                return stay(cursor, bar: cursor.bar, tick: next)
             }
             return cursor.bar + 1 < bars.count ? first(cursor, bar: cursor.bar + 1) : cursor
         case .previousMoment:
-            if moments[position] < cursor.tick {
-                return follow(cursor, bar: cursor.bar, tick: moments[position])
+            if let previous = stops.last(where: { $0 < cursor.tick }) {
+                return stay(cursor, bar: cursor.bar, tick: previous)
             }
-            if position > 0 { return follow(cursor, bar: cursor.bar, tick: moments[position - 1]) }
-            return cursor.bar > 0 ? last(cursor, bar: cursor.bar - 1) : cursor
+            guard cursor.bar > 0, let last = bars[cursor.bar - 1].stops(cursor.voice).last else {
+                return cursor
+            }
+            return stay(cursor, bar: cursor.bar - 1, tick: last)
         case .stringUp, .stringDown:
             let string = cursor.string + (move == .stringDown ? 1 : -1)
             guard stringNames.indices.contains(string - 1) else { return cursor }
-            return self.cursor(
+            return staying(
                 bar: cursor.bar, tick: cursor.tick, string: string, voice: cursor.voice)
         case .nextBar:
             return cursor.bar + 1 < bars.count ? first(cursor, bar: cursor.bar + 1) : cursor
@@ -210,7 +215,7 @@ public struct CursorMap: Sendable {
         case .otherVoice:
             return choosing(voice: 1 - cursor.voice, from: cursor)
         case .voice(let voice):
-            return voice == cursor.voice ? cursor : choosing(voice: voice, from: cursor)
+            return choosing(voice: voice, from: cursor)
         }
     }
 
@@ -227,7 +232,11 @@ public struct CursorMap: Sendable {
         if let position {
             parts.append("Beat \(position + 1) of \(voiceBeats.count)")
         } else {
-            parts.append(slots.isEmpty ? "Empty bar" : "Empty voice")
+            parts.append(
+                slots.isEmpty
+                    ? "Empty bar"
+                    : voiceBeats.isEmpty
+                        ? "Empty voice" : "Beat " + Self.beatNumber(cursor.tick, unit: slots.unit))
         }
         parts.append(cursor.voice == 0 ? "Voice 1 (melody)" : "Voice 2 (thumb)")
         if stringNames.indices.contains(cursor.string - 1) {
@@ -238,6 +247,11 @@ public struct CursorMap: Sendable {
             let isRest = slot.beat.status == 2
             parts.append(Self.lengthName(slot.beat, isRest: isRest))
             if !isRest { parts.append(Self.noteText(slot, string: cursor.string)) }
+        } else if let slot = soundingBeat(in: slots, voice: cursor.voice, at: cursor.tick) {
+            let length = NoteLength.phrase(for: slot.beat)
+            parts.append(slot.beat.status == 2 ? "In \(length) rest" : "Holding \(length)")
+        } else if !voiceBeats.isEmpty {
+            parts.append(slots.free[cursor.voice] == nil ? "The bar is full" : "No beat yet")
         }
         if let problem = check.problems[cursor.bar]?.first(where: { $0.voice == cursor.voice }) {
             parts.append("This bar: \(problem.text)")
@@ -252,25 +266,37 @@ public struct CursorMap: Sendable {
         return slots.voices[voice].first { $0.tick == tick }
     }
 
-    /// The beat sounding at `tick`: the last one to start at or before it.
+    /// The beat sounding at `tick`; nil after the voice's last one ends.
     private func soundingBeat(in slots: BarSlots, voice: Int, at tick: Int) -> BeatSlot? {
         guard slots.voices.indices.contains(voice) else { return nil }
-        return slots.voices[voice].last { $0.tick <= tick } ?? slots.voices[voice].first
+        return slots.voices[voice].last { $0.tick <= tick && tick < $0.tick + $0.beat.ticks }
     }
 
-    private func follow(_ cursor: TabCursor, bar: Int, tick: Int) -> TabCursor {
-        self.cursor(bar: bar, tick: tick, string: cursor.string, voice: cursor.voice)
+    /// The cursor in `voice`, whatever else is there.
+    private func staying(bar: Int, tick: Int, string: Int, voice: Int) -> TabCursor {
+        let beat = startingBeat(in: bars[bar], voice: voice, at: tick)
+        return TabCursor(bar: bar, tick: tick, string: string, voice: voice, beat: beat?.index)
+    }
+
+    private func stay(_ cursor: TabCursor, bar: Int, tick: Int) -> TabCursor {
+        staying(bar: bar, tick: tick, string: cursor.string, voice: cursor.voice)
+    }
+
+    /// Which beat of the bar a moment is on: "3", "2½".
+    private static func beatNumber(_ tick: Int, unit: Int) -> String {
+        BarCheck.amount((tick + unit) * BarCheck.parts, of: unit * BarCheck.parts)
     }
 
     private func first(_ cursor: TabCursor, bar: Int) -> TabCursor {
-        follow(cursor, bar: bar, tick: bars[bar].moments[0])
+        stay(cursor, bar: bar, tick: bars[bar].moments[0])
     }
 
     private func last(_ cursor: TabCursor, bar: Int) -> TabCursor {
-        follow(cursor, bar: bar, tick: bars[bar].moments[bars[bar].moments.count - 1])
+        stay(cursor, bar: bar, tick: bars[bar].moments[bars[bar].moments.count - 1])
     }
 
-    /// Tab, ⌥↑ and ⌥↓: the chosen voice's beat sounding now, moving back to where it starts.
+    /// Tab, ⌥↑ and ⌥↓: the chosen voice's beat sounding now, moving back to where it starts; the
+    /// same moment where it has none.
     private func choosing(voice: Int, from cursor: TabCursor) -> TabCursor {
         var chosen = cursor
         chosen.voice = voice

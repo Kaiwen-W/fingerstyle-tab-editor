@@ -1,7 +1,8 @@
 import AppKit
 import TabKit
 
-/// The Note menu (S3.4): lengths, dot, tuplets, rest, and adding or removing beats.
+/// The Note menu: lengths, dot, tuplets, rest, adding or removing beats (S3.4), and which voice
+/// is being written (S3.6).
 ///
 /// It shows its keys but never takes them: R, I, [ ] and . have no ⌘, and a menu would take them
 /// away from a file name or a search being typed. The tab handles them (`handleNoteKey`), when
@@ -46,6 +47,13 @@ enum NoteMenu {
         _ = add("Rest", #selector(Score.makeRest(_:)), "r")
         _ = add("Insert Beat", #selector(Score.insertBeat(_:)), "i")
         _ = add("Delete Beat", #selector(Score.deleteBeat(_:)), "\u{8}", .shift)
+        menu.addItem(.separator())
+        let arrow = { (key: Int) in UnicodeScalar(key).map { String(Character($0)) } ?? "" }
+        _ = add(
+            "Melody Voice", #selector(Score.chooseMelody(_:)), arrow(NSUpArrowFunctionKey), .option)
+        _ = add(
+            "Thumb Voice", #selector(Score.chooseThumb(_:)), arrow(NSDownArrowFunctionKey), .option)
+        _ = add("Other Voice", #selector(Score.chooseOtherVoice(_:)), "\t")
         return menu
     }
 }
@@ -67,6 +75,21 @@ extension ScoreViewController {
     @objc func makeRest(_ sender: Any?) { edit(editor.makeRest(at: cursor)) }
     @objc func insertBeat(_ sender: Any?) { edit(editor.insertBeat(at: cursor)) }
     @objc func deleteBeat(_ sender: Any?) { edit(editor.deleteBeat(at: cursor)) }
+
+    @objc func chooseMelody(_ sender: Any?) { choose(voice: 0) }
+    @objc func chooseThumb(_ sender: Any?) { choose(voice: 1) }
+    @objc func chooseOtherVoice(_ sender: Any?) { choose(voice: 1 - cursor.voice) }
+
+    /// Ticks the voice being written. Nil for other menus' items.
+    func validateVoiceItem(_ item: NSMenuItem) -> Bool? {
+        switch item.action {
+        case #selector(chooseMelody(_:)): item.state = cursor.voice == 0 ? .on : .off
+        case #selector(chooseThumb(_:)): item.state = cursor.voice == 1 ? .on : .off
+        case #selector(chooseOtherVoice(_:)): break
+        default: return nil
+        }
+        return !isTypingElsewhere
+    }
 
     /// The keys of the Note menu (plan.md §5, S3.4). Returns false for any other key.
     func handleNoteKey(_ key: KeyStroke) -> Bool {

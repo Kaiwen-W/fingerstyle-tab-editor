@@ -107,15 +107,16 @@ import Testing
             menu.items.map(\.title) == [
                 "Semibreve", "Minim", "Crotchet", "Quaver", "Semiquaver", "Demisemiquaver",
                 "Hemidemisemiquaver", "Shorter", "Longer", "", "Dotted", "Triplet", "Tuplet", "",
-                "Rest", "Insert Beat", "Delete Beat",
+                "Rest", "Insert Beat", "Delete Beat", "", "Melody Voice", "Thumb Voice",
+                "Other Voice",
             ])
         #expect(
             menu.items.map(\.keyEquivalent) == [
                 "1", "2", "3", "4", "5", "6", "7", "[", "]", "", ".", "t", "", "", "r", "i",
-                "\u{8}",
+                "\u{8}", "", "\u{F700}", "\u{F701}", "\t",
             ])
         #expect(menu.items.prefix(7).allSatisfy { $0.keyEquivalentModifierMask == .option })
-        #expect(menu.items.last?.keyEquivalentModifierMask == .shift)
+        #expect(menu.item(withTitle: "Delete Beat")?.keyEquivalentModifierMask == .shift)
         let tuplets = try #require(menu.item(withTitle: "Tuplet")?.submenu)
         #expect(
             tuplets.items.map(\.title) == [

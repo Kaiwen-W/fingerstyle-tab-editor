@@ -38,6 +38,22 @@ public struct TabLayout: Sendable, Equatable {
         /// Every moment a beat starts in either voice, left to right, and where its numbers are
         /// centred. An empty bar has one, at its start.
         public var moments: [Moment] = []
+
+        /// How long the bar should last, in ticks.
+        var ticks = 3840
+
+        /// Where a moment is. One with no beat of its own goes between its neighbours, by time,
+        /// clear of the numbers before it.
+        public func x(atTick tick: Int) -> CGFloat {
+            guard let before = moments.last(where: { $0.tick <= tick }) ?? moments.first else {
+                return left
+            }
+            guard tick > before.tick else { return before.x }
+            let next = moments.first { $0.tick > tick }
+            let (end, room) = (next?.tick ?? max(ticks, tick), (next?.x ?? right) - before.x)
+            let share = CGFloat(tick - before.tick) / CGFloat(max(1, end - before.tick))
+            return before.x + min(max(room * share, 20), max(room - 12, room / 2))
+        }
     }
 
     public struct Moment: Sendable, Equatable {
@@ -483,7 +499,7 @@ struct LayoutBuilder {
             bars.append(
                 .init(
                     index: measured.index, left: x, right: x + placed.width, notes: notes,
-                    moments: moments))
+                    moments: moments, ticks: measured.length))
             x += placed.width
         }
         var (techniques, graces) = placeTechniques(

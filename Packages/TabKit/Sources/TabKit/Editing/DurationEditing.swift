@@ -51,7 +51,8 @@ extension NoteEditor {
         stopTyping()
         switch Self.locate(cursor, in: song, track: track) {
         case .failure(let message): return refuse(message, at: cursor)
-        case .emptyVoice: return refuse(Self.noBeat, at: cursor)
+        case .emptyVoice, .free: return refuse(Self.noBeat, at: cursor)
+        case .holding: return refuse(Self.noBeatStarts(cursor), at: cursor)
         case .beat(let index):
             var changed = song
             edit(&changed.tracks[track].measures[cursor.bar].voices[cursor.voice].beats[index])
@@ -70,7 +71,8 @@ extension NoteEditor {
         stopTyping()
         switch Self.locate(cursor, in: song, track: track) {
         case .failure(let message): return refuse(message, at: cursor)
-        case .emptyVoice: return refuse(Self.noBeat, at: cursor)
+        case .emptyVoice, .free: return refuse(Self.noBeat, at: cursor)
+        case .holding: return refuse(Self.noBeatStarts(cursor), at: cursor)
         case .beat(let index):
             var changed = song
             let beats = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats
@@ -86,7 +88,8 @@ extension NoteEditor {
     }
 
     /// Puts a rest as long as the beat at the cursor before it (a crotchet rest in an empty
-    /// voice). The cursor stays at the same moment, now on the new rest.
+    /// voice). The cursor stays at the same moment, now on the new rest. In a free place the rest goes
+    /// after the voice's last beat.
     public mutating func insertBeat(at cursor: TabCursor) -> EditOutcome {
         stopTyping()
         var changed = song
@@ -98,6 +101,19 @@ extension NoteEditor {
             ]
             return finish(
                 "Insert Beat", changed, from: cursor, to: place(cursor, beat: 0, in: changed))
+        case .holding: return refuse(Self.noBeatStarts(cursor), at: cursor)
+        case .free:
+            // After the voice's last beat, as long as its last note.
+            var end = cursor
+            end.tick = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats
+                .reduce(0) { $0 + $1.ticks }
+            switch placing(nil, at: end) {
+            case .refused(let message): return refuse(message, at: cursor)
+            case .placed(let changed, let beat):
+                return finish(
+                    "Insert Beat", changed, from: cursor, to: place(cursor, beat: beat, in: changed)
+                )
+            }
         case .beat(let index):
             var beat = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats[index]
             let rest = Beat(
@@ -122,7 +138,8 @@ extension NoteEditor {
         stopTyping()
         switch Self.locate(cursor, in: song, track: track) {
         case .failure(let message): return refuse(message, at: cursor)
-        case .emptyVoice: return refuse(Self.noBeat, at: cursor)
+        case .emptyVoice, .free: return refuse(Self.noBeat, at: cursor)
+        case .holding: return refuse(Self.noBeatStarts(cursor), at: cursor)
         case .beat(let index):
             var changed = song
             let beat = song.tracks[track].measures[cursor.bar].voices[cursor.voice].beats[index]
