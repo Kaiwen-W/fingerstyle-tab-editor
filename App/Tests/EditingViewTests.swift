@@ -41,7 +41,7 @@ import Testing
         score.cursor = onFive
         press("1 2", in: window)
         #expect(fret(score, bar: 0, voice: 0, beat: 2, string: 1) == 12)
-        #expect(score.statusBar.stringValue.hasSuffix("· Eighth note · Fret 12"))
+        #expect(score.statusBar.stringValue.hasSuffix("· Quaver · Fret 12"))
         // The tab is drawn again with the new number.
         let bar = try #require(score.scoreView.layout.lines.first?.bars.first)
         #expect(bar.notes.contains { $0.string == 1 && $0.text == "12" })
@@ -85,7 +85,7 @@ import Testing
         score.cursor = TabCursor(bar: 0, tick: 2880, string: 1, voice: 0, beat: 3)
         press("delete", in: window)
         #expect(score.song.tracks[0].measures[0].voices[0].beats[3].status == 2)
-        #expect(score.statusBar.stringValue.hasSuffix("· Quarter rest"))
+        #expect(score.statusBar.stringValue.hasSuffix("· Crotchet rest"))
         score.cursor = onFive
         press("forwarddelete", in: window)
         #expect(fret(score, bar: 0, voice: 0, beat: 2, string: 1) == nil)

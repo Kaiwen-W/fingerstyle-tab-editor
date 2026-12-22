@@ -138,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.rhythmControl.selectedSegment =
                 RhythmStyle.allCases.firstIndex(of: style) ?? 1
         }
+        if let style = options.barLengths { controller.score.barLengths = style }
         if let percent = options.zoomPercent {
             controller.score.zoom = CGFloat(percent) / 100
         }

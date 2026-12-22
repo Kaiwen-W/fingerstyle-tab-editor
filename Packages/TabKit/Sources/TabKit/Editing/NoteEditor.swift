@@ -7,9 +7,10 @@ public struct EditOutcome: Equatable, Sendable {
     public var message: String?
 }
 
-/// Typing frets, deleting notes, undo and redo for one track (S3.2). Edits change notes only:
-/// no beat is added, removed or made longer, so nothing after an edit moves in time. (The one
-/// exception: typing into a voice with nothing in its bar puts a quarter note at the bar's start.)
+/// Typing frets, deleting notes, undo and redo for one track (S3.2). These change notes only:
+/// no beat is added, removed or made longer, so nothing after them moves in time. (The one
+/// exception: typing into a voice with nothing in its bar puts a crotchet at the bar's start.)
+/// Lengths and beats are in DurationEditing.swift.
 public struct NoteEditor: Sendable {
     /// How long a 1 or a 2 waits for a second digit, in seconds (1 then 2 = 12).
     public static let joinWindow = 0.8
@@ -161,7 +162,7 @@ public struct NoteEditor: Sendable {
 
     // MARK: Helpers
 
-    private mutating func record(
+    mutating func record(
         _ name: String, after: Song, cursorBefore: TabCursor, cursorAfter: TabCursor
     ) {
         done.append(
@@ -172,7 +173,7 @@ public struct NoteEditor: Sendable {
         song = after
     }
 
-    private func refuse(_ message: String, at cursor: TabCursor) -> EditOutcome {
+    func refuse(_ message: String, at cursor: TabCursor) -> EditOutcome {
         EditOutcome(song: song, cursor: cursor, changed: false, message: message)
     }
 
@@ -236,14 +237,14 @@ public struct NoteEditor: Sendable {
         return EditOutcome(song: song, cursor: after, changed: true)
     }
 
-    private enum Location {
+    enum Location {
         case beat(Int)
         case emptyVoice
         case failure(String)
     }
 
     /// The stored beat the cursor is on, checking that it starts at the cursor's moment.
-    private static func locate(_ cursor: TabCursor, in song: Song, track: Int) -> Location {
+    static func locate(_ cursor: TabCursor, in song: Song, track: Int) -> Location {
         guard song.tracks.indices.contains(track),
             song.tracks[track].measures.indices.contains(cursor.bar),
             song.tracks[track].measures[cursor.bar].voices.indices.contains(cursor.voice),
@@ -277,7 +278,7 @@ public struct NoteEditor: Sendable {
         return nil
     }
 
-    private static func removing(_ string: Int, from beat: Beat) -> Beat {
+    static func removing(_ string: Int, from beat: Beat) -> Beat {
         var beat = beat
         beat.notes.removeAll { $0.string == string }
         if beat.notes.isEmpty { beat.status = 2 }
@@ -286,7 +287,7 @@ public struct NoteEditor: Sendable {
 
     /// Calls `change` on each beat after `start` (in this voice, across bar lines) that holds a
     /// note on `string` from before, stopping at the first that doesn't. Empty beats are skipped.
-    private static func forEachHeldNote(
+    static func forEachHeldNote(
         after start: (bar: Int, index: Int), voice: Int, string: Int, in track: inout Track,
         _ change: (inout Beat) -> Void
     ) {

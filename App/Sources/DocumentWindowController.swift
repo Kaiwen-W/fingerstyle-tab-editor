@@ -14,6 +14,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     private let header: SongHeader
     private let rhythmSetting: RhythmSetting
     private let techniqueSetting: TechniqueSetting
+    private let barLengthSetting: BarLengthSetting
 
     let zoomControl = NSSegmentedControl()
     /// Toolbar buttons for the three rhythm styles, in `RhythmStyle.allCases` order.
@@ -21,12 +22,14 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     init(
         song: Song, overview: SongOverview, fileName: String,
-        rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared
+        rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared,
+        barLengths: BarLengthSetting = .shared
     ) {
         self.overview = overview
         header = song.header
         rhythmSetting = rhythm
         techniqueSetting = techniques
+        barLengthSetting = barLengths
         sidebar = SidebarViewController(overview: overview)
         score = ScoreViewController(song: song, overview: overview)
 
@@ -98,6 +101,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         NotificationCenter.default.addObserver(
             self, selector: #selector(techniquesChanged), name: TechniqueSetting.didChange,
             object: techniques)
+        score.barLengths = barLengths.style
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(barLengthsChanged), name: BarLengthSetting.didChange,
+            object: barLengths)
         // The tab has the keyboard from the start, so the arrow keys move the cursor.
         window.initialFirstResponder = score.scoreView
         window.makeFirstResponder(score.scoreView)
@@ -145,6 +152,16 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         score.tabStyle = techniqueSetting.style
     }
 
+    /// View › Bar Lengths; the item's tag is the style's place in `BarLengthStyle.allCases`.
+    @objc func setBarLengthStyle(_ sender: NSMenuItem) {
+        guard BarLengthStyle.allCases.indices.contains(sender.tag) else { return }
+        barLengthSetting.style = BarLengthStyle.allCases[sender.tag]  // every window follows
+    }
+
+    @objc private func barLengthsChanged(_ notification: Notification) {
+        score.barLengths = barLengthSetting.style
+    }
+
     /// Check the current display choices in View.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(setRhythmStyle(_:)) {
@@ -152,6 +169,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             menuItem.state = menuItem.tag == current ? .on : .off
         } else if menuItem.action == #selector(setHitStyle(_:)) {
             menuItem.state = menuItem.tag == (techniqueSetting.boxedHits ? 1 : 0) ? .on : .off
+        } else if menuItem.action == #selector(setBarLengthStyle(_:)) {
+            let current = BarLengthStyle.allCases.firstIndex(of: barLengthSetting.style)
+            menuItem.state = menuItem.tag == current ? .on : .off
         } else if menuItem.action == #selector(toggleTabFingering(_:)) {
             menuItem.state = techniqueSetting.showTabFingering ? .on : .off
         }

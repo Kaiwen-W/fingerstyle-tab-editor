@@ -19,7 +19,7 @@ final class ScoreView: NSView {
     var song: Song {
         didSet { if song != oldValue { relayout() } }
     }
-    private var trackIndex: Int
+    private(set) var trackIndex: Int
     private(set) var layout: TabLayout
     /// Where the tab's top-left corner sits on the page.
     private(set) var tabOrigin = CGPoint(x: margin, y: 0)
@@ -36,6 +36,12 @@ final class ScoreView: NSView {
     var tabStyle = TabStyle.standard {
         didSet { if tabStyle != oldValue { relayout() } }
     }
+    /// How bars that don't add up are shown (S3.4).
+    var barLengths = BarLengthStyle.quiet {
+        didSet { if barLengths != oldValue { relayout() } }
+    }
+    /// Which bars don't add up, worked out with each layout.
+    private(set) var barCheck: BarCheck
     /// The editing cursor, drawn as an outlined slot (cursor A); nil draws none.
     var cursor: TabCursor? {
         didSet {
@@ -71,6 +77,7 @@ final class ScoreView: NSView {
         self.song = song
         trackIndex = overview.guitarTracks.first?.trackIndex ?? 0
         layout = TabLayout(song: song, track: trackIndex, width: 0)
+        barCheck = BarCheck(song: song, track: trackIndex)
         super.init(frame: .zero)
 
         titleLabel.stringValue = overview.title
@@ -147,9 +154,10 @@ final class ScoreView: NSView {
             x: left, y: bylineLabel.frame.maxY + 12, width: max(0, right - left), height: 1)
 
         tabOrigin = CGPoint(x: left, y: separator.frame.maxY + 18)
+        barCheck = BarCheck(song: song, track: trackIndex)
         layout = TabLayout(
             song: song, track: trackIndex, width: max(100, (right - left) / zoom), style: tabStyle,
-            rhythm: rhythm)
+            rhythm: rhythm, warningRows: warningRows)
         contentHeight = tabOrigin.y + layout.height * zoom + 12
         highlight?.removeFromSuperview()
         highlight = nil
@@ -239,6 +247,11 @@ final class ScoreView: NSView {
         cursorGeometry(for: cursor).map { geometry in
             let line = geometry.line
             let width = max(24, geometry.labelWidth + 10)
+            // The ruler, and the marks it replaces, change with the cursor: the whole line.
+            if barLengths == .ruler {
+                return pageRect(
+                    CGRect(x: 0, y: line.top, width: layout.width, height: line.height))
+            }
             return pageRect(
                 CGRect(x: geometry.x - width / 2, y: line.top, width: width, height: line.height))
         }
@@ -354,9 +367,11 @@ final class ScoreView: NSView {
         let visible = CGRect(
             x: (dirtyRect.minX - tabOrigin.x) / zoom, y: (dirtyRect.minY - tabOrigin.y) / zoom,
             width: dirtyRect.width / zoom, height: dirtyRect.height / zoom)
+        drawBarTints()
         TabDrawing.draw(
             layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible)
         drawCursor(in: context)
+        drawBarFlags()
         context.restoreGState()
     }
 

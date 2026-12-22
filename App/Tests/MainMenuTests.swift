@@ -45,7 +45,8 @@ import Testing
     }
 
     @Test func editMenuUndoesAndRedoes() throws {
-        #expect(menu.items.map(\.title).prefix(4) == ["Tab Editor", "File", "Edit", "View"])
+        #expect(
+            menu.items.map(\.title).prefix(5) == ["Tab Editor", "File", "Edit", "Note", "View"])
         let undo = try item("Edit", "Undo")
         #expect(undo.action == #selector(ScoreViewController.undoEdit(_:)))
         #expect(undo.keyEquivalent == "z")

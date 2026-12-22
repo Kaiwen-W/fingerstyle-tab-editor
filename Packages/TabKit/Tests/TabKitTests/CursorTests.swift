@@ -245,19 +245,19 @@ import Testing
         let map = CursorMap(song: try softSpot(), track: 0)
         #expect(
             map.status(map.start)
-                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · High e string · Half note · No note"
+                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · High e string · Minim · No note"
         )
         #expect(
             map.status(map.moved(map.start, .stringDown))
-                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · B string · Half note · Fret 12"
+                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · B string · Minim · Fret 12"
         )
         #expect(
             map.status(at(0, 1920, voice: 0, beat: 1))
-                == "Bar 1 of 89 · Intro · Beat 2 of 4 · Voice 1 (melody) · High e string · Eighth rest"
+                == "Bar 1 of 89 · Intro · Beat 2 of 4 · Voice 1 (melody) · High e string · Quaver rest"
         )
         #expect(
             map.status(at(0, 480, string: 5, voice: 1, beat: 1))
-                == "Bar 1 of 89 · Intro · Beat 2 of 7 · Voice 2 (thumb) · A string · Eighth note · Held 10"
+                == "Bar 1 of 89 · Intro · Beat 2 of 7 · Voice 2 (thumb) · A string · Quaver · Held 10"
         )
         #expect(
             map.status(map.moved(map.start, .firstMoment(ofBar: 8))).hasPrefix(
@@ -279,8 +279,8 @@ import Testing
                 ),
                 (emptyVoice, emptyVoice),
             ]), track: 0)
-        #expect(map.status(map.start).contains("· Dotted quarter note · Fret 0"))
-        #expect(map.status(map.moved(map.start, .nextMoment)).contains("· Eighth note (triplet) ·"))
+        #expect(map.status(map.start).contains("· Dotted crotchet · Fret 0"))
+        #expect(map.status(map.moved(map.start, .nextMoment)).contains("· Quaver (triplet) ·"))
         #expect(
             map.status(map.moved(map.start, .nextBar))
                 == "Bar 2 of 2 · Intro · Empty bar · Voice 1 (melody) · High e string")

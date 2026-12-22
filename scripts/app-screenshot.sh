@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the app and save a PNG of a window, without showing it on screen.
-# Usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 [--zoom <percent>] [--jump <bar>] [--rhythm under|split|numbers] [--keys "right opt+right"]]
+# Usage: scripts/app-screenshot.sh <out.png> [light|dark] [file.gp5 [--zoom <percent>] [--jump <bar>] [--rhythm under|split|numbers] [--bar-lengths quiet|ruler] [--keys "right opt+right"]]
 #        scripts/app-screenshot.sh <out.png> [light|dark] --new [--keys "5"]
 #        scripts/app-screenshot.sh <out.png> [light|dark] --recent <file.gp5>...
 #   no file:     the Recent window (with the app's real recent list)
@@ -10,6 +10,7 @@
 #   --zoom:      zoom the tab first (e.g. 150)
 #   --jump:      jump to that bar first, as clicking its section does (it shows highlighted)
 #   --rhythm:    draw rhythm in that style (default: the app's saved setting)
+#   --bar-lengths: show bars that don't add up as "quiet" or "ruler" (default: the saved setting)
 #   --keys:      then press these keys in the window (names as in plan.md §5: right, opt+left,
 #                cmd+down, tab, cmd+f, return, esc, or a single character), e.g. "cmd+f 2 5"
 #   --recent:    the Recent window listing these files instead of the real list
@@ -40,7 +41,7 @@ elif [[ $# -ge 1 ]]; then
         extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
     fi
     shift
-    while [[ $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --keys ) ]]; do
+    while [[ $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --bar-lengths || $1 == --keys ) ]]; do
         extra+=("$1" "$2")
         shift 2
     done

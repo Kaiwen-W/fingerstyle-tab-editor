@@ -92,6 +92,14 @@ import Testing
         }
     }
 
+    @Test func barLengthStyleForScreenshots() throws {
+        let options = try LaunchOptions.parse(["TabEditor", "--bar-lengths", "ruler"])
+        #expect(options.barLengths == .ruler)
+        #expect(throws: LaunchOptions.ParseError.badBarLengths("loud")) {
+            try LaunchOptions.parse(["TabEditor", "--bar-lengths", "loud"])
+        }
+    }
+
     @Test func keysAreReadInOrderWithTheirModifiers() throws {
         let options = try LaunchOptions.parse([
             "TabEditor", "--open", "/tmp/song.gp5", "--keys", "right right opt+right",

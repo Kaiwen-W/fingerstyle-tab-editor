@@ -12,6 +12,8 @@ import TabRender
 ///     --jump <bar>              with --open: jump to this bar (1 = the first), as a section click does
 ///     --rhythm under|split|numbers  with --open: draw rhythm in that style (the saved setting
 ///                               is left alone)
+///     --bar-lengths quiet|ruler with --open or --new: show bars that don't add up this way
+///                               (the saved setting is left alone)
 ///     --new                     with --screenshot: a new song's window (as File › New makes)
 ///     --keys "right opt+right"  with --open or --new: press these keys in the song's window (after
 ///                               --zoom and --jump), then take the picture
@@ -25,6 +27,7 @@ struct LaunchOptions: Equatable {
         case badAppearance(String)
         case badNumber(String, String)
         case badRhythm(String)
+        case badBarLengths(String)
         case badKey(String)
 
         var description: String {
@@ -35,6 +38,8 @@ struct LaunchOptions: Equatable {
                 "\(flag) needs a whole number above 0, not '\(value)'"
             case .badRhythm(let value):
                 "unknown rhythm style '\(value)' (use under, split or numbers)"
+            case .badBarLengths(let value):
+                "unknown bar length style '\(value)' (use quiet or ruler)"
             case .badKey(let name):
                 "unknown key '\(name)' (use names like right, opt+left, cmd+down, tab or a "
                     + "single character)"
@@ -49,6 +54,7 @@ struct LaunchOptions: Equatable {
     var zoomPercent: Int?
     var jumpBar: Int?
     var rhythm: RhythmStyle?
+    var barLengths: BarLengthStyle?
     var keys: [KeyStroke] = []
     var newSong = false
 
@@ -87,6 +93,13 @@ struct LaunchOptions: Equatable {
                 let name = try value(after: index, in: arguments, for: argument)
                 guard let style = RhythmStyle(rawValue: name) else { throw .badRhythm(name) }
                 options.rhythm = style
+                index += 1
+            case "--bar-lengths":
+                let name = try value(after: index, in: arguments, for: argument)
+                guard let style = BarLengthStyle(rawValue: name) else {
+                    throw .badBarLengths(name)
+                }
+                options.barLengths = style
                 index += 1
             case "--new":
                 options.newSong = true

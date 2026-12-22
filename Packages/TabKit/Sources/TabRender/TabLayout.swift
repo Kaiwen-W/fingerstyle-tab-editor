@@ -21,6 +21,8 @@ public struct TabLayout: Sendable, Equatable {
         public var rhythm = Rhythm()
         public var marks = Marks()
         public var techniques = Techniques()
+        /// Room kept free above the rhythm for words or a ruler about bars that don't add up.
+        public var warningRow: ClosedRange<CGFloat>?
 
         public var staffTop: CGFloat { stringYs.first ?? top }
         public var staffBottom: CGFloat { stringYs.last ?? top }
@@ -95,16 +97,18 @@ public struct TabLayout: Sendable, Equatable {
     public var lines: [Line] = []
 
     /// Lays out track `track` of `song` in lines `width` points wide, with rhythm drawn in
-    /// `rhythm`'s style (none when nil).
+    /// `rhythm`'s style (none when nil). `warningRows` asks for room above some bars (0-based),
+    /// in points, for words or a ruler about bars that don't add up.
     public init(
         song: Song, track: Int, width: CGFloat, style: TabStyle = .standard,
-        rhythm: RhythmStyle? = nil
+        rhythm: RhythmStyle? = nil, warningRows: [Int: CGFloat] = [:]
     ) {
         self.width = width
         self.style = style
         guard song.tracks.indices.contains(track) else { return }
         var builder = LayoutBuilder(
-            song: song, track: song.tracks[track], style: style, rhythm: rhythm)
+            song: song, track: song.tracks[track], style: style, rhythm: rhythm,
+            warningRows: warningRows)
         lines = builder.lines(width: width)
     }
 
@@ -193,10 +197,15 @@ struct LayoutBuilder {
     let rhythm: RhythmStyle?
     let fonts: TabFonts
     let stringCount: Int
+    let warningRows: [Int: CGFloat]
     private var widths: [String: CGFloat] = [:]
     private var touchWidths: [String: CGFloat] = [:]
 
-    init(song: Song, track: Track, style: TabStyle, rhythm: RhythmStyle?) {
+    init(
+        song: Song, track: Track, style: TabStyle, rhythm: RhythmStyle?,
+        warningRows: [Int: CGFloat] = [:]
+    ) {
+        self.warningRows = warningRows
         self.song = song
         self.track = track
         self.style = style
@@ -309,12 +318,14 @@ struct LayoutBuilder {
             index: index, columns: columns, ticks: ticks,
             spacing: spacing,
             length: barDuration, voices: voices,
-            beamGroupEnds: beamGroupEnds(bar: index, length: barDuration), played: played)
+            beamGroupEnds: beamGroupEnds(
+                bar: index, length: barDuration, last: ticks.last ?? 0), played: played)
     }
 
     /// Beam groups as the file stores them (eighth notes per group, kept from the bar where the
     /// time signature was set), else one group per beat.
-    private func beamGroupEnds(bar index: Int, length: Int) -> [Int] {
+    /// Past the end of an overfull bar, up to its `last` moment, the last group's length repeats.
+    private func beamGroupEnds(bar index: Int, length: Int, last: Int) -> [Int] {
         let stored = song.measureHeaders.prefix(index + 1).last { !$0.beams.isEmpty }?.beams ?? []
         var ends: [Int] = []
         var tick = 0
@@ -331,6 +342,10 @@ struct LayoutBuilder {
                 tick += beat
                 ends.append(tick)
             }
+        }
+        if last >= length, let end = ends.last {
+            let group = max(120, end - (ends.dropLast().last ?? 0))
+            ends += stride(from: end + group, through: last + group, by: group)
         }
         return ends
     }
@@ -414,9 +429,12 @@ struct LayoutBuilder {
         let rowsTop = labelTop + style.labelRowHeight
         let extra = techniqueRows(group)
         let techniqueHeightTotal = techniqueHeight + harmonicHeight
-        let staffTop = rowsTop + extra.above + room.above + techniqueHeightTotal
+        let warningTop = rowsTop + extra.above
+        let warningHeight = group.compactMap { warningRows[$0.index] }.max() ?? 0
+        let rhythmTop = warningTop + warningHeight
+        let staffTop = rhythmTop + room.above + techniqueHeightTotal
         let rowTop =
-            rhythm == .onNumbers ? rowsTop + extra.above : staffTop - techniqueHeightTotal
+            rhythm == .onNumbers ? rhythmTop : staffTop - techniqueHeightTotal
         let harmonicRow = harmonicHeight > 0 ? rowTop...(rowTop + harmonicHeight) : nil
         let row =
             techniqueHeight > 0 ? (rowTop + harmonicHeight)...(rowTop + techniqueHeightTotal) : nil
@@ -510,6 +528,7 @@ struct LayoutBuilder {
             bars: bars,
             labels: stringNames(at: stringYs)
                 + barLabels(bars, top: labelTop, staffLeft: staffLeft))
+        line.warningRow = warningHeight > 0 ? warningTop...rhythmTop : nil
         line.marks = marks
         line.techniques = techniques
         if let rhythm {

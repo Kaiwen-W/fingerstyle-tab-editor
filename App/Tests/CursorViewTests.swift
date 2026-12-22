@@ -156,10 +156,10 @@ import Testing
         let status = controller.score.statusBar
         #expect(
             status.stringValue
-                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · High e string · Half note · No note"
+                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · High e string · Minim · No note"
         )
         press("down", in: window)
-        #expect(status.stringValue.hasSuffix("· B string · Half note · Fret 12"))
+        #expect(status.stringValue.hasSuffix("· B string · Minim · Fret 12"))
         // It sits along the bottom of the score column, below the page.
         let score = controller.score
         #expect(status.superview != nil)

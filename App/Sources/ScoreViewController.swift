@@ -13,7 +13,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// The Go to box (⌘F), over the page.
     let goTo = GoToPanel()
     /// The song as edited so far (S3.2), with its undo list.
-    private var editor: NoteEditor
+    var editor: NoteEditor
     var song: Song { editor.song }
     private(set) var cursorMap: CursorMap
     /// Moving it redraws it, updates the status bar and scrolls the page to keep it in view.
@@ -161,6 +161,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             break
         }
+        if handleNoteKey(key) { return true }
         // ⇧ only ever extends a selection (S3.9); ⌃ belongs to macOS.
         guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
         let move: CursorMove?
@@ -209,7 +210,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         }
     }
 
-    private func edit(_ outcome: EditOutcome) {
+    func edit(_ outcome: EditOutcome) {
         statusMessage = outcome.message
         if outcome.changed { songChanged() }
         place(outcome.cursor)
@@ -240,6 +241,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         self.cursor = cursor
         isEditing = false
         showCursor()
+        keepCursorInView()  // its line may have moved or grown
     }
 
     func refreshStatus() {
@@ -272,7 +274,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
             return editor.redoName != nil
         default:
-            return true
+            return validateNoteItem(menuItem) ?? true
         }
     }
 
@@ -375,6 +377,19 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             guard newValue != scoreView.rhythm else { return }
             let bar = topBar
             scoreView.rhythm = newValue
+            if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
+                scroll(toBar: bar, animated: false)
+            }
+        }
+    }
+
+    /// How bars that don't add up are shown. The bar at the top stays at the top.
+    var barLengths: BarLengthStyle {
+        get { scoreView.barLengths }
+        set {
+            guard newValue != scoreView.barLengths else { return }
+            let bar = topBar
+            scoreView.barLengths = newValue
             if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
                 scroll(toBar: bar, animated: false)
             }

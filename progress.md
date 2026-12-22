@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is at its design step. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is built and waiting for the user's OK to commit. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -91,8 +91,16 @@ _Last updated: 2026-12-22_
 - Fix: `TabFonts.Typefaces.shared` loads the seven typefaces once, one after another; every use is a resized copy. It is `@unchecked Sendable` because Core Text doesn't mark fonts Sendable; Apple's documentation says font objects can be used by several threads at once.
 - Test: `TabStyleTests.fontsAreLoadedOnlyOnce` counts loads (`TabFonts.loads`), so it can't hang itself. Logs in `out/fonthang/` (`red.log`, `green.log`, `after.log`, `check.log`). Afterwards six fresh runs of the layout suites and the full check had no stall; `scripts/check.sh` printed `ALL CHECKS PASSED` (221 engine tests, 7 files, 110 app passes). No snapshot changed.
 
+### S3.4 — Durations and beats (built 2026-12-22)
+- Design page by Sonnet: `out/s34/duration-designs.html` (private https://claude.ai/artifact/5AGL5osXBdzGT9anjojW1L). The user chose looks A and C with a menu switch, a/a/a for the behaviours, and British note names.
+- Engine: `Editing/DurationEditing.swift` (extension of `NoteEditor`), `Editing/BarCheck.swift` (exact counting, `Problem`, `Fill` for the ruler), `Model/NoteLength.swift`; `CursorMap.status` uses British names and adds "This bar: ½ beat too long"; `TabLayout(warningRows:)` leaves room above the rhythm (`Line.warningRow`); beams go on beat by beat past the end of an overfull bar. Tests: `DurationEditingTests`, `BarCheckTests`. No snapshot changed.
+- App: `NoteMenu.swift` (menu, actions, keys), `BarLengthSetting.swift`, `BarLengthDrawing.swift` (tint, words, marks, ruler), View › Bar Lengths, `--bar-lengths quiet|ruler`. Tests: `DurationViewTests`. The status bar wording in `CursorTests`, `CursorViewTests` and `EditingViewTests` changed to British names, and `MainMenuTests` expects the Note menu, both as the user chose.
+- Found by tests: a menu item with a plain letter as its key swallows that letter everywhere, even greyed out. The Note menu shows its keys but refuses them (`ShowsKeysOnly`); the tab handles them.
+- Red logs in `out/s34/red/`; screenshots `out/s34/quiet-*.png`, `ruler-*.png`.
+
 ## Next
-- S3.4 (durations and beats): the design step is authorised and under way (`out/s34/duration-designs.html`, by Sonnet). No tests or code until the user picks an option.
+- Commit S3.4 when the user approves; then ask before S3.5 (bars and song structure).
+- Your checks for S3.4 in the real app (`scripts/run.sh`), on a copy of a song: ⌥1–⌥7, `[` `]` `.` ⌥T R I ⇧⌫ on the real keyboard, the Note menu, View › Bar Lengths, and typing r or i in the Go to box and a Save As name.
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.

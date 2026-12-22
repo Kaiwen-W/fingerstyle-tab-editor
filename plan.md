@@ -418,9 +418,20 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh NewSongTests` · `scripts/test-app.sh` · `scripts/musescore-check.sh out/s33/saved-by-app.gp5`
 
 **S3.4 Durations and beats**
-- Tests first (`DurationEditingTests`): shortcuts set duration, dot and tuplet; insert/delete beats; incomplete or overfull bars are flagged; all undoable.
-- [ ] Tests pass; incomplete/overfull bars are highlighted in a screenshot.
-- Prove: `scripts/test.sh DurationEditingTests`
+- Your choices (2026-12-22) from `out/s34/duration-designs.html` (made by Sonnet; https://claude.ai/artifact/5AGL5osXBdzGT9anjojW1L):
+  - how a bar that doesn't add up is shown: both A and C, switched in the View menu (Bar Lengths: Quiet or Beat Ruler). One setting for all songs, remembered by the app, never written into .gp5 files. Quiet until changed.
+    - Quiet: a soft tint over the bar with words above it ("½ beat too long · melody", "1 beat missing · thumb"); a solid edge means too long, a dashed edge means something is missing
+    - Beat Ruler: a ruler over the cursor's bar with each beat's share of the current voice; pieces run past the end post when too long, a striped gap shows missing time; other wrong bars get a small triangle and "+½" or "−1" by their number
+  - a longer note moves later notes in that voice later, a shorter one moves them earlier; the bar is flagged until it adds up; nothing is refused or removed
+  - I inserts a rest as long as the beat at the cursor (a crotchet rest in an empty voice)
+  - British note names everywhere: semibreve, minim, crotchet, quaver, semiquaver, demisemiquaver, hemidemisemiquaver. The status bar says "Dotted crotchet", "Quaver rest", "Quaver (triplet)" (this changes the wording approved in S3.1)
+  - a Note menu: the seven lengths, Shorter, Longer, Dotted, Triplet, Tuplet (3, 5, 6, 7, 9–13), Rest, Insert Beat, Delete Beat
+- Rules: an empty voice isn't flagged; a short first bar is flagged but saving is always allowed; `[` stops at hemidemisemiquaver and `]` at semibreve; changing a length keeps everything else on the beat; R removes the beat's notes and the held notes that continue them; deleting a beat affects this voice only and removes the held notes that continue its notes; deleting a voice's last beat leaves it empty; a "beat" in the words is the time signature's lower number (a quaver in 6/8).
+- Settled while building: a rest inserted before a held note would cut it off from the note it continues, so that held note becomes a played one with the same fret; deleting a beat that also carries a chord name, text, or a tempo or sound change says so in the status bar; the Note menu shows its keys but the tab handles them, so R, I and the others are never taken from the Go to box or a file name.
+- Tests first (`DurationEditingTests`, `BarCheckTests`; app `DurationViewTests`): shortcuts set duration, dot and tuplet; insert/delete beats; incomplete or overfull bars are flagged (none in any real song or fixture); all undoable; edited songs survive GP5 write → read; the menu, the setting and the keys, which must not take typing away from the Go to box.
+- [x] Tests pass; incomplete/overfull bars are highlighted in light and dark screenshots (`out/s34/quiet-both-*.png`, `ruler-long-*.png`, 2026-12-22).
+- Found: MuseScore 4.7.8 opens a file with a bar that's too short but refuses one with a bar that's too long (checked on edited copies). PyGuitarPro reads both, and so does our app. Whether saving should warn about it is open.
+- Prove: `scripts/test.sh DurationEditingTests` · `scripts/test.sh BarCheckTests` · `scripts/test-app.sh`
 
 **S3.5 Bars and song structure**
 - Tests first (`StructureEditingTests`): insert/delete bars; edit time/key signature, tempo, repeats, endings, D.S./D.C./Coda/Segno/Fine; each is undoable and survives save → reopen.
@@ -608,7 +619,7 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 | S3.1 Go to | ⌘F opens Go to (a number goes to a bar, words find sections, and lyrics from S4.4) · inside it: ⌘B bars only · ⌘S sections only · ⌘L lyrics only · Return go · Esc close |
 | S3.2 Type and delete | 0–9 fret (1 then 2 quickly = 12) · ⌫ or ⌦ delete the note · Esc cancel a half-typed fret, otherwise clear the selection · ⌘Z undo · ⇧⌘Z redo |
 | S3.3 Files | ⌘N new · ⌘S save · ⇧⌘S save as |
-| S3.4 Lengths and beats | ⌥1–⌥7 whole, half, quarter, eighth, sixteenth, 32nd, 64th · [ shorter · ] longer · . dotted · ⌥T triplet · other tuplets: menu · R rest · I insert a beat before the cursor · ⇧⌫ delete the beat |
+| S3.4 Lengths and beats | ⌥1–⌥7 semibreve, minim, crotchet, quaver, semiquaver, demisemiquaver, hemidemisemiquaver · [ shorter · ] longer · . dotted · ⌥T triplet · other tuplets: menu · R rest · I insert a beat before the cursor · ⇧⌫ delete the beat |
 | S3.5 Bars and structure | ⌘↩ insert a bar after · ⇧⌘↩ insert a bar before · ⌘⌫ delete the bar · ⌘T time signature… · ⌘K key signature… · ⇧⌘T tempo… · ⌘[ repeat start · ⌘] repeat end · ⇧⌘] repeat end with a count… · ⌘E 1st/2nd ending… · ⌘D directions (Segno, Coda, D.S., D.C., Fine, To Coda)… · ⇧⌘D double bar |
 | S3.7 Left hand and note types | H hammer-on/pull-off · S legato slide · ⇧S shift slide · ⌥/ slide in from below · ⌥\ slide in from above · / slide out upwards · \ slide out downwards · B bend (again: ½, full, 1½, off) · ⇧B bend and release · V vibrato · ⇧V wide vibrato · X dead note · G ghost note · ⇧G grace note · N natural harmonic · ⇧N artificial harmonic · ⌥N tapped harmonic · A accent · ⇧A heavy accent · K staccato · T tie |
 | S3.8 Right hand and track | M palm mute · L let ring · ⇧T tap · ⌥S slap · P pop · D brush down · U brush up · ⇧D rolled down · ⇧U rolled up · ⌥R rasgueado · F then 1–4 or T fretting-hand finger · ⇧F then P, I, M or A picking-hand finger (Esc cancels) · tuning… and capo…: menu |

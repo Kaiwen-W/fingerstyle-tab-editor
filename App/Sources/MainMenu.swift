@@ -1,12 +1,12 @@
 import AppKit
 import TabRender
 
-/// The menu bar: Tab Editor, File, View, Window.
+/// The menu bar: Tab Editor, File, Edit, Note, View, Window.
 @MainActor
 enum MainMenu {
     static func make() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), viewMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), NoteMenu.make(), viewMenu(), windowMenu()] {
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             main.addItem(item)
@@ -88,6 +88,15 @@ enum MainMenu {
             ).tag = index
         }
         menu.addItem(withTitle: "Rhythm", action: nil, keyEquivalent: "").submenu = rhythm
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: "Bar Lengths"))
+        for (tag, style) in BarLengthStyle.allCases.enumerated() {
+            menu.addItem(
+                withTitle: style.title,
+                action: #selector(DocumentWindowController.setBarLengthStyle(_:)),
+                keyEquivalent: ""
+            ).tag = tag
+        }
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: "Tap, Slap & Pop"))
         for (tag, title) in ["Full words", "Boxed initials"].enumerated() {

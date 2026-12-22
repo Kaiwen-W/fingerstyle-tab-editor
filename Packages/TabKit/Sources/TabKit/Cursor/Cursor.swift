@@ -2,7 +2,7 @@
 public struct TabCursor: Equatable, Sendable {
     /// 0-based bar.
     public var bar: Int
-    /// Ticks from the bar's start (a quarter note is 960).
+    /// Ticks from the bar's start (a crotchet is 960).
     public var tick: Int
     /// 1 = highest string.
     public var string: Int
@@ -57,10 +57,12 @@ public struct CursorMap: Sendable {
 
     private let bars: [BarSlots]
     private let stringNames: [String]
+    private let check: BarCheck
     /// The first bar of each section (bar 1 always starts one), and its name if it has a marker.
     private let sections: [(bar: Int, name: String?)]
 
     public init(song: Song, track trackIndex: Int) {
+        check = BarCheck(song: song, track: trackIndex)
         guard song.tracks.indices.contains(trackIndex) else {
             bars = []
             stringNames = []
@@ -213,7 +215,7 @@ public struct CursorMap: Sendable {
     }
 
     /// The status bar: "Bar 2 of 89 · Intro · Beat 3 of 7 · Voice 1 (melody) · B string ·
-    /// Eighth note · Fret 5".
+    /// Quaver · Fret 5", and what's wrong when the voice doesn't add up to its bar.
     public func status(_ cursor: TabCursor) -> String {
         guard bars.indices.contains(cursor.bar) else { return "" }
         let slots = bars[cursor.bar]
@@ -236,6 +238,9 @@ public struct CursorMap: Sendable {
             let isRest = slot.beat.status == 2
             parts.append(Self.lengthName(slot.beat, isRest: isRest))
             if !isRest { parts.append(Self.noteText(slot, string: cursor.string)) }
+        }
+        if let problem = check.problems[cursor.bar]?.first(where: { $0.voice == cursor.voice }) {
+            parts.append("This bar: \(problem.text)")
         }
         return parts.joined(separator: " · ")
     }
@@ -279,13 +284,9 @@ public struct CursorMap: Sendable {
     }
 
     private static func lengthName(_ beat: Beat, isRest: Bool) -> String {
-        let names: [Int8: String] = [
-            -2: "whole", -1: "half", 0: "quarter", 1: "eighth", 2: "sixteenth", 3: "32nd",
-            4: "64th",
-        ]
-        var name = names[beat.duration] ?? "unknown"
-        if beat.isDotted { name = "dotted " + name }
-        name = name.prefix(1).uppercased() + name.dropFirst() + (isRest ? " rest" : " note")
+        var name = NoteLength.name(of: beat.duration) ?? "Unknown length"
+        if beat.isDotted { name = "Dotted " + name.lowercased() }
+        if isRest { name += " rest" }
         switch beat.tuplet {
         case nil, 1?: break
         case 3?: name += " (triplet)"
