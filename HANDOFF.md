@@ -1,23 +1,24 @@
-# Tab Editor handoff · 22 December 2026 (S3.7 committed; S3.8 not started)
+# Tab Editor handoff · 22 December 2026 (S3.7 pushed; S3.8 committed; S3.9 started, design page first)
 
 ## 1. Goal
-M3 "Edit the tab" (plan.md §3). Current slice: **S3.7 Techniques: left hand and note types**. Acceptance (plan.md): `TechniqueEditingTests` written and shown failing first; each S2.6 technique toggles on/off by shortcut and on screen (every one listed with its key); each is undoable; saved files `MATCH` PyGuitarPro; `scripts/check.sh` prints `ALL CHECKS PASSED`; light and dark screenshots.
+M3 "Edit the tab" (plan.md §3). Current slice: **S3.8 Right hand, tuning, capo** (user's choice: B, 1a 2a 3a 4a). Acceptance (plan.md): tests written and shown failing first; each right-hand technique and finger toggles by key and on screen and is undoable; tuning and capo edits keep the frets; saved files `MATCH` PyGuitarPro; `scripts/check.sh` prints `ALL CHECKS PASSED`; light and dark screenshots.
 
 ## 2. Status
-S3.7 is committed. `scripts/check.sh` prints `ALL CHECKS PASSED` (`out/s37/check.log`). S3.8 needs the user's permission to start.
+S3.8 is committed; `scripts/check.sh` prints `ALL CHECKS PASSED` (`out/s38/check.log`). S3.9 is started: the user must pick from its design page (`out/s39/`) before any tests or code.
 
 ## 3. Done this session
 - `c9772b0` engine-test font hang fixed (fonts load once). `3179500` docs and the handoff skill.
 - `b27b69b` S3.4 lengths and beats. `80fcfef` warning when saving a bar that is too long. `bafd69a` S3.5 bars and structure (right-hand panel, Bar menu).
 - `cf2cb51` S3.6 second voice: `Editing/VoiceEditing.swift`, `CursorMap` (`Cursor/Cursor.swift`), `App/Sources/VoiceSwitch.swift`, Note menu voice items.
-- `main` is 1 ahead of `origin/main` (`cf2cb51` is not pushed). `origin/main` moved to `bafd69a` by a push at 16:42 on 22 Dec that no command of this session made. Never push without the user's OK.
+- `5b993ba` S3.7 left-hand techniques, pushed with the user's OK. S3.8: see progress.md.
 
 ## 4. In progress
-- Nothing. Untracked: `references/` (the user's; keep untracked).
-- `main` is ahead of `origin/main`; never push without the user's OK.
+- S3.9 design page only. Untracked and to stay so: `references/` (the user's).
+- `5b993ba` is pushed; never push without the user's OK.
 
 ## 5. Verification (22 Dec, the S3.7 commit)
 - `scripts/check.sh`: 333 engine tests in 30 suites, 162 app passes, fixtures IDENTICAL, MATCH and opened by MuseScore. `out/s37/written-*.gp5` MATCH and open in MuseScore with the right bend sizes (`out/s37/files.log`).
+- S3.8: `out/s38/check.log`, `out/s38/files.log` (MATCH, MuseScore opens).
 - UNVERIFIED: real key presses, real dragging of the panel's edge, resting the pointer on a symbol. Release build and performance tests not rerun since S2.8.
 
 ## 6. Tried and failed
@@ -42,10 +43,12 @@ S3.7 is committed. `scripts/check.sh` prints `ALL CHECKS PASSED` (`out/s37/check
 - Hammer-ons and slides are stored on the first note; `TechniqueLayout.techniqueLinks` finds the next note on that string and voice, and a held note ends and starts nothing.
 - MuseScore refuses files with a bar that is too long. British note names everywhere. Shell: zoxide warning is harmless; unmatched globs abort in zsh.
 
+- S3.8: strokes are stored as `Stroke(down:up:)` with the bytes swapped (up > 0 is a downward strum). While `waitingHand` is set, `handleFingerKey` takes letters and digits before anything else. `NSView.visibleRect` isn't clipped here: compare frames with `documentVisibleRect`.
+
 ## 9. Next steps
-1. Ask before starting S3.8 (right hand and track); it needs a design page first.
-2. The user's checks for S3.7 in the real app are in progress.md "Next".
+1. Record the user's S3.9 choice in plan.md, then write the failing tests (`ClipboardTests`). Ask before committing or pushing.
+2. The user's checks for S3.7 and S3.8 in the real app are in progress.md "Next".
 
 ## 10. Open questions / blockers
-- Start S3.8? Push?
+- S3.9: which look, and the questions on its page.
 - Reinstall the app with `scripts/build-app.sh`? It writes outside the repo; the installed copy is older than S2.6.

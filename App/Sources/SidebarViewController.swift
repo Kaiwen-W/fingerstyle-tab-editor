@@ -7,6 +7,9 @@ import TabKit
 final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     let trackPopUp = NSPopUpButton()
     let trackDetail = NSTextField(wrappingLabelWithString: "")
+    /// Over the tuning line: opens the tuning box.
+    let tuningButton = TuningLineButton()
+    var onTuning: (() -> Void)?
     let sectionsTable = NSTableView()
     let noSectionsLabel = NSTextField(labelWithString: "No sections in this song")
     let summary = NSTextField(wrappingLabelWithString: "")
@@ -34,7 +37,9 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         }
         trackPopUp.target = self
         trackPopUp.action = #selector(trackChosen)
-        trackDetail.stringValue = overview.guitarTracks.first?.detail ?? ""
+        show(overview.guitarTracks.first)
+        tuningButton.target = self
+        tuningButton.action = #selector(tuningClicked)
         summary.stringValue = overview.summary
         for label in [trackDetail, summary, noSectionsLabel] {
             label.font = .systemFont(ofSize: 11)
@@ -62,8 +67,8 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         let sectionsHeading = Self.heading("Sections")
         let view = NSView()
         for subview in [
-            trackHeading, trackPopUp, trackDetail, sectionsHeading, sectionsScroll,
-            noSectionsLabel, summary,
+            trackHeading, trackPopUp, trackDetail, tuningButton, sectionsHeading,
+            sectionsScroll, noSectionsLabel, summary,
         ] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(subview)
@@ -78,6 +83,11 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
             trackDetail.topAnchor.constraint(equalTo: trackPopUp.bottomAnchor, constant: 5),
             trackDetail.leadingAnchor.constraint(equalTo: trackHeading.leadingAnchor),
             trackDetail.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            tuningButton.topAnchor.constraint(equalTo: trackDetail.topAnchor, constant: -3),
+            tuningButton.bottomAnchor.constraint(equalTo: trackDetail.bottomAnchor, constant: 3),
+            tuningButton.leadingAnchor.constraint(equalTo: trackDetail.leadingAnchor, constant: -5),
+            tuningButton.trailingAnchor.constraint(
+                equalTo: trackDetail.trailingAnchor, constant: 5),
             sectionsHeading.topAnchor.constraint(equalTo: trackDetail.bottomAnchor, constant: 18),
             sectionsHeading.leadingAnchor.constraint(equalTo: trackHeading.leadingAnchor),
             sectionsScroll.topAnchor.constraint(equalTo: sectionsHeading.bottomAnchor, constant: 4),
@@ -96,9 +106,17 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
 
     @objc private func trackChosen() {
         let track = overview.guitarTracks[trackPopUp.indexOfSelectedItem]
-        trackDetail.stringValue = track.detail
+        show(track)
         onTrackChange?(track)
     }
+
+    private func show(_ track: SongOverview.GuitarTrack?) {
+        trackDetail.stringValue = track?.detail ?? ""
+        tuningButton.setAccessibilityValue(trackDetail.stringValue)
+        tuningButton.isHidden = track == nil
+    }
+
+    @objc private func tuningClicked() { onTuning?() }
 
     private static func heading(_ text: String) -> NSTextField {
         let label = NSTextField(labelWithString: text)
@@ -107,10 +125,14 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         return label
     }
 
-    /// The song's bars changed: sections may have moved or gone, and the summary with them.
+    /// The song's bars or tuning changed: sections may have moved or gone, and the summary with
+    /// them.
     func update(_ overview: SongOverview) {
         self.overview = overview
         summary.stringValue = overview.summary
+        if overview.guitarTracks.indices.contains(trackPopUp.indexOfSelectedItem) {
+            show(overview.guitarTracks[trackPopUp.indexOfSelectedItem])
+        }
         isFollowingScroll = true
         sectionsTable.reloadData()
         isFollowingScroll = false

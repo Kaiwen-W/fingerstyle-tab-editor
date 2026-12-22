@@ -12,6 +12,8 @@ struct PanelSymbol {
         case dot(CGFloat, CGFloat, CGFloat)
         /// Centred on x, its baseline at y.
         case text(String, size: CGFloat, x: CGFloat, y: CGFloat)
+        /// In the slanted letters of words on the tab.
+        case italic(String, size: CGFloat, x: CGFloat, y: CGFloat)
     }
 
     fileprivate let parts: [Part]
@@ -34,14 +36,26 @@ struct PanelSymbol {
                         height: radius * 2)
                 ).fill()
             case .text(let text, let size, let x, let y):
-                let font = NSFont(name: "Arial", size: size) ?? .systemFont(ofSize: size)
-                let words = NSAttributedString(
-                    string: text, attributes: [.font: font, .foregroundColor: color])
-                words.draw(
-                    at: NSPoint(
-                        x: origin.x + x - words.size().width / 2, y: origin.y + y - font.ascender))
+                Self.draw(text, "Arial", size, at: CGPoint(x: x, y: y), from: origin, color)
+            case .italic(let text, let size, let x, let y):
+                Self.draw(
+                    text, "Times New Roman Italic", size, at: CGPoint(x: x, y: y), from: origin,
+                    color)
             }
         }
+    }
+
+    @MainActor private static func draw(
+        _ text: String, _ fontName: String, _ size: CGFloat, at place: CGPoint,
+        from origin: CGPoint, _ color: NSColor
+    ) {
+        let font = NSFont(name: fontName, size: size) ?? .systemFont(ofSize: size)
+        let words = NSAttributedString(
+            string: text, attributes: [.font: font, .foregroundColor: color])
+        words.draw(
+            at: NSPoint(
+                x: origin.x + place.x - words.size().width / 2,
+                y: origin.y + place.y - font.ascender))
     }
 
     private static func path(_ text: String, from origin: CGPoint) -> NSBezierPath {
@@ -108,6 +122,27 @@ extension Technique {
             case .accent: [.line("M 5 4 L 17 8 L 5 12")]
             case .heavyAccent: [.line("M 6 13 L 11 3 L 16 13")]
             case .staccato: [.dot(11, 8, 2.6)]
+            case .palmMute: [text("P.M.", 9.5, y: 11.500)]
+            case .letRing: [.italic("let r.", size: 11, x: 11, y: 11.500)]
+            case .tap: [text("Tap", 10, y: 11.500)]
+            case .slap: [text("Slap", 10, y: 11.500)]
+            case .pop: [text("Pop", 10, y: 11.500)]
+            // As on the tab: a downward strum goes from the low strings, at the bottom, up.
+            case .brushDown: [.line("M 11 14.500 L 11 2 M 7.500 5.500 L 11 2 L 14.500 5.500")]
+            case .brushUp: [.line("M 11 1.500 L 11 14 M 7.500 10.500 L 11 14 L 14.500 10.500")]
+            case .rolledDown:
+                [
+                    .line(
+                        "M 11 15 Q 7 13.500 11 12 Q 15 10.500 11 9 Q 7 7.500 11 6 L 11 2"
+                            + " M 7.500 5 L 11 1.500 L 14.500 5")
+                ]
+            case .rolledUp:
+                [
+                    .line(
+                        "M 11 1 Q 7 2.500 11 4 Q 15 5.500 11 7 Q 7 8.500 11 10 L 11 14"
+                            + " M 7.500 11 L 11 14.500 L 14.500 11")
+                ]
+            case .rasgueado: [text("Rasg.", 8.5, y: 11)]
             }
         return PanelSymbol(parts: parts)
     }
@@ -117,10 +152,11 @@ extension PanelSymbol {
     fileprivate static let vibrato = wave(3)
     fileprivate static let wideVibrato = wave(9)
 
-    /// The two halves of the panel, when there is no room for their names.
-    static let note = PanelSymbol(parts: [
-        .dot(8, 12, 2.8), .line("M 10.4 11.500 L 10.4 2 Q 11 5 15 6"),
-    ])
+    /// The parts of the panel, when there is no room for their names.
+    static let leftHand = PanelSymbol(parts: [.text("LH", size: 11, x: 11, y: 12)])
+    static let rightHand = PanelSymbol(parts: [.text("RH", size: 11, x: 11, y: 12)])
+    static let frettingFingers = PanelSymbol(parts: [.text("1 2", size: 11, x: 11, y: 12)])
+    static let pickingFingers = PanelSymbol(parts: [.italic("p i", size: 13, x: 11, y: 11.500)])
     static let bar = PanelSymbol(parts: [
         .line("M 3 2 L 3 14 M 19 2 L 19 14 M 3 4 L 19 4 M 3 8 L 19 8 M 3 12 L 19 12")
     ])

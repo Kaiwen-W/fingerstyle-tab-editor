@@ -99,7 +99,9 @@ import Testing
         full.tracks[0].measures[0].voices[0].beats[1].notes[0].effects = NoteEffects(
             flags1: 0x08, flags2: 0x02, trill: Trill(fret: 7, period: 2))
         full.tracks[0].measures[0].voices[0].beats[1].effects = BeatEffects(slap: 1)
-        for technique in Technique.allCases where technique != .grace && technique != .tie {
+        // Those of the whole beat, two of which are on this note: `RightHandEditingTests`.
+        for technique in Technique.allCases
+        where technique != .grace && technique != .tie && !technique.isForWholeBeat {
             var editor = editor(full)
             _ = editor.toggle(technique, at: at(1))
             #expect(editor.song != full)
@@ -205,7 +207,7 @@ import Testing
     }
 
     /// Every join in the user's songs follows these rules: taken off, each can be put back, and the
-    /// song is then exactly as it was.
+    /// song is then exactly as it was. (Those of the whole beat: `RightHandEditingTests`.)
     @Test(arguments: RepoFiles.realExamples)
     func everyTechniqueInTheRealSongsCanBePutBack(_ path: String) throws {
         let original = try GP5.read(Array(RepoFiles.data(path)))
@@ -219,7 +221,8 @@ import Testing
                     for note in beat.notes {
                         let cursor = TabCursor(
                             bar: bar, tick: tick, string: note.string, voice: voice, beat: index)
-                        for technique in editor.techniques(at: cursor)?.on ?? [] {
+                        for technique in editor.techniques(at: cursor)?.on ?? []
+                        where !technique.isForWholeBeat {
                             count += 1
                             #expect(editor.toggle(technique, at: cursor).changed)
                             #expect(editor.song != original)

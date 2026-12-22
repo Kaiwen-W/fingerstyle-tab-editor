@@ -1,8 +1,8 @@
 import AppKit
 import TabKit
 
-/// The Note half of the panel (S3.7, look B): every technique with its symbol, name and key, in
-/// groups; those the note at the cursor has are filled in. It follows the cursor.
+/// The techniques in the panel (S3.7, S3.8, look B), a list for each hand: symbol, name and key, in
+/// groups, with the hand's fingers at the end; those the note at the cursor has are filled in. It follows the cursor.
 final class TechniquePanelViewController: NSViewController {
     let titleLabel = BarPanelRow.small("")
     private(set) var buttons: [Technique: PanelButton] = [:]
@@ -10,25 +10,43 @@ final class TechniquePanelViewController: NSViewController {
     private(set) var bendButtons: [Int: PanelButton] = [:]
     /// Where a harmonic is touched, under the one the note has.
     private(set) var harmonicButtons: [Int: PanelButton] = [:]
+    /// The rows that ask for a finger, and the fingers themselves.
+    private(set) var fingerRows: [Technique.Hand: PanelButton] = [:]
+    private(set) var fingerButtons: [Finger: PanelButton] = [:]
+    /// Whose list is shown.
+    var hand = Technique.Hand.left {
+        didSet { if hand != oldValue { viewIfLoaded?.needsLayout = true } }
+    }
     private var headings: [NSTextField] = []
     private var dividers: [NSBox] = []
+    private let fingerHeading = TechniquePanelViewController.heading("Fingers")
+    private let fingerDivider = TechniquePanelViewController.divider()
+    /// What the last layout placed; the rest is hidden.
+    private var shown: Set<NSView> = []
     private let list = PanelListView()
 
     var onUse: ((Technique) -> Void)?
     var onBendSize: ((Int) -> Void)?
     var onHarmonicPlace: ((Technique, Int) -> Void)?
+    /// A finger was pressed, or the row that asks for one.
+    var onFinger: ((Finger) -> Void)?
+    var onAskForFinger: ((Technique.Hand) -> Void)?
 
     private var techniques = NoteTechniques()
 
     var detail = PanelDetail.namesAndKeys {
         didSet {
             guard detail != oldValue else { return }
-            for button in buttons.values { button.detail = detail }
+            for button in Array(buttons.values) + fingerRows.values { button.detail = detail }
             viewIfLoaded?.needsLayout = true
         }
     }
 
-    func show(_ techniques: NoteTechniques?, title: String, isActive: Bool) {
+    /// `asking`: the next key is a finger of this hand, so its row is filled in.
+    func show(
+        _ techniques: NoteTechniques?, title: String, isActive: Bool,
+        asking: Technique.Hand? = nil
+    ) {
         titleLabel.stringValue = title
         let has = techniques ?? NoteTechniques()
         // Always put right: a press that was refused has already flipped its button.
@@ -41,6 +59,12 @@ final class TechniquePanelViewController: NSViewController {
         for (frets, button) in harmonicButtons {
             button.state = has.harmonicFretsAbove == frets ? .on : .off
         }
+        for (finger, button) in fingerButtons {
+            button.state = has.fingers[finger.hand] == finger ? .on : .off
+        }
+        for (hand, row) in fingerRows {
+            row.state = has.fingers[hand] != nil || asking == hand ? .on : .off
+        }
         for button in allButtons { button.isActive = isActive }
         if has != self.techniques {
             self.techniques = has
@@ -49,7 +73,20 @@ final class TechniquePanelViewController: NSViewController {
     }
 
     private var allButtons: [PanelButton] {
-        Array(buttons.values) + bendButtons.values + harmonicButtons.values
+        Array(buttons.values) + bendButtons.values + harmonicButtons.values + fingerRows.values
+            + fingerButtons.values
+    }
+
+    private static func heading(_ text: String) -> NSTextField {
+        let heading = BarPanelRow.small(text)
+        heading.font = .systemFont(ofSize: 11, weight: .semibold)
+        return heading
+    }
+
+    private static func divider() -> NSBox {
+        let divider = NSBox()
+        divider.boxType = .separator
+        return divider
     }
 
     override func loadView() {
@@ -74,17 +111,24 @@ final class TechniquePanelViewController: NSViewController {
                     frets)
             }
         }
-        for group in Technique.groups {
-            let heading = BarPanelRow.small(group.title)
-            heading.font = .systemFont(ofSize: 11, weight: .semibold)
-            headings.append(heading)
-            let divider = NSBox()
-            divider.boxType = .separator
-            dividers.append(divider)
+        for hand in Technique.Hand.allCases {
+            fingerRows[hand] = PanelButton(
+                "\(hand.fingerTitle) finger", key: hand.fingerKeyLabel,
+                symbol: hand == .left ? .frettingFingers : .pickingFingers
+            ) { [weak self] in self?.onAskForFinger?(hand) }
+            for finger in Finger.all(of: hand) {
+                fingerButtons[finger] = PanelButton(
+                    finger.label ?? "", label: "\(hand.fingerTitle) finger \(finger.menuTitle)"
+                ) { [weak self] in self?.onFinger?(finger) }
+            }
+        }
+        // As many as the hand with the most groups needs.
+        for _ in 0..<(Technique.Hand.allCases.map { Technique.groups(of: $0).count }.max() ?? 0) {
+            headings.append(Self.heading(""))
+            dividers.append(Self.divider())
         }
         titleLabel.lineBreakMode = .byTruncatingTail
-        for button in Array(bendButtons.values) + harmonicButtons.values { button.isHidden = true }
-        list.add(headings + dividers + allButtons)
+        list.add(headings + dividers + [fingerHeading, fingerDivider] + allButtons)
         list.place = { [weak self] width in self?.placeRows(width: width) ?? 0 }
         let view = NSView(frame: NSRect(x: 0, y: 0, width: 244, height: 500))
         view.addSubview(titleLabel)
@@ -111,59 +155,78 @@ final class TechniquePanelViewController: NSViewController {
         let cell = isSymbols ? min(36, width - 12) : width - 20
         let left = isSymbols ? (width - CGFloat(columns) * 38 + 2) / 2 : 10
         var y: CGFloat = isSymbols ? 2 : 0
-        for (index, group) in Technique.groups.enumerated() {
-            headings[index].isHidden = isSymbols
-            dividers[index].isHidden = !isSymbols || index == 0
+        shown = []
+        func start(_ heading: NSTextField, _ divider: NSBox, isFirst: Bool) {
             if isSymbols {
-                dividers[index].frame = NSRect(x: 8, y: y + 2, width: width - 16, height: 1)
-                if index > 0 { y += 5 }
+                guard !isFirst else { return }
+                place(divider, NSRect(x: 8, y: y + 2, width: width - 16, height: 1))
+                y += 5
             } else {
-                headings[index].frame = NSRect(x: 18, y: y + 3, width: width - 30, height: 15)
+                place(heading, NSRect(x: 18, y: y + 3, width: width - 30, height: 15))
                 y += 19
             }
-            for (place, technique) in group.techniques.enumerated() {
-                let column = place % columns
-                buttons[technique]?.frame = NSRect(
-                    x: left + CGFloat(column) * 38, y: y, width: cell, height: PanelButton.height)
-                if column == columns - 1 || place == group.techniques.count - 1 {
+        }
+        for (index, group) in Technique.groups(of: hand).enumerated() {
+            start(headings[index], dividers[index], isFirst: index == 0)
+            headings[index].stringValue = group.title
+            for (number, technique) in group.techniques.enumerated() {
+                let column = number % columns
+                if let button = buttons[technique] {
+                    place(
+                        button,
+                        NSRect(
+                            x: left + CGFloat(column) * 38, y: y, width: cell,
+                            height: PanelButton.height))
+                }
+                if column == columns - 1 || number == group.techniques.count - 1 {
                     y += PanelButton.height
                 }
+                guard !isSymbols, techniques.on.contains(technique) else { continue }
                 if [.bend, .bendRelease].contains(technique) {
                     placeChoices(
-                        NoteEditor.bendSizes.compactMap { bendButtons[$0] }, under: technique,
-                        width: width, y: &y)
+                        NoteEditor.bendSizes.compactMap { bendButtons[$0] }, width: width, y: &y)
                 }
                 if [.artificialHarmonic, .tappedHarmonic].contains(technique) {
                     placeChoices(
                         NoteEditor.harmonicPlaces.compactMap { harmonicButtons[$0] },
-                        under: technique, width: width, y: &y)
+                        width: width, y: &y)
                 }
             }
         }
-        if !techniques.on.contains(.bend) && !techniques.on.contains(.bendRelease) || isSymbols {
-            for view in bendButtons.values { view.isHidden = true }
+        if let row = fingerRows[hand] {
+            start(fingerHeading, fingerDivider, isFirst: false)
+            place(row, NSRect(x: left, y: y, width: cell, height: PanelButton.height))
+            y += PanelButton.height
+            if !isSymbols {
+                placeChoices(
+                    Finger.all(of: hand).compactMap { fingerButtons[$0] }, width: width, y: &y)
+            }
         }
-        if techniques.harmonicFretsAbove == nil || isSymbols {
-            for view in harmonicButtons.values { view.isHidden = true }
+        for view in headings + dividers + [fingerHeading, fingerDivider] + allButtons {
+            let isHidden = !shown.contains(view)
+            if view.isHidden != isHidden { view.isHidden = isHidden }
         }
-        return y + 8
+        return y + 4
     }
 
-    /// A line of small choices under `technique`, only while the note has it.
-    private func placeChoices(
-        _ choices: [PanelButton], under technique: Technique, width: CGFloat, y: inout CGFloat
-    ) {
-        guard detail != .symbols, techniques.on.contains(technique) else { return }
+    private func place(_ view: NSView, _ frame: NSRect) {
+        view.frame = frame
+        shown.insert(view)
+    }
+
+    /// A line of small choices under a row.
+    private func placeChoices(_ choices: [PanelButton], width: CGFloat, y: inout CGFloat) {
         let left: CGFloat = 22
         // Two lines when the panel is too narrow for one.
         let room = width - left - 10
         let columns = room / CGFloat(choices.count) < 26 ? (choices.count + 1) / 2 : choices.count
         let step = min(36, room / CGFloat(columns))
         for (index, choice) in choices.enumerated() {
-            choice.isHidden = false
-            choice.frame = NSRect(
-                x: left + CGFloat(index % columns) * step,
-                y: y + 2 + CGFloat(index / columns) * 20, width: step - 2, height: 18)
+            place(
+                choice,
+                NSRect(
+                    x: left + CGFloat(index % columns) * step,
+                    y: y + 2 + CGFloat(index / columns) * 20, width: step - 2, height: 18))
         }
         y += 23 + CGFloat((choices.count - 1) / columns) * 20
     }

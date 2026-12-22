@@ -62,6 +62,11 @@ extension Beat {
         return nil
     }
 
+    /// GP5 stores a strum's speed, not whether it is rolled: a 16th or slower is a roll.
+    public var isRolled: Bool {
+        max(effects?.stroke?.up ?? 0, effects?.stroke?.down ?? 0) >= 4
+    }
+
     /// Length in ticks (a quarter note is 960). Empty beats take no time.
     public var ticks: Int {
         guard status != 0 else { return 0 }

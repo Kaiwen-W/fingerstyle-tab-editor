@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -121,8 +121,19 @@ _Last updated: 2026-12-22_
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 333 engine tests, 162 app passes (`out/s37/check.log`). Red logs `out/s37/red/`; pictures `out/s37/{panel,panel-medium,panel-narrow,bar,bar-narrow,grace-box,grace-added}-{light,dark}.png`; files `out/s37/written-*.gp5`, results `out/s37/files.log`.
 - `TabDocument.swift` gives two compiler warnings (lines 112 and 138) that don't fail the build. `66f217d` gives the same two.
 
+### S3.8 — Right hand, tuning and capo (2026-12-22)
+- The user chose B, 1a 2a 3a 4a from `out/s38/right-hand-designs.html` (made by Sonnet). Rules in plan.md S3.8.
+- Engine: ten new `Technique` cases with `isForWholeBeat`, `Technique.groups(of:)` per hand, `Finger`, `toggleFinger`, `fingerRefusal`; `Editing/TrackEditing.swift` (`TuningPreset`, `TrackSettings`, `setTuning`, `setCapo`).
+- App: `FingerKeys.swift` (F or ⇧F, then a finger), `TuningBox.swift` (box, and the button over the sidebar's tuning line), Left | Right | Bar in `SidePanelViewController`, a list per hand in `TechniquePanelViewController`, the menu's new items. The cursor's outline goes round fingers, grace notes and touch frets (`ScoreView.smallMarks`).
+- Red first: `out/s38/red/engine-red.log` (270 issues), `out/s38/red/app-red.log` (123 issues).
+- Older tests changed because the choice replaced what they checked: `TechniquePanelTests` looks for each technique in its hand's list, measures names in both lists, and leaves the right hand's keys to `RightHandPanelTests`; two loops in `TechniqueEditingTests` keep to the techniques they were written for (right-hand ones are covered in `RightHandEditingTests`).
+- Files: `out/s38/written-*.gp5` MATCH in PyGuitarPro and open in MuseScore (`out/s38/files.log`). Pictures: `out/s38/{right,right-medium,right-narrow,left-asking,outline,tuning}-{light,dark}.png`.
+- In Soft Spot 20 beats let only some of their notes ring: L twice there makes every note ring (⌘Z restores the file's own marks).
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 354 engine tests, 178 app passes (`out/s38/check.log`).
+
 ## Next
-- Ask before starting S3.8 (right hand and track); it needs a design page first.
+- S3.9 (selection, copy and paste), started with the user's OK on 2026-12-22: a design page first, then their choice. No tests or code before that.
+- Your checks for S3.8 in the real app, on a copy of a song: M L ⇧T ⌥S P D U ⇧D ⇧U ⌥R, F and ⇧F with a finger (above all on the real keyboard), Left | Right | Bar at several widths, clicking the tuning line, the arrows and ⌘Z in its box, Tuning… and Capo… in the Technique menu.
 - Your checks for S3.7 in the real app, on a copy of a song: the letter keys on the real keyboard (above all ⌥/ ⌥\ ⌥N), dragging the panel's edge in, out and shut, resting the pointer on a symbol, ⇧G and its box, the Technique menu.
 - Your checks for S3.6 in the real app, on a copy of a song: Tab, ⌥↑ ⌥↓, clicking Melody | Thumb, the Note menu's voice items, and writing a thumb part with numbers and →.
 - Your checks for S3.5 in the real app, on a copy of a song: ⌘↩ ⇧⌘↩ ⌘⌫ ⌘[ ⌘] ⇧⌘D, the keys that open the panel (above all ⇧⌘]), Tab through the panel, the Bar menu, and ⌘Z while the panel has the keyboard.
@@ -137,7 +148,7 @@ _Last updated: 2026-12-22_
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
-- From plan.md: paper size (M7), M8 hit codes, tuning-change behaviour (S3.8), lyrics rule (S4.4), playback scheduling (S5.0).
+- From plan.md: paper size (M7), M8 hit codes, lyrics rule (S4.4), playback scheduling (S5.0).
 
 ## Environment notes
 - `xcodebuild` prints "CoreSimulator is out of date" warnings: an iOS-simulator component on this Mac is older than Xcode 27.2 expects. Harmless for macOS builds; the scripts hide it. Fixing it means installing system components (ask the user first).

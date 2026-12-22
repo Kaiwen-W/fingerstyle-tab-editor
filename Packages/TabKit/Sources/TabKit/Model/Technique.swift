@@ -1,14 +1,23 @@
-/// The left-hand techniques and kinds of note that can be put on a note (S3.7), in the order the
-/// panel and the menu show them.
+/// The techniques and kinds of note that can be put on a note (S3.7, S3.8), in the order the panel
+/// and the menu show them.
 public enum Technique: CaseIterable, Sendable {
     case hammer, legatoSlide, shiftSlide, tie
     case slideInFromBelow, slideInFromAbove, slideOutUp, slideOutDown
     case bend, bendRelease, vibrato, wideVibrato
     case dead, ghost, grace
     case naturalHarmonic, artificialHarmonic, tappedHarmonic
+    case palmMute, letRing
+    case tap, slap, pop
+    case brushDown, brushUp, rolledDown, rolledUp, rasgueado
     case accent, heavyAccent, staccato
 
-    public static let groups: [(title: String, techniques: [Technique])] = [
+    public enum Hand: CaseIterable, Sendable { case left, right }
+
+    public static func groups(of hand: Hand) -> [(title: String, techniques: [Technique])] {
+        hand == .left ? leftGroups : rightGroups
+    }
+
+    private static let leftGroups: [(title: String, techniques: [Technique])] = [
         ("Joining notes", [.hammer, .legatoSlide, .shiftSlide, .tie]),
         (
             "Slides in and out",
@@ -17,11 +26,37 @@ public enum Technique: CaseIterable, Sendable {
         ("Bends and vibrato", [.bend, .bendRelease, .vibrato, .wideVibrato]),
         ("Kind of note", [.dead, .ghost, .grace]),
         ("Harmonics", [.naturalHarmonic, .artificialHarmonic, .tappedHarmonic]),
+    ]
+
+    private static let rightGroups: [(title: String, techniques: [Technique])] = [
+        ("Muting and ringing", [.palmMute, .letRing]),
+        ("Hitting the strings", [.tap, .slap, .pop]),
+        ("Strums", [.brushDown, .brushUp, .rolledDown, .rolledUp, .rasgueado]),
         ("How hard, how short", [.accent, .heavyAccent, .staccato]),
     ]
 
+    /// These are for everything the voice plays in the beat, not one note.
+    public var isForWholeBeat: Bool {
+        switch self {
+        case .palmMute, .letRing, .tap, .slap, .pop, .brushDown, .brushUp, .rolledDown, .rolledUp,
+            .rasgueado:
+            true
+        default: false
+        }
+    }
+
     public var title: String {
         switch self {
+        case .palmMute: "Palm mute"
+        case .letRing: "Let ring"
+        case .tap: "Tap"
+        case .slap: "Slap"
+        case .pop: "Pop"
+        case .brushDown: "Brush down"
+        case .brushUp: "Brush up"
+        case .rolledDown: "Rolled down"
+        case .rolledUp: "Rolled up"
+        case .rasgueado: "Rasgueado"
         case .hammer: "Hammer-on / pull-off"
         case .legatoSlide: "Legato slide"
         case .shiftSlide: "Shift slide"
@@ -47,6 +82,29 @@ public enum Technique: CaseIterable, Sendable {
     }
 }
 
+/// A finger that can be marked on a note: 1–4 or T (thumb) of the fretting hand, p, i, m or a of
+/// the picking hand.
+public struct Finger: Hashable, Sendable {
+    public var hand: Technique.Hand
+    /// As .gp5 stores it: 0 is the thumb (T, p).
+    public var value: Int8
+
+    public init(hand: Technique.Hand, value: Int8) {
+        self.hand = hand
+        self.value = value
+    }
+
+    public static func all(of hand: Technique.Hand) -> [Finger] {
+        (hand == .left ? [1, 2, 3, 4, 0] : [0, 1, 2, 3]).map { Finger(hand: hand, value: $0) }
+    }
+
+    /// As written on the tab; nil for a finger the tab has no sign for.
+    public var label: String? {
+        let labels = hand == .left ? ["T", "1", "2", "3", "4"] : ["p", "i", "m", "a"]
+        return labels.indices.contains(Int(value)) ? labels[Int(value)] : nil
+    }
+}
+
 /// What a note has, for the panel, the menu's ticks and the status bar.
 public struct NoteTechniques: Equatable, Sendable {
     public var on: Set<Technique> = []
@@ -54,6 +112,8 @@ public struct NoteTechniques: Equatable, Sendable {
     public var bendQuarterTones: Int?
     /// How far above the note an artificial or tapped harmonic is touched: 12, 7 or 5 usually.
     public var harmonicFretsAbove: Int?
+    /// The finger marked for each hand.
+    public var fingers: [Technique.Hand: Finger] = [:]
 
     public init() {}
 
@@ -76,7 +136,13 @@ public struct NoteTechniques: Equatable, Sendable {
             (.accent, note.isAccent), (.heavyAccent, note.isHeavyAccent),
             (.staccato, effects.isStaccato),
         ]
-        on = Set(has.filter(\.1).map(\.0))
+        on = Set(has.filter(\.1).map(\.0)).union(beat.wholeBeatTechniques)
+        for (hand, value) in [
+            (Technique.Hand.left, note.fingering?.left), (.right, note.fingering?.right),
+        ] {
+            let finger = value.map { Finger(hand: hand, value: $0) }
+            if let finger, finger.label != nil { fingers[hand] = finger }
+        }
         bendQuarterTones = shape?.quarterTones
         switch effects.harmonic {
         case .tapped(let touched):
@@ -104,8 +170,36 @@ public struct NoteTechniques: Equatable, Sendable {
             default: return technique.title.lowercased()
             }
         }
-        let text = names.joined(separator: ", ")
+        let marks = Technique.Hand.allCases.compactMap { hand in
+            fingers[hand]?.label.map {
+                (hand == .left ? "fretting finger " : "picking finger ") + $0
+            }
+        }
+        let text = (names + marks).joined(separator: ", ")
         return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}
+
+extension Beat {
+    /// The techniques of the whole beat, as the tab writes them: P.M. and let ring are written
+    /// for the beat when any of its notes has them.
+    var wholeBeatTechniques: Set<Technique> {
+        var on: Set<Technique> = []
+        if notes.contains(where: { $0.effects?.isPalmMute == true }) { on.insert(.palmMute) }
+        if notes.contains(where: { $0.effects?.isLetRing == true }) { on.insert(.letRing) }
+        switch effects?.slap {
+        case 1: on.insert(.tap)
+        case 2: on.insert(.slap)
+        case 3: on.insert(.pop)
+        default: break
+        }
+        switch strum {
+        case .down: on.insert(isRolled ? .rolledDown : .brushDown)
+        case .up: on.insert(isRolled ? .rolledUp : .brushUp)
+        case nil: break
+        }
+        if effects?.isRasgueado == true { on.insert(.rasgueado) }
+        return on
     }
 }
 
@@ -150,11 +244,17 @@ extension Harmonic {
     /// GP5 stores the sounding pitch class and octave of an artificial harmonic. Touched 12 frets
     /// above the note it sounds an octave up; 7 frets, an octave and a fifth; 5, two octaves.
     static func artificial(fretsAbove: Int, playedPitch: Int) -> Harmonic {
-        let pitch = ((playedPitch + (fretsAbove == 7 ? 7 : 0)) % 12 + 12) % 12
+        .artificial(
+            pitch: playedPitch + (fretsAbove == 7 ? 7 : 0), octave: fretsAbove == 5 ? 2 : 1)
+    }
+
+    /// Stored as a white key, sharpened for a black one.
+    static func artificial(pitch: Int, octave: UInt8) -> Harmonic {
+        let pitch = (pitch % 12 + 12) % 12
         let isBlackKey = [1, 3, 6, 8, 10].contains(pitch)
         return .artificial(
             semitone: UInt8(isBlackKey ? pitch - 1 : pitch), accidental: isBlackKey ? 1 : 0,
-            octave: fretsAbove == 5 ? 2 : 1)
+            octave: octave)
     }
 
     /// Where it is touched. 12 for combinations whose touch point GP5 doesn't tell us.

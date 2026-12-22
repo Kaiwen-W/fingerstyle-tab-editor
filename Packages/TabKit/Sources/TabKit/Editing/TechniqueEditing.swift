@@ -9,6 +9,7 @@ extension NoteEditor {
     public static let harmonicPlaces = [12, 7, 5]
 
     private static let noNote = "There is no note here."
+    private static let held = "This note is held. Use the note it starts from."
 
     /// What the note at the cursor has; nil where there is none.
     public func techniques(at cursor: TabCursor) -> NoteTechniques? {
@@ -28,9 +29,12 @@ extension NoteEditor {
             return Self.noNote
         }
         if has.on.contains(technique) { return nil }
-        if place.note.value?.isTie == true {
-            return "This note is held. Use the note it starts from."
-        }
+        // One for the whole beat goes on its played notes, if it has any.
+        let isHeld =
+            technique.isForWholeBeat
+            ? place.beat.notes.allSatisfy { $0.value?.isTie == true }
+            : place.note.value?.isTie == true
+        if isHeld { return Self.held }
         switch technique {
         case .hammer, .legatoSlide, .shiftSlide:
             switch noteAfter(place, at: cursor) {
@@ -144,6 +148,27 @@ extension NoteEditor {
         }
     }
 
+    /// Why no finger can be marked here; nil when one can.
+    public func fingerRefusal(at cursor: TabCursor) -> String? {
+        guard let place = place(at: cursor) else { return Self.noNote }
+        return place.note.value?.isTie == true ? Self.held : nil
+    }
+
+    /// Marks the note with a finger, or takes that finger off.
+    public mutating func toggleFinger(_ finger: Finger, at cursor: TabCursor) -> EditOutcome {
+        stopTyping()
+        guard let place = place(at: cursor) else { return refuse(Self.noNote, at: cursor) }
+        var fingering = place.note.fingering ?? Fingering(left: -1, right: -1)
+        let hand: WritableKeyPath<Fingering, Int8> = finger.hand == .left ? \.left : \.right
+        let isOn = fingering[keyPath: hand] == finger.value
+        if !isOn, place.note.value?.isTie == true { return refuse(Self.held, at: cursor) }
+        fingering[keyPath: hand] = isOn ? -1 : finger.value
+        let isEmpty = fingering == Fingering(left: -1, right: -1)
+        return change(
+            named: finger.hand == .left ? "Fretting Finger" : "Picking Finger", at: cursor
+        ) { note, _ in note.fingering = isEmpty ? nil : fingering }
+    }
+
     // MARK: Ties
 
     /// The beat a tie at the cursor would hold a note from, and that note.
@@ -233,12 +258,22 @@ extension NoteEditor {
         if let position = beat.notes.firstIndex(where: { $0.string == cursor.string }) {
             // Its own techniques would no longer be drawn, so none is left hidden on it.
             var note = beat.notes[position]
-            for technique in Technique.allCases where technique != .tie && technique != .wideVibrato
-            {
+            for technique in Technique.allCases
+            where technique != .tie && technique != .wideVibrato && !technique.isForWholeBeat {
                 Self.set(technique, false, on: &note, in: &beat)
             }
+            note.changeEffects { effects in
+                for technique in [Technique.palmMute, .letRing] {
+                    effects.setBit(of: technique, false)
+                }
+            }
+            note.fingering = nil
             note.value = held
             beat.notes[position] = note
+            // Nothing is played in the beat any more: no strum or slap either.
+            if beat.notes.allSatisfy({ $0.value?.isTie == true }) {
+                for technique in beat.wholeBeatTechniques { beat.set(technique, false) }
+            }
         } else {
             beat.notes.append(new)
             beat.notes.sort { $0.string < $1.string }
@@ -326,6 +361,12 @@ extension NoteEditor {
         _ technique: Technique, at cursor: TabCursor,
         _ edit: (inout Note, inout Beat) -> Void
     ) -> EditOutcome {
+        change(named: technique.title, at: cursor, edit)
+    }
+
+    private mutating func change(
+        named name: String, at cursor: TabCursor, _ edit: (inout Note, inout Beat) -> Void
+    ) -> EditOutcome {
         guard let place = place(at: cursor) else { return refuse(Self.noNote, at: cursor) }
         var note = place.note
         var beat = place.beat
@@ -336,7 +377,7 @@ extension NoteEditor {
         guard changed != song else {
             return EditOutcome(song: song, cursor: cursor, changed: false)
         }
-        record(technique.title, after: changed, cursorBefore: cursor, cursorAfter: cursor)
+        record(name, after: changed, cursorBefore: cursor, cursorAfter: cursor)
         return EditOutcome(song: song, cursor: cursor, changed: true)
     }
 
@@ -345,6 +386,11 @@ extension NoteEditor {
     private static func set(
         _ technique: Technique, _ isOn: Bool, on note: inout Note, in beat: inout Beat
     ) {
+        if technique.isForWholeBeat {
+            beat.set(technique, isOn)
+            if let same = beat.notes.first(where: { $0.string == note.string }) { note = same }
+            return
+        }
         switch technique {
         case .vibrato where isOn: beat.setWideVibrato(false)
         case .wideVibrato:
@@ -412,7 +458,9 @@ extension NoteEditor {
         case .grace: if !isOn { note.changeEffects { $0.grace = nil } }
         case .artificialHarmonic, .tappedHarmonic:
             if !isOn { note.changeEffects { $0.harmonic = nil } }
-        case .wideVibrato, .tie: break
+        case .wideVibrato, .tie, .palmMute, .letRing, .tap, .slap, .pop, .brushDown, .brushUp,
+            .rolledDown, .rolledUp, .rasgueado:
+            break
         }
     }
 }
@@ -447,7 +495,54 @@ extension Note {
     }
 }
 
+extension NoteEffects {
+    /// Palm mute and let ring.
+    fileprivate mutating func setBit(of technique: Technique, _ isOn: Bool) {
+        switch technique {
+        case .palmMute: flags2 = flags2 & ~0x02 | (isOn ? 0x02 : 0)
+        case .letRing: flags1 = flags1 & ~0x08 | (isOn ? 0x08 : 0)
+        default: break
+        }
+    }
+}
+
 extension Beat {
+    /// One of the techniques for the whole beat. Those of its kind replace each other; held notes
+    /// don't get any.
+    fileprivate mutating func set(_ technique: Technique, _ isOn: Bool) {
+        var after = effects ?? BeatEffects()
+        switch technique {
+        case .palmMute, .letRing:
+            for position in notes.indices where !isOn || notes[position].value?.isTie != true {
+                notes[position].changeEffects { $0.setBit(of: technique, isOn) }
+            }
+        case .tap: after.slap = isOn ? 1 : nil
+        case .slap: after.slap = isOn ? 2 : nil
+        case .pop: after.slap = isOn ? 3 : nil
+        // The speed is a 64th for a brush, as in the user's songs, and a 16th for a roll; .gp5
+        // has the two bytes swapped (see `strum`).
+        case .brushDown: after.stroke = isOn ? Stroke(down: 0, up: 2) : nil
+        case .brushUp: after.stroke = isOn ? Stroke(down: 2, up: 0) : nil
+        case .rolledDown: after.stroke = isOn ? Stroke(down: 0, up: 4) : nil
+        case .rolledUp: after.stroke = isOn ? Stroke(down: 4, up: 0) : nil
+        case .rasgueado: after.flags2 = after.flags2 & ~0x01 | (isOn ? 0x01 : 0)
+        default: return
+        }
+        if after != effects ?? BeatEffects() {
+            effects = after == BeatEffects() ? nil : after
+        }
+    }
+
+    /// Palm mute and let ring for a note added to the beat, when the beat has them.
+    mutating func matchWholeBeat(onString string: Int) {
+        for technique in [Technique.palmMute, .letRing]
+        where wholeBeatTechniques.contains(technique) {
+            for position in notes.indices where notes[position].string == string {
+                notes[position].changeEffects { $0.setBit(of: technique, true) }
+            }
+        }
+    }
+
     fileprivate mutating func setWideVibrato(_ isOn: Bool) {
         guard (effects?.isVibrato ?? false) != isOn else { return }
         var after = effects ?? BeatEffects()

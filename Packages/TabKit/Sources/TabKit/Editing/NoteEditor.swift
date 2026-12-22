@@ -235,6 +235,7 @@ public struct NoteEditor: Sendable {
                             in: song.tracks[track]))
                 beat.notes.append(note)
                 beat.notes.sort { $0.string < $1.string }
+                beat.matchWholeBeat(onString: cursor.string)
             }
             changed.tracks[track].measures[cursor.bar].voices[cursor.voice].beats[index] = beat
             // The held notes after it are the same note ringing on: they take the new fret.

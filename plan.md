@@ -105,7 +105,7 @@ Raw           byte blobs for any section we read but don't interpret
 4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
 5. Lyrics rule (do syllables skip rests and tied notes?): settled in S1.0/S4.4 using MuseScore's importer as the reference.
 6. Playback scheduling (`AVAudioSequencer` or our own scheduler): settled in the S5.0 spike.
-7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled in S3.8.
+7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled (S3.8, 2026-12-22): keep the frets.
 8. ~~Chord names stored as plain beat text?~~ **Decided 2026-12-17:** chord-like beat text (e.g. `Cmaj7` in `no-punctuation.gp5`) is shown like a chord name, and the app offers to convert it into real GP5 chords (S4.3). MuseScore showing chord names as plain text is acceptable.
 
 ## 3. Milestones
@@ -476,9 +476,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh TechniqueEditingTests` · `scripts/test-app.sh` · `scripts/compare.sh out/s37/written-techniques.gp5`
 
 **S3.8 Techniques toolbar and shortcuts: right hand, tuning, capo**
-- Tests first (`TechniqueEditingTests`, `TrackEditingTests`): each S2.7 technique (chords are S4.3), tuning and capo edits, the same way as S3.7.
-- [ ] Tests pass; the tuning-change behaviour (open question 7) is agreed and tested.
-- Prove: `scripts/test.sh TechniqueEditingTests` · `scripts/test.sh TrackEditingTests`
+- Your choices (2026-12-22) from `out/s38/right-hand-designs.html` (made by Sonnet): B plus 1a 2a 3a 4a:
+  - B: the panel's switch becomes Left | Right | Bar, a list for each hand. Accent, heavy accent and staccato move to Right. Each hand's list ends with its fingers.
+  - 1a: tuning and capo are changed in a small box that opens from the tuning line in the left sidebar, or from Tuning… and Capo… in the Technique menu
+  - 2a: a new tuning keeps the fret numbers, so the notes sound different (open question 7)
+  - 3a: M and L are for every note the voice plays in the beat
+  - 4a: F (or ⇧F) and a finger mark one note, then the keys are as before
+- Rules, as on the page: one undo step per press; the same key takes it off; tap, slap and pop replace each other, and so do the four strums; all of these are for the whole beat; a capo never changes fret numbers; adding a finger turns on View › Show Fingering on Tab; other tracks don't change.
+- Settled while planning: a new brush is stored as fast as those in your two songs (a 64th), a rolled chord as a 16th; a note typed into a muted or ringing beat is muted or rings too; a beat where every note is held takes none of these; an artificial harmonic keeps its touch fret when the tuning changes; the thumb of the fretting hand is written T on the tab (it wasn't drawn before); the cursor's outline goes round finger, grace and harmonic numbers instead of across them.
+- Tests first (`TechniqueEditingTests`, `RightHandEditingTests`, `TrackEditingTests`; app `RightHandPanelTests`, `TuningBoxTests`): each S2.7 technique (chords are S4.3), tuning and capo edits, the same way as S3.7.
+- [x] Tests pass; the tuning-change behaviour (open question 7) is agreed and tested.
+- Prove: `scripts/test.sh RightHandEditingTests` · `scripts/test.sh TrackEditingTests` · `scripts/test-app.sh`
 
 **S3.9 Selection, copy/cut/paste**
 - Tests first (`ClipboardTests`): Shift+arrows select beats and bars; copy/cut/paste within a file and between files; undoable.

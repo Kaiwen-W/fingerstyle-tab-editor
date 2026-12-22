@@ -23,9 +23,7 @@ extension LayoutBuilder {
                 }
             rasgueado = effects?.isRasgueado == true
             direction = beat.strum
-            // GP5 stores speed, not a separate roll flag. Sixteenth or slower is a roll.
-            let stroke = effects?.stroke
-            rolled = max(stroke?.up ?? 0, stroke?.down ?? 0) >= 4
+            rolled = beat.isRolled
             chord = beat.chord
             ring = beat.notes.contains { $0.effects?.isLetRing == true }
             mute = beat.notes.contains { $0.effects?.isPalmMute == true }
@@ -93,9 +91,9 @@ extension LayoutBuilder {
 
     private func fingerNames(_ note: Note) -> (left: String?, right: String?) {
         guard style.showTabFingering, let f = note.fingering else { return (nil, nil) }
-        let left = (1...4).contains(f.left) ? String(f.left) : nil
-        let right = (0...3).contains(f.right) ? ["p", "i", "m", "a"][Int(f.right)] : nil
-        return (left, right)
+        return (
+            Finger(hand: .left, value: f.left).label, Finger(hand: .right, value: f.right).label
+        )
     }
 
     func fingerRoom(_ note: Note) -> (left: CGFloat, right: CGFloat) {

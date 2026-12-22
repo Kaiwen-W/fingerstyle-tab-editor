@@ -40,6 +40,18 @@ final class VoiceSwitch: NSSegmentedControl {
 
     private var naturalWidth: CGFloat = 0
 
+    /// Shares `room` out, up to `widest` for each choice, and returns the width it takes. The
+    /// choices are as wide as they are drawn, so clicks land on the right one.
+    func fit(room: CGFloat, widest: CGFloat) -> CGFloat {
+        let each = min(widest, (room / CGFloat(segmentCount)).rounded(.down) - 2)
+        if width(forSegment: 0) != each {
+            for segment in 0..<segmentCount { setWidth(each, forSegment: segment) }
+            naturalWidth = CGFloat(segmentCount) * (each + 2)
+            invalidateIntrinsicContentSize()
+        }
+        return naturalWidth
+    }
+
     override var intrinsicContentSize: NSSize { NSSize(width: naturalWidth, height: 20) }
 }
 

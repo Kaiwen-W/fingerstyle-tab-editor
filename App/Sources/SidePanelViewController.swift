@@ -2,10 +2,11 @@ import AppKit
 import TabKit
 
 /// The panel down the right of the song window, shared by the techniques of the note at the
-/// cursor and the settings of its bar (S3.7): Note | Bar at the top. Its edge can be dragged; as
-/// it narrows the keys go, then all the text, and only symbols are left.
+/// cursor, a list for each hand, and the settings of its bar (S3.7, S3.8): Left | Right | Bar at
+/// the top. Its edge can be dragged; as it narrows the keys go, then all the text, and only symbols are left.
 final class SidePanelViewController: NSViewController {
-    enum Tab { case note, bar }
+    enum Tab { case left, right, bar }
+    private static let tabs = [Tab.left, .right, .bar]
 
     static let narrowest: CGFloat = 52
     static let widest: CGFloat = 340
@@ -13,8 +14,8 @@ final class SidePanelViewController: NSViewController {
     private static let narrowestBarControls: CGFloat = 216
 
     let tabSwitch = VoiceSwitch(
-        ["Note", "Bar"], segmentWidth: 62, label: "Panel",
-        toolTip: "What the panel shows: the note at the cursor, or its bar")
+        ["Left", "Right", "Bar"], segmentWidth: 56, label: "Panel",
+        toolTip: "What the panel shows: the left hand’s techniques, the right hand’s, or the bar")
     let techniques = TechniquePanelViewController()
     let bar: BarPanelViewController
     private(set) var barSymbols: [BarPanelViewController.Row: PanelButton] = [:]
@@ -22,10 +23,16 @@ final class SidePanelViewController: NSViewController {
     private let barList = PanelListView()
     private var tabSymbols: [PanelButton] = []
 
-    var tab = Tab.note {
-        didSet { if tab != oldValue { showTab() } }
+    var tab = Tab.left {
+        didSet {
+            guard tab != oldValue else { return }
+            if tab != .bar { handTab = tab }
+            showTab()
+        }
     }
-    /// Note or Bar was clicked.
+    /// Left or Right, whichever was shown last.
+    private(set) var handTab = Tab.left
+    /// Left, Right or Bar was clicked.
     var onTab: ((Tab) -> Void)?
     /// A setting's symbol was clicked while there was no room for its controls.
     var onOpenRow: ((BarPanelViewController.Row) -> Void)?
@@ -44,7 +51,10 @@ final class SidePanelViewController: NSViewController {
         tabSwitch.target = self
         tabSwitch.action = #selector(tabClicked)
         tabSymbols = [
-            PanelButton("Note", symbol: .note) { [weak self] in self?.choose(.note) },
+            PanelButton("Left hand", symbol: .leftHand) { [weak self] in self?.choose(.left) },
+            PanelButton("Right hand", symbol: .rightHand) { [weak self] in
+                self?.choose(.right)
+            },
             PanelButton("Bar", symbol: .bar) { [weak self] in self?.choose(.bar) },
         ]
         for button in tabSymbols { button.detail = .symbols }
@@ -72,12 +82,14 @@ final class SidePanelViewController: NSViewController {
     }
 
     @objc private func tabClicked(_ sender: NSSegmentedControl) {
-        choose(sender.selectedSegment == 1 ? .bar : .note)
+        guard Self.tabs.indices.contains(sender.selectedSegment) else { return }
+        choose(Self.tabs[sender.selectedSegment])
     }
 
     private func showTab() {
-        tabSwitch.selectedSegment = tab == .note ? 0 : 1
-        for (button, own) in zip(tabSymbols, [Tab.note, .bar]) {
+        tabSwitch.selectedSegment = Self.tabs.firstIndex(of: tab) ?? 0
+        techniques.hand = handTab == .right ? .right : .left
+        for (button, own) in zip(tabSymbols, Self.tabs) {
             button.state = tab == own ? .on : .off
         }
         guard isViewLoaded else { return }
@@ -113,7 +125,7 @@ final class SidePanelViewController: NSViewController {
             }
             top -= 7
         } else {
-            let width = min(tabSwitch.intrinsicContentSize.width, bounds.width - 52)
+            let width = tabSwitch.fit(room: bounds.width - 52, widest: 56)
             tabSwitch.frame = NSRect(x: 12, y: top - 31, width: width, height: 20)
             closeButton.frame = NSRect(x: bounds.maxX - 34, y: top - 33, width: 24, height: 24)
             top -= 38
@@ -121,7 +133,7 @@ final class SidePanelViewController: NSViewController {
         let rest = NSRect(x: 0, y: 0, width: bounds.width, height: max(0, top))
         let hasBarControls = bounds.width >= Self.narrowestBarControls
         techniques.detail = detail
-        techniques.view.isHidden = tab != .note
+        techniques.view.isHidden = tab == .bar
         techniques.view.frame = rest
         bar.view.isHidden = tab != .bar || !hasBarControls
         bar.view.frame = NSRect(

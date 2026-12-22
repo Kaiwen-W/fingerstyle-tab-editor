@@ -18,7 +18,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     private var panelWidth = BarPanelViewController.width
     var isPanelOpen: Bool { !panelItem.isCollapsed }
     var isBarPanelOpen: Bool { isPanelOpen && sidePanel.tab == .bar }
-    var isTechniquePanelOpen: Bool { isPanelOpen && sidePanel.tab == .note }
+    var isTechniquePanelOpen: Bool { isPanelOpen && sidePanel.tab != .bar }
     /// For the window title (note edits don't change it).
     private let header: SongHeader
     private let rhythmSetting: RhythmSetting
@@ -148,7 +148,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         score.onEditBar = { [weak self] row in self?.openBarPanel(at: row) }
         score.onToggleBarPanel = { [weak self] in self?.toggle(.bar) }
         score.isBarPanelOpen = { [weak self] in self?.isBarPanelOpen ?? false }
-        score.onToggleTechniquePanel = { [weak self] in self?.toggle(.note) }
+        score.onToggleTechniquePanel = { [weak self] in self.map { $0.toggle($0.sidePanel.handTab) }
+        }
         score.isTechniquePanelOpen = { [weak self] in self?.isTechniquePanelOpen ?? false }
         barPanel.onEdit = { [weak self] edit in self?.score.edit(edit) ?? false }
         barPanel.onLeave = { [weak self] in self?.focusTab() }
@@ -162,6 +163,12 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         techniques.onHarmonicPlace = { [weak self] technique, frets in
             self?.score.setHarmonic(technique, fretsAbove: frets)
         }
+        techniques.onFinger = { [weak self] finger in self?.score.use(finger) }
+        techniques.onAskForFinger = { [weak self] hand in self?.score.askForFinger(of: hand) }
+        // A finger just marked is seen, in every window.
+        score.onFingerAdded = { [weak self] in self?.techniqueSetting.showTabFingering = true }
+        sidebar.onTuning = { [weak self] in self?.score.toggleTuningBox() }
+        score.tuningLine = { [weak self] in self?.sidebar.tuningButton }
         NotificationCenter.default.addObserver(
             self, selector: #selector(panelResized),
             name: NSSplitView.didResizeSubviewsNotification, object: split.splitView)
@@ -257,7 +264,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidePanel.showActive(score.scoreView.isActive)
         sidePanel.techniques.show(
             score.editor.techniques(at: score.cursor),
-            title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive)
+            title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive,
+            asking: score.waitingHand)
         if let settings = score.editor.barSettings(at: score.cursor.bar) {
             barPanel.show(settings)
         }

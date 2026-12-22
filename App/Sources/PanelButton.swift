@@ -26,6 +26,8 @@ final class PanelButton: NSButton {
     var isActive = true {
         didSet { if isActive != oldValue { needsDisplay = true } }
     }
+    /// A line of a list: its name at the left, no outline, no symbol.
+    var isListItem = false
     private var isPointedAt = false {
         didSet { if isPointedAt != oldValue { needsDisplay = true } }
     }
@@ -99,7 +101,7 @@ final class PanelButton: NSButton {
             NSColor.quaternaryLabelColor.setFill()
             box.fill()
         }
-        if symbol == nil, !isOn {
+        if symbol == nil, !isOn, !isListItem {
             NSColor.separatorColor.setStroke()
             box.stroke()
         }
@@ -107,10 +109,11 @@ final class PanelButton: NSButton {
             isOn && isActive ? NSColor.alternateSelectedControlTextColor : NSColor.labelColor
         let words = shownWords
         guard let symbol else {
-            let text = Self.text(name, size: 11, color: color)
+            let text = Self.text(
+                name, size: isListItem ? 12 : 11, color: isEnabled ? color : .tertiaryLabelColor)
             text.draw(
                 at: NSPoint(
-                    x: bounds.midX - text.size().width / 2,
+                    x: isListItem ? 8 : bounds.midX - text.size().width / 2,
                     y: bounds.midY - text.size().height / 2))
             return
         }

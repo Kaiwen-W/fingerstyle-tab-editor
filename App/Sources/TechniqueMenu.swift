@@ -2,7 +2,7 @@ import AppKit
 import TabKit
 
 extension Technique {
-    /// Its key, as in plan.md §5 (S3.7).
+    /// Its key, as in plan.md §5 (S3.7, S3.8).
     var key: KeyStroke {
         let (character, modifiers): (Character, KeyStroke.Modifiers) =
             switch self {
@@ -27,6 +27,16 @@ extension Technique {
             case .accent: ("a", [])
             case .heavyAccent: ("a", .shift)
             case .staccato: ("k", [])
+            case .palmMute: ("m", [])
+            case .letRing: ("l", [])
+            case .tap: ("t", .shift)
+            case .slap: ("s", .option)
+            case .pop: ("p", [])
+            case .brushDown: ("d", [])
+            case .brushUp: ("u", [])
+            case .rolledDown: ("d", .shift)
+            case .rolledUp: ("u", .shift)
+            case .rasgueado: ("r", .option)
             }
         return KeyStroke(.character(character), modifiers)
     }
@@ -58,7 +68,7 @@ enum TechniqueMenu {
     static func make() -> NSMenu {
         typealias Score = ScoreViewController
         let menu = ShowsKeysOnlyMenu(title: "Technique")
-        for group in Technique.groups {
+        for group in Technique.groups(of: .left) + Technique.groups(of: .right) {
             for technique in group.techniques {
                 let item = menu.addItem(
                     withTitle: technique.title, action: #selector(Score.toggleTechnique(_:)),
@@ -83,9 +93,32 @@ enum TechniqueMenu {
             }
             menu.addItem(.separator())
         }
+        for hand in Technique.Hand.allCases {
+            let title = "\(hand.fingerTitle) Finger (\(hand.fingerKeyLabel))"
+            menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu =
+                fingerMenu(hand)
+        }
+        menu.addItem(.separator())
+        for (title, row) in [("Tuning…", 6), ("Capo…", TuningBox.capoRow)] {
+            menu.addItem(
+                withTitle: title, action: #selector(Score.showTuningBox(_:)), keyEquivalent: ""
+            ).tag = row
+        }
+        menu.addItem(.separator())
         menu.addItem(
             withTitle: "Show Technique Panel",
             action: #selector(Score.toggleTechniquePanel(_:)), keyEquivalent: "")
+        return menu
+    }
+
+    private static func fingerMenu(_ hand: Technique.Hand) -> NSMenu {
+        let menu = NSMenu(title: "\(hand.fingerTitle) Finger")
+        for finger in Finger.all(of: hand) {
+            menu.addItem(
+                withTitle: finger.menuTitle,
+                action: #selector(ScoreViewController.toggleFinger(_:)), keyEquivalent: ""
+            ).tag = finger.tag
+        }
         return menu
     }
 
@@ -144,6 +177,10 @@ extension ScoreViewController {
 
     /// The keys of the Technique menu. Returns false for any other key.
     func handleTechniqueKey(_ key: KeyStroke) -> Bool {
+        if key.key == .character("f"), key.modifiers.isSubset(of: .shift) {
+            askForFinger(of: key.modifiers.isEmpty ? .left : .right)
+            return true
+        }
         guard let technique = Technique.allCases.first(where: { $0.key == key }) else {
             return false
         }
@@ -164,6 +201,9 @@ extension ScoreViewController {
             let technique = item.tag < 0 ? Technique.tappedHarmonic : .artificialHarmonic
             isOn =
                 has?.on.contains(technique) == true && has?.harmonicFretsAbove == abs(item.tag)
+        case #selector(toggleFinger(_:)):
+            isOn = Finger(tag: item.tag).map { has?.fingers[$0.hand] == $0 } == true
+        case #selector(showTuningBox(_:)): break
         case #selector(toggleTechniquePanel(_:)):
             item.title =
                 isTechniquePanelOpen?() == true ? "Hide Technique Panel" : "Show Technique Panel"

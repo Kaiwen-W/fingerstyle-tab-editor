@@ -74,7 +74,9 @@ import Testing
                 controller.score.editor.techniques(at: controller.score.cursor)?.bendQuarterTones)
         }
         #expect(sizes == [2, 4, 6, nil])
-        #expect(Set(keys.map(\.1)).union([.bend, .grace]) == Set(Technique.allCases))
+        // The right hand's are in `RightHandPanelTests`.
+        let others = Technique.allCases.filter { !$0.isForWholeBeat }
+        #expect(Set(keys.map(\.1)).union([.bend, .grace]) == Set(others))
     }
 
     @Test func theStatusBarSaysWhatTheNoteHasAndWhyNothingHappened() throws {
@@ -139,10 +141,17 @@ import Testing
         try open(controller)
         let panel = controller.sidePanel
         #expect(panel.view.frame.width == BarPanelViewController.width)
-        #expect(panel.tab == .note)
+        #expect(panel.tab == .left)
         #expect(panel.techniques.titleLabel.stringValue == "Fret 5 on the B string")
         for technique in Technique.allCases {
+            // In its hand's list (S3.8).
+            let isRight = Technique.groups(of: .right).contains {
+                $0.techniques.contains(technique)
+            }
+            panel.onTab?(isRight ? .right : .left)
+            window.layoutIfNeeded()
             let button = try #require(panel.techniques.buttons[technique])
+            #expect(!button.isHiddenOrHasHiddenAncestor)
             #expect(button.shownWords == [technique.title, technique.keyLabel])
             #expect(!technique.keyLabel.isEmpty)
             #expect(button.toolTip == "\(technique.title) (\(technique.keyLabel))")
@@ -234,7 +243,7 @@ import Testing
         press("esc", in: window)
         panel.tabSwitch.selectedSegment = 0
         panel.tabSwitch.sendAction(panel.tabSwitch.action, to: panel.tabSwitch.target)
-        #expect(panel.tab == .note && !controller.isBarPanelOpen && controller.isPanelOpen)
+        #expect(panel.tab == .left && !controller.isBarPanelOpen && controller.isPanelOpen)
         #expect(controller.barPanel.view.isHiddenOrHasHiddenAncestor)
         #expect(!panel.techniques.view.isHiddenOrHasHiddenAncestor)
         // Show Bar Panel turns to it; Show Technique Panel turns back, and then hides it.
@@ -244,7 +253,7 @@ import Testing
         let action = try #require(item.action)
         #expect(controller.score.validateMenuItem(item) && item.title == "Show Technique Panel")
         _ = NSApp.sendAction(action, to: controller.score, from: item)
-        #expect(panel.tab == .note && controller.isPanelOpen)
+        #expect(panel.tab == .left && controller.isPanelOpen)
         #expect(controller.score.validateMenuItem(item) && item.title == "Hide Technique Panel")
         _ = NSApp.sendAction(action, to: controller.score, from: item)
         #expect(!controller.isPanelOpen)
@@ -371,12 +380,17 @@ import Testing
         let panel = controller.sidePanel
         for width in stride(from: SidePanelViewController.narrowest, through: 340, by: 16) {
             controller.setPanelWidth(width)
-            window.layoutIfNeeded()
             let techniques = panel.techniques
-            let buttons =
-                (Array(techniques.buttons.values) + techniques.bendButtons.values)
-                .filter { !$0.isHiddenOrHasHiddenAncestor }
-            try #require(buttons.count >= Technique.allCases.count)
+            var buttons: [PanelButton] = []
+            for tab in [SidePanelViewController.Tab.left, .right] {
+                panel.onTab?(tab)
+                window.layoutIfNeeded()
+                buttons +=
+                    (Array(techniques.buttons.values) + techniques.bendButtons.values
+                    + techniques.fingerRows.values + techniques.fingerButtons.values)
+                    .filter { !$0.isHiddenOrHasHiddenAncestor }
+            }
+            try #require(buttons.count >= Technique.allCases.count + 2)
             for button in buttons {
                 #expect(
                     button.neededWidth <= button.bounds.width + 0.5,

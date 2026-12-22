@@ -16,6 +16,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let goTo = GoToPanel()
     /// Asks for a grace note's fret (⇧G).
     let graceBox = GraceNoteBox()
+    /// Changes the tuning and capo (S3.8).
+    let tuningBox = TuningBox()
+    /// F was pressed: the next key is a finger of this hand (S3.8).
+    var waitingHand: Technique.Hand?
+    /// A finger was marked, so the tab should show fingers.
+    var onFingerAdded: (() -> Void)?
+    /// The sidebar's tuning line, which the tuning box opens beside.
+    var tuningLine: (() -> NSView?)?
     /// The song as edited so far (S3.2), with its undo list.
     var editor: NoteEditor
     var song: Song { editor.song }
@@ -28,6 +36,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             if !isEditing {
                 editor.stopTyping()
                 statusMessage = nil
+                waitingHand = nil
             }
             showCursor()
             keepCursorInView()
@@ -118,6 +127,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         statusStrip.addSubview(statusBar)
         page.addSubview(goTo)
         page.addSubview(graceBox)
+        page.addSubview(tuningBox)
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: page.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: page.leadingAnchor),
@@ -156,6 +166,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             guard let self, returnsKeyboard else { return }
             view.window?.makeFirstResponder(scoreView)
         }
+        connectTuningBox()
         showCursor()
     }
 
@@ -167,7 +178,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
-            statusMessage ?? cursorMap.status(cursor)
+            statusMessage ?? waitingHand?.fingerPrompt ?? cursorMap.status(cursor)
             + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
         statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
         onCursorShown?()
@@ -176,6 +187,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// What a key does to the cursor (plan.md §5, "S3.1 Move" and "Go to"). Returns false for
     /// keys the tab doesn't use, so they reach the rest of the app.
     func handle(_ key: KeyStroke) -> Bool {
+        if handleFingerKey(key) { return true }
         let modifiers = key.modifiers
         switch (key.key, modifiers) {
         case (.character("z"), [.command]):
@@ -259,7 +271,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         }
     }
 
+    /// Why something can't be done here, until the cursor moves.
+    func show(refusal: String) {
+        statusMessage = refusal
+        showCursor()
+    }
+
     func edit(_ outcome: EditOutcome) {
+        waitingHand = nil
         statusMessage = outcome.message
         if outcome.changed { songChanged() }
         place(outcome.cursor)
@@ -271,15 +290,23 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         let structureChanged =
             scoreView.song.measureHeaders != editor.song.measureHeaders
             || scoreView.song.header != editor.song.header
+        let tuningChanged =
+            scoreView.song.tracks.map(\.tuning) != editor.song.tracks.map(\.tuning)
+            || scoreView.song.tracks.map(\.capo) != editor.song.tracks.map(\.capo)
+        // Before the tab is laid out, which also places the header's words.
+        if structureChanged || tuningChanged { showOverview() }
         scoreView.song = editor.song
-        if structureChanged { showOverview() }
+        tuningBox.show(editor.trackSettings)
         onSongChange?(editor.song)
     }
 
-    /// Bars were added, removed or changed: the sidebar, the song's header and Go to follow.
+    /// Bars or the tuning were changed: the sidebar, the song's header and Go to follow.
     private func showOverview() {
         overview = SongOverview(editor.song, fileName: overview.title)
         scoreView.showTempo(of: overview)
+        if let track = overview.guitarTracks.first(where: { $0.trackIndex == editor.track }) {
+            scoreView.tuningLabel.stringValue = track.tuningLine
+        }
         goTo.search = GoTo(song: editor.song, title: overview.title)
         onOverviewChange?(overview)
     }
@@ -313,6 +340,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     @objc func undoEdit(_ sender: Any?) {
         guard let cursor = editor.undo() else { return }
         statusMessage = nil
+        waitingHand = nil
         songChanged()
         place(cursor)
     }
@@ -321,6 +349,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     @objc func redoEdit(_ sender: Any?) {
         guard let cursor = editor.redo() else { return }
         statusMessage = nil
+        waitingHand = nil
         songChanged()
         place(cursor)
     }
@@ -352,6 +381,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// A click on a number moves there and takes its voice; a click among the stems above or
     /// below the strings chooses voice 1 or 2 at that moment, keeping the string.
     private func click(_ target: TabLayout.Target) {
+        stopAskingForFinger()
         if let voice = target.voice {
             let there = cursorMap.cursor(
                 bar: target.bar, tick: target.tick, string: cursor.string, voice: voice)
@@ -398,6 +428,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     override func viewDidLayout() {
         super.viewDidLayout()
         if graceBox.isOpen { placeGraceBox() }
+        if tuningBox.isOpen { placeTuningBox() }
         // The page starts at its top (below the toolbar), once the insets are known.
         if !hasScrolledToTop, scoreView.frame.width > 0 {
             hasScrolledToTop = true
@@ -407,6 +438,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Shows another guitar track.
     func show(_ track: SongOverview.GuitarTrack) {
+        tuningBox.close(returningKeyboard: true)
+        waitingHand = nil
         // Another track: its own cursor and undo list (one guitar track is edited at a time).
         editor = NoteEditor(song: editor.song, track: track.trackIndex)
         cursorMap = CursorMap(song: editor.song, track: track.trackIndex)

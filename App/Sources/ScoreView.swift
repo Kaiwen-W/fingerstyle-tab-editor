@@ -212,11 +212,11 @@ final class ScoreView: NSView {
 
     // MARK: The cursor
 
-    /// Where the cursor is on the tab (layout coordinates): its line, its x, and the width of the
-    /// number under it.
+    /// Where the cursor is on the tab (layout coordinates): its line, its x, and its outline round
+    /// the number under it.
     private func cursorGeometry(
         for cursor: TabCursor?
-    ) -> (line: TabLayout.Line, x: CGFloat, y: CGFloat, labelWidth: CGFloat)? {
+    ) -> (line: TabLayout.Line, x: CGFloat, slot: CGRect)? {
         guard let cursor, let lineIndex = layout.lineIndex(ofBar: cursor.bar) else { return nil }
         let line = layout.lines[lineIndex]
         guard let bar = line.bars.first(where: { $0.index == cursor.bar }),
@@ -226,7 +226,42 @@ final class ScoreView: NSView {
         let number = bar.notes.first {
             $0.kind == .fret && $0.string == cursor.string && abs($0.frame.midX - x) < 0.5
         }
-        return (line, x, line.stringYs[cursor.string - 1], number?.frame.width ?? 12.8)
+        let width = max(19, (number?.frame.width ?? 12.8) + 6)
+        var (left, right) = (x - width / 2, x + width / 2)
+        if let number {
+            let small = Self.smallMarks(beside: number, in: bar, of: line)
+            left = min(left, small.left - 2)
+            right = max(right, small.right + 2)
+        }
+        let y = line.stringYs[cursor.string - 1]
+        return (line, x, CGRect(x: left, y: y - 6, width: right - left, height: 12))
+    }
+
+    /// How far the small marks that belong to a number reach: a fretting finger and a grace note
+    /// before it, a harmonic's touch fret and a picking finger after it. Its neighbours' marks are
+    /// on their other sides or further away.
+    private static func smallMarks(
+        beside number: TabLayout.NoteMark, in bar: TabLayout.Bar, of line: TabLayout.Line
+    ) -> (left: CGFloat, right: CGFloat) {
+        let fingers = line.techniques.fingers.filter { $0.string == number.string }
+        let notes = bar.notes.filter { $0.string == number.string }
+        // The furthest a mark stands from the number, or from the mark between them.
+        let before =
+            fingers.filter { !$0.picking }.map { ($0.frame, CGFloat(3)) }
+            + notes.filter { $0.kind == .grace }.map { ($0.frame, 7) }
+        let after =
+            fingers.filter { $0.picking }.map { ($0.frame, CGFloat(3)) }
+            + notes.filter { $0.kind == .touchFret }.map { ($0.frame, 4) }
+        var (left, right) = (number.frame.minX, number.frame.maxX)
+        for (frame, gap) in before.sorted(by: { $0.0.maxX > $1.0.maxX })
+        where frame.maxX <= left + 1 && frame.maxX >= left - gap {
+            left = frame.minX
+        }
+        for (frame, gap) in after.sorted(by: { $0.0.minX < $1.0.minX })
+        where frame.minX >= right - 1 && frame.minX <= right + gap {
+            right = frame.maxX
+        }
+        return (left, right)
     }
 
     private func pageRect(_ rect: CGRect) -> CGRect {
@@ -235,16 +270,9 @@ final class ScoreView: NSView {
             width: rect.width * zoom, height: rect.height * zoom)
     }
 
-    private static func slotRect(x: CGFloat, y: CGFloat, labelWidth: CGFloat) -> CGRect {
-        let width = max(19, labelWidth + 6)
-        return CGRect(x: x - width / 2, y: y - 6, width: width, height: 12)
-    }
-
     /// The outlined slot on the page.
     var cursorFrame: CGRect? {
-        cursorGeometry(for: cursor).map {
-            pageRect(Self.slotRect(x: $0.x, y: $0.y, labelWidth: $0.labelWidth))
-        }
+        cursorGeometry(for: cursor).map { pageRect($0.slot) }
     }
 
     /// The six strings of the cursor's line, on the page.
@@ -263,14 +291,15 @@ final class ScoreView: NSView {
     private func cursorRegion(for cursor: TabCursor?) -> CGRect? {
         cursorGeometry(for: cursor).map { geometry in
             let line = geometry.line
-            let width = max(24, geometry.labelWidth + 10)
+            let left = min(geometry.x - 12, geometry.slot.minX - 2)
+            let right = max(geometry.x + 12, geometry.slot.maxX + 2)
             // The ruler, and the marks it replaces, change with the cursor: the whole line.
             if barLengths == .ruler {
                 return pageRect(
                     CGRect(x: 0, y: line.top, width: layout.width, height: line.height))
             }
             return pageRect(
-                CGRect(x: geometry.x - width / 2, y: line.top, width: width, height: line.height))
+                CGRect(x: left, y: line.top, width: right - left, height: line.height))
         }
     }
 
@@ -327,8 +356,7 @@ final class ScoreView: NSView {
         if cursor.beat == nil { context.setLineDash(phase: 0, lengths: [3, 2]) }
         context.addPath(
             CGPath(
-                roundedRect: Self.slotRect(x: x, y: geometry.y, labelWidth: geometry.labelWidth),
-                cornerWidth: 3.4, cornerHeight: 3.4, transform: nil))
+                roundedRect: geometry.slot, cornerWidth: 3.4, cornerHeight: 3.4, transform: nil))
         context.strokePath()
         context.restoreGState()
     }
