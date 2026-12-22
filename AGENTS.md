@@ -13,6 +13,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - App tests: `scripts/test-app.sh`
 - Fix formatting: `scripts/format.sh`
 - Our reading of a file: `scripts/tabtool dump <file.gp5>` (plain text) or `scripts/tabtool json <file.gp5>`
+- What playback plays, note by note: `scripts/tabtool events <file.gp5>`
 - The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark] [--rhythm under|split|numbers]`
 - Snapshot review page (approved vs new/changed images): `scripts/review.sh [--open]`; approve a new image only when the user says so: `scripts/review.sh --approve <name>`
 - Our reading vs PyGuitarPro's (prints MATCH or differences): `scripts/compare.sh <file.gp5>`

@@ -5,6 +5,7 @@ import TabRender
 let usage = """
     usage: tabtool dump <file.gp5>                          what the file contains, in plain text
            tabtool json <file.gp5>                          our reading as JSON (compare with `scripts/pygp json`)
+           tabtool events <file.gp5>                        what playback plays, note by note
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -48,6 +49,16 @@ case "dump", "json":
         let song = try GP5.read(readBytes(path))
         print(
             command == "dump" ? TextDump.song(song) : ReferenceJSON.document(song).prettyPrinted())
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+case "events":
+    guard arguments.count == 2 else { fail(usage, code: 2) }
+    do {
+        let song = try GP5.read(readBytes(path))
+        let track = SongOverview(song, fileName: path).guitarTracks.first?.trackIndex ?? 0
+        print(PlaybackEvents.text(song, track: track))
     } catch {
         fail("error: \(path): \(error)", code: 1)
     }

@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is measured and decided, S5.1 is next (ask first).** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
+**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is decided (our own player) and S5.1 is built; S5.2 is next (ask first).** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -187,8 +187,13 @@ _Last updated: 2026-12-22_
 - Our own live player held up in every test; Apple's sampler can't slide one string alone. Numbers in plan.md. Throwaway code in `out/s50b/` and `out/s50c/`; no app or engine code changed.
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 458 engine tests, 227 app passes.
 
+### S5.1 — Playback events: notes and timing (2026-12-22)
+- Engine `Playback/PlaybackEvents.swift` (notes, tempos, bar starts, `seconds(at:)`) and `PlaybackText.swift`; `scripts/tabtool events <file.gp5>`. Tests `PlaybackEventTests` (21); the damaged-file tests now also run playback.
+- Red first: `out/s51/red/engine-red.log`. Compared with MuseScore's MIDI: `out/s51/midi.py`, `explain.py` (numbers in plan.md S5.1).
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 479 engine tests, 227 app passes (`out/s51/check.log`).
+
 ## Next
-- S5.0c: the user listens to `out/s50c/live-song.wav` and `live-tempo.wav` and OKs our own player in place of `AVAudioSequencer` (plan.md S5.0c). Then S5.1.
+- S5.2, song structure (`PlaybackOrderTests` first): ask first.
 - Optional later: MDM Acoustic Guitar (needs the user's Pianobook login) for real palm mutes and harmonics.
 - Your check for S5.0: listen to `out/s50/listen-1-built-in.wav` and `out/s50/listen-2-GeneralUser.wav`.
 - Your checks for S4.4 in the real app, on a copy of a song: ⌥L on the real keyboard, typing, ⌘Z in the box, pasting words from a web page, clicking notes while the box is open, ⌘Return, Esc, and ⌘F ⌘L.

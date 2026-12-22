@@ -83,6 +83,7 @@ import Testing
         if let song = try? GP5.read(bytes) {
             _ = TextDump.song(song)
             _ = ReferenceJSON.document(song)
+            for track in song.tracks.indices { _ = PlaybackEvents.text(song, track: track) }
             _ = try? GP5.write(song)
         }
         #expect(ContinuousClock.now - start < .seconds(1), "\(label) took too long")

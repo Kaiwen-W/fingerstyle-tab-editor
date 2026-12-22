@@ -20,7 +20,7 @@ _Working document. Draft 3, 2026-12-17. Current milestone: see progress.md._
   - fingering (p i m a, 1–4), ghost notes, accents, staccato
   - two voices, alternate tunings, capo
 - Wrist thumps (circle above a beat), chord names above a beat (e.g. `Am7`, fret diagram optional), bar text ("verse 2"), lyrics under the tab.
-- Playback: play/pause from the cursor with the view following, tempo slider, loop selected bars, count-in/metronome, thumps as percussion. Built-in Mac sound by default; any .sf2 selectable.
+- Playback: play/pause from the cursor with the view following, tempo slider, loop selected bars, count-in/metronome, a realistic steel-string guitar with your own thumps and slaps.
 - Classic save: explicit save, unsaved-changes warning, crash recovery, `.bak` of the original before the first overwrite.
 
 ### After that
@@ -86,7 +86,7 @@ Raw           byte blobs for any section we read but don't interpret
 | Layout outputs positions as data; drawing is separate | Layout is testable with numbers; one drawing path for screen, PNG and PDF. |
 | Custom-hit codes are ASCII | GP5 text is single-byte (cp1252); other characters may not survive other apps. |
 | Playback = model → event list (pure) → thin audio scheduler | Timing logic is tested as data; only a small audio layer needs checking by ear. |
-| Sound via Apple `AVAudioUnitSampler`; built-in `gs_instruments.dls` default; user-chosen .sf2; SoundFonts never in git (kept in the git-ignored `SoundBanks/`) | No code dependency; large files stay out of git. |
+| Sound: our own small player mixing recordings (Martin HD-28, your thumps and slaps), kept in the git-ignored `SoundBanks/` | Decided 2026-12-22 (S5.0b, S5.0c): Apple's sampler can't slide one string alone. |
 | Bravura (SMuFL) font bundled | Standard music symbols with positioning data; OFL licence. |
 | XcodeGen generates the Xcode project (`project.yml` committed, `.xcodeproj` not) | The project is a short, reviewable text file. |
 | Swift 6 language mode, warnings are errors | The compiler is the type checker; nothing slips through as a warning. |
@@ -103,7 +103,7 @@ Raw           byte blobs for any section we read but don't interpret
 3. Codes for the M8 hits, in the same style as `(T)` (knock, golpe, thumb slap, nail snare): settled before S8.3.
 4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
 5. ~~Lyrics rule (do syllables skip rests and tied notes?)~~ **Settled 2026-12-22** from MuseScore's output (S4.4): yes, both are skipped, and so are thumb-only notes.
-6. ~~Playback scheduling (`AVAudioSequencer` or our own scheduler)~~ S5.0 chose `AVAudioSequencer`; after S5.0b's sound choice, S5.0c recommends our own player instead. Waiting for your OK.
+6. ~~Playback scheduling (`AVAudioSequencer` or our own scheduler)~~ **Decided 2026-12-22:** our own small player (S5.0c), which replaces S5.0's `AVAudioSequencer`.
 7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled (S3.8, 2026-12-22): keep the frets.
 8. ~~Chord names stored as plain beat text?~~ **Decided 2026-12-17:** chord-like beat text (e.g. `Cmaj7` in `no-punctuation.gp5`) is shown like a chord name, and the app offers to convert it into real GP5 chords (S4.3). MuseScore showing chord names as plain text is acceptable.
 
@@ -620,11 +620,13 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 - **Recommendation: our own player replaces both the sampler and `AVAudioSequencer`.** It does the timing itself, so S5.0's workaround isn't needed. The cost is that we maintain the audio code. A user-chosen .sf2 (S5.6) would still need Apple's sampler, or be dropped.
 - Not tested: Bluetooth, moving a loop while playing, bends, palm mute, dead notes, harmonics.
-- [ ] You OK the change, after hearing `out/s50c/live-song.wav` and `out/s50c/live-tempo.wav`.
+- [x] You agreed to our own player, and to dropping the choice of `.sf2` files (2026-12-22).
 
 **S5.1 Events: notes and timing** (adds `tabtool events`)
 - Tests first (`PlaybackEventTests`): pitch = tuning + capo + fret; loudness = the note's stored dynamic (both your files set one on every note); durations with dots, tuplets and ties; tempo changes; both voices.
-- [ ] Tests pass; `tabtool events` output reads correctly for one of your songs.
+- Rules: a held note makes the note it continues longer; with nothing ringing to hold, it is silent. A bar that is too long plays in full, one that is too short still takes its whole time. A tempo change counts from its beat, whichever track or voice stores it (gradual changes are played as a step). Lengths are as written: let ring, slides, harmonics and what stops a string are S5.3.
+- [x] Tests pass (2026-12-22). [ ] `tabtool events` output reads correctly for one of your songs.
+- Checked against MuseScore's own playback: all 1,171 notes of Soft Spot have the same start and pitch, and 1,323 of No Punctuation's 1,353. The other 30 are its 23 dead notes and 7 harmonics (MuseScore plays those without the capo; ours count from the capo, as the tab does). MuseScore also adds in-between notes on slides.
 - Prove: `scripts/test.sh PlaybackEventTests` · `scripts/tabtool events gp5-examples/soft-spot.gp5`
 
 **S5.2 Events: song structure**
@@ -648,10 +650,10 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [ ] Tests pass; you confirm by ear.
 - Prove: `scripts/test.sh PracticeTests`
 
-**S5.6 Sound setting**
-- Tests first (`SoundSettingTests`): the chosen .sf2 is remembered; a missing or bad file falls back to the built-in sound with a message.
-- [ ] Tests pass.
-- [ ] You A/B the built-in sound vs GeneralUser GS by ear.
+**S5.6 Sounds in the app** (was: choosing an .sf2, dropped 2026-12-22)
+- Decide how the recordings get into the installed app, since `SoundBanks/` isn't in git.
+- Tests first (`SoundLoadingTests`): the recordings load; if one is missing or damaged, the app says so and doesn't crash.
+- [ ] Tests pass; you confirm by ear in the installed app.
 - Prove: `scripts/test-app.sh`
 
 ### M6 — Standard notation (display-only)
