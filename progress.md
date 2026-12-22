@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump) is committed, not pushed. S4.2 (bar text) is committed, not pushed. S4.3 (chord names) is committed, not pushed. S4.4 (lyrics) is at the design stage. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app is still S3.9. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -167,8 +167,18 @@ _Last updated: 2026-12-22_
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 433 engine tests, 214 app passes (`out/s43/check.log`). Release relayout 3.92 ms. `out/s43/written-*.gp5` MATCH in PyGuitarPro and MuseScore shows the names.
 - Pictures: `out/s43/{field,typing,saved,no-punctuation}-{light,dark}.png`.
 
+### S4.4 — Lyrics (2026-12-22)
+- The user chose B, 1a 2a 3a from `out/s44/lyrics-designs.html` (made by Sonnet; https://claude.ai/artifact/LzNi7j8zg4Yy1ajP4m5Q49). Rules in plan.md S4.4.
+- Engine: `Editing/LyricsEditing.swift` (`LyricText`, `Song.lyricNotes`/`lyricWords`, `CarriedWord`, `setLyrics`, `songWithLyrics`). While a song is edited each melody beat carries its word (`Beat.word`, never compared or stored); `NoteEditor.record` rewrites the lyric text only when the words would no longer be under their beats. `GoTo` finds lyrics.
+- Drawing: `LyricsLayout.swift`, `TabStyle.lyricRowHeight`/`lyricFontSize`, `reserve` shared with chord names.
+- App: `LyricsBox.swift`, ⌥L and Note › Lyrics, `ScoreView.writtenWord`, `finishLyrics()` before panel, tuning and track actions.
+- Red first: `out/s44/red/engine.log`, `out/s44/red/app.log`. Two older tests changed because the feature now exists: the Note menu list (`DurationViewTests`) and the Go to hint "Searching lyrics isn’t available yet." (`GoToTests`).
+- MuseScore shows all 60 test words in each real song under the right notes (`out/s44/check_words.py`); PyGuitarPro MATCH. Release relayout 4.36 ms.
+- Pictures: `out/s44/{box,refused,done,goto}-{light,dark}.png`; new snapshots `lyrics`, `lyrics-dark`, approved by the user.
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 458 engine tests, 227 app passes (`out/s44/check.log`).
+
 ## Next
-- S4.4: find out which beat each word of a stored lyric belongs to (experiments in `out/s44/rule/`), then a design page (by Sonnet) and the user's choice, then failing tests.
+- Your checks for S4.4 in the real app, on a copy of a song: ⌥L on the real keyboard, typing, ⌘Z in the box, pasting words from a web page, clicking notes while the box is open, ⌘Return, Esc, and ⌘F ⌘L.
 - Your checks for S4.3 in the real app, on a copy of a song: C, Return, Tab, ⇧Tab, Esc, ↓ and clicking a suggestion, double-clicking a name, and Note › Convert Text Chords then ⌘Z.
 - Your checks for S4.2 in the real app, on a copy of a song: ⌥B on the real keyboard, Return, Esc, Tab and clicking elsewhere, and double-clicking a name with a real mouse.
 - Your checks for S4.1 in the real app, on a copy of a song: W on a note, a rest and an empty beat, with beats selected, and ⌘Z.

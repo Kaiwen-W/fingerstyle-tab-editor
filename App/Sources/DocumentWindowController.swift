@@ -80,7 +80,11 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         toolbar.displayMode = .iconOnly
         window.toolbar = toolbar
 
-        sidebar.onTrackChange = { [weak self] track in self?.score.show(track) }
+        sidebar.onTrackChange = { [weak self] track in
+            guard let self, score.finishLyrics() else { return false }
+            score.show(track)
+            return true
+        }
         sidebar.onSectionChosen = { [weak self] bar in self?.score.jump(toBar: bar) }
         score.onTopBarChange = { [weak self] bar in self?.sidebar.showSection(containingBar: bar) }
         score.onCursorBarChange = { [weak self] bar in
@@ -151,24 +155,31 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         score.onToggleTechniquePanel = { [weak self] in self.map { $0.toggle($0.sidePanel.handTab) }
         }
         score.isTechniquePanelOpen = { [weak self] in self?.isTechniquePanelOpen ?? false }
-        barPanel.onEdit = { [weak self] edit in self?.score.edit(edit) ?? false }
+        barPanel.onEdit = { [weak self] edit in
+            guard let self, score.finishLyrics() else { return false }
+            return score.edit(edit)
+        }
         barPanel.onLeave = { [weak self] in self?.focusTab() }
         barPanel.onKey = { [weak self] key in self?.score.handleBarPanelKey(key) ?? false }
         barPanel.onClose = { [weak self] in self?.showPanel(false) }
         sidePanel.onTab = { [weak self] tab in self?.turnPanel(to: tab) }
         sidePanel.onOpenRow = { [weak self] row in self?.openBarPanel(at: row) }
         let techniques = sidePanel.techniques
-        techniques.onUse = { [weak self] technique in self?.score.use(technique) }
-        techniques.onThump = { [weak self] in self?.score.useThump() }
-        techniques.onBendSize = { [weak self] size in self?.score.setBend(quarterTones: size) }
-        techniques.onHarmonicPlace = { [weak self] technique, frets in
-            self?.score.setHarmonic(technique, fretsAbove: frets)
+        // Words being written are saved first, as Done does.
+        let act = { [weak score] (action: (ScoreViewController) -> Void) in
+            if let score, score.finishLyrics() { action(score) }
         }
-        techniques.onFinger = { [weak self] finger in self?.score.use(finger) }
-        techniques.onAskForFinger = { [weak self] hand in self?.score.askForFinger(of: hand) }
+        techniques.onUse = { technique in act { $0.use(technique) } }
+        techniques.onThump = { act { $0.useThump() } }
+        techniques.onBendSize = { size in act { $0.setBend(quarterTones: size) } }
+        techniques.onHarmonicPlace = { technique, frets in
+            act { $0.setHarmonic(technique, fretsAbove: frets) }
+        }
+        techniques.onFinger = { finger in act { $0.use(finger) } }
+        techniques.onAskForFinger = { hand in act { $0.askForFinger(of: hand) } }
         // A finger just marked is seen, in every window.
         score.onFingerAdded = { [weak self] in self?.techniqueSetting.showTabFingering = true }
-        sidebar.onTuning = { [weak self] in self?.score.toggleTuningBox() }
+        sidebar.onTuning = { act { $0.toggleTuningBox() } }
         score.tuningLine = { [weak self] in self?.sidebar.tuningButton }
         NotificationCenter.default.addObserver(
             self, selector: #selector(panelResized),

@@ -31,6 +31,7 @@ struct TabFonts {
     let harmonicTouch: CTFont
     let finger: CTFont
     let pickingFinger: CTFont
+    let lyric: CTFont
 
     init(style: TabStyle) {
         fret = Self.arial(size: style.fretFontSize)
@@ -49,6 +50,7 @@ struct TabFonts {
         harmonicTouch = Self.arial(size: style.fretFontSize * 0.72)
         finger = Self.times(\.regular, size: style.fingerFontSize)
         pickingFinger = Self.times(\.italic, size: style.fingerFontSize)
+        lyric = Self.times(\.regular, size: style.lyricFontSize)
     }
 
     /// Bravura at another size (time signatures, Segno, the tempo's note).

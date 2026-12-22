@@ -18,6 +18,10 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let graceBox = GraceNoteBox()
     /// Names the chord above a beat (C, S4.3).
     let chordField = ChordNameField()
+    /// The words of the song (⌥L, S4.4).
+    let lyricsBox = LyricsBox()
+    /// Where the cursor was when the lyrics box was opened.
+    var beforeLyrics: TabCursor?
     /// Changes the tuning and capo (S3.8).
     let tuningBox = TuningBox()
     /// The selected beats or bars (S3.9).
@@ -134,6 +138,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         page.addSubview(statusStrip)
         statusStrip.addSubview(voiceSwitch)
         statusStrip.addSubview(statusBar)
+        connectLyricsBox(in: page)
         page.addSubview(goTo)
         page.addSubview(graceBox)
         page.addSubview(tuningBox)
@@ -162,14 +167,27 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
         scoreView.onKey = { [weak self] key in self?.handle(key) ?? false }
         scoreView.onClick = { [weak self] target in self?.click(target) }
-        scoreView.onDoubleClickName = { [weak self] bar in self?.editSectionName(ofBar: bar) }
+        scoreView.onDoubleClickName = { [weak self] bar in
+            guard let self, finishLyrics() else { return }
+            editSectionName(ofBar: bar)
+        }
         scoreView.onSelect = { [weak self] target, isDragging in
+            guard self?.lyricsBox.isOpen == false else {
+                self?.lyricsBox.focus()
+                return
+            }
             self?.isDragging = isDragging
             self?.extendSelection(to: target)
             self?.isDragging = false
         }
         scoreView.onActiveChange = { [weak self] _ in self?.showCursor() }
-        goTo.onGo = { [weak self] bar in self?.go(toBar: bar) }
+        goTo.onGo = { [weak self] result in
+            if let note = result.note {
+                self?.go(to: note)
+            } else {
+                self?.go(toBar: result.bar)
+            }
+        }
         goTo.onClose = { [weak self] in
             guard let self else { return }
             view.window?.makeFirstResponder(scoreView)
@@ -199,7 +217,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
-            statusMessage ?? chordPrompt ?? waitingHand?.fingerPrompt ?? selection.map(
+            statusMessage ?? lyricsPrompt ?? chordPrompt ?? waitingHand?.fingerPrompt
+            ?? selection.map(
                 cursorMap.status)
             ?? cursorMap.status(cursor)
             + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
@@ -210,6 +229,10 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// What a key does to the cursor (plan.md §5, "S3.1 Move" and "Go to"). Returns false for
     /// keys the tab doesn't use, so they reach the rest of the app.
     func handle(_ key: KeyStroke) -> Bool {
+        if lyricsBox.isOpen {  // the keyboard belongs to the box
+            lyricsBox.focus()
+            return !key.modifiers.contains(.command)
+        }
         if handleFingerKey(key) || handleSelectionKey(key) { return true }
         let modifiers = key.modifiers
         switch (key.key, modifiers) {
@@ -232,7 +255,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             break
         }
         if handleNoteKey(key) || handleTechniqueKey(key) || handleThumpKey(key)
-            || handleChordKey(key) || handleBarKey(key)
+            || handleChordKey(key) || handleLyricsKey(key) || handleBarKey(key)
         {
             return true
         }
@@ -262,6 +285,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             scrollPage(down: true)
             return true
         case (.character("f"), [.command]):
+            // Words move with their notes.
+            goTo.search = GoTo(song: song, title: overview.title)
             goTo.open()
             return true
         default: move = nil
@@ -379,7 +404,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     }
 
     /// Moves the cursor for an edit, without ending a half-typed fret.
-    private func place(_ cursor: TabCursor) {
+    func place(_ cursor: TabCursor) {
         isEditing = true
         self.cursor = cursor
         isEditing = false
@@ -393,6 +418,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Edit › Undo (⌘Z): takes back the last edit and puts the cursor back where it was.
     @objc func undoEdit(_ sender: Any?) {
+        if lyricsBox.isOpen { return lyricsBox.undo() }
         if chordField.restore() { return }  // first what is being typed
         chordField.close(returningKeyboard: true)
         guard let cursor = editor.undo() else { return }
@@ -404,6 +430,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Edit › Redo (⇧⌘Z).
     @objc func redoEdit(_ sender: Any?) {
+        if lyricsBox.isOpen { return lyricsBox.redo() }
         guard let cursor = editor.redo() else { return }
         statusMessage = nil
         waitingHand = nil
@@ -415,6 +442,10 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(undoEdit(_:)):
+            if lyricsBox.isOpen {
+                menuItem.title = "Undo Typing"
+                return lyricsBox.canUndo
+            }
             if chordField.hasTyped {
                 menuItem.title = "Undo Typing"
                 return true
@@ -422,12 +453,17 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             menuItem.title = editor.undoName.map { "Undo \($0)" } ?? "Undo"
             return editor.undoName != nil
         case #selector(redoEdit(_:)):
+            if lyricsBox.isOpen {
+                menuItem.title = "Redo Typing"
+                return lyricsBox.canRedo
+            }
             menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
             return editor.redoName != nil
         default:
             return validateSelectionItem(menuItem) ?? validateNoteItem(menuItem)
                 ?? validateVoiceItem(menuItem)
                 ?? validateThumpItem(menuItem) ?? validateChordItem(menuItem)
+                ?? validateLyricsItem(menuItem)
                 ?? validateTechniqueItem(menuItem)
                 ?? validateBarItem(menuItem) ?? true
         }
@@ -445,6 +481,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// A click on a number moves there and takes its voice; a click among the stems above or
     /// below the strings chooses voice 1 or 2 at that moment, keeping the string.
     private func click(_ target: TabLayout.Target) {
+        if lyricsBox.isOpen { return moveTextCursor(to: target) }
         select(nil)
         stopAskingForFinger()
         if let voice = target.voice {
@@ -471,6 +508,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     func keepCursorInView() {
         defer { onCursorBarChange?(cursor.bar) }
         guard !isDragging, let wanted = scoreView.cursorLineFrame() else { return }
+        if lyricsBox.isOpen { return keepAboveLyricsBox(wanted) }
         let visible = scrollView.documentVisibleRect
         guard !visible.contains(wanted) else { return }
         if scoreView.layout.lineIndex(ofBar: cursor.bar) == 0 {
@@ -479,6 +517,20 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             scroll(toPageY: wanted.minY - 8, animated: false)
         } else {
             scroll(toPageY: wanted.maxY + 8 - visible.height, animated: false)
+        }
+    }
+
+    /// The line with its words, which stand lowest in it, above the lyrics box.
+    private func keepAboveLyricsBox(_ line: CGRect) {
+        let clip = scrollView.contentView.bounds
+        let room = clip.height - scrollView.contentInsets.bottom
+        let isFirst = scoreView.layout.lineIndex(ofBar: cursor.bar) == 0
+        if isFirst, line.maxY <= room {
+            scroll(toPageY: 0, animated: false)
+        } else if line.maxY + 8 > clip.minY + room || line.height > room {
+            scroll(toPageY: line.maxY + 8 - room, animated: false)
+        } else if line.minY < clip.minY {
+            scroll(toPageY: line.minY - 8, animated: false)
         }
     }
 

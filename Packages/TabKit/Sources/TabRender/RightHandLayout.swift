@@ -78,11 +78,19 @@ extension LayoutBuilder {
                 TabFonts.width(chord.name, font: fonts.section), chord.diagramFret == nil ? 0 : 46)
             widths[beat.tick] = max(widths[beat.tick] ?? 0, width)
         }
+        reserve(widths.mapValues { ($0, 4) }, in: &spacing, ticks: ticks)
+    }
+
+    /// Room for text centred on some of the columns, with `after` free behind it.
+    func reserve(
+        _ widths: [Int: (width: CGFloat, after: CGFloat)], in spacing: inout BarSpacing,
+        ticks: [Int]
+    ) {
         guard !widths.isEmpty else { return }
         var required: CGFloat = 0
         var x = spacing.lead
         for (i, tick) in ticks.enumerated() {
-            if let width = widths[tick] {
+            if let (width, after) = widths[tick] {
                 let extra = max(0, required + width / 2 - x)
                 if i == 0 {
                     spacing.lead += extra
@@ -92,7 +100,7 @@ extension LayoutBuilder {
                         spacing.gaps[i - 1].natural, spacing.gaps[i - 1].minimum)
                 }
                 x += extra
-                required = x + width / 2 + 4
+                required = x + width / 2 + after
             }
             x += spacing.gaps[i].minimum
         }

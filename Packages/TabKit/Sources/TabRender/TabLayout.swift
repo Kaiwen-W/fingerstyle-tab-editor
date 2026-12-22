@@ -21,6 +21,7 @@ public struct TabLayout: Sendable, Equatable {
         public var rhythm = Rhythm()
         public var marks = Marks()
         public var techniques = Techniques()
+        public var lyrics = Lyrics()
         /// The baseline of chord names, also on a line that has none (S4.3).
         public var chordBaseline: CGFloat = 0
         /// Room kept free above the rhythm for words or a ruler about bars that don't add up.
@@ -126,7 +127,7 @@ public struct TabLayout: Sendable, Equatable {
         guard song.tracks.indices.contains(track) else { return }
         var builder = LayoutBuilder(
             song: song, track: song.tracks[track], style: style, rhythm: rhythm,
-            warningRows: warningRows)
+            words: song.lyricWords(track: track), warningRows: warningRows)
         lines = builder.lines(width: width)
     }
 
@@ -243,13 +244,16 @@ struct LayoutBuilder {
     let fonts: TabFonts
     let stringCount: Int
     let warningRows: [Int: CGFloat]
+    /// The words by bar (LyricsLayout.swift).
+    let words: [Int: [LyricWord]]
     private var widths: [String: CGFloat] = [:]
     private var touchWidths: [String: CGFloat] = [:]
 
     init(
         song: Song, track: Track, style: TabStyle, rhythm: RhythmStyle?,
-        warningRows: [Int: CGFloat] = [:]
+        words: [LyricWord] = [], warningRows: [Int: CGFloat] = [:]
     ) {
+        self.words = Dictionary(grouping: words, by: \.note.bar)
         self.warningRows = warningRows
         self.song = song
         self.track = track
@@ -360,6 +364,7 @@ struct LayoutBuilder {
         }
         var spacing = BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style)
         reserveChords(in: &spacing, ticks: ticks, voices: voices)
+        reserveWords(in: &spacing, ticks: ticks, bar: index)
         return MeasuredBar(
             index: index, columns: columns, ticks: ticks,
             spacing: spacing,
@@ -576,10 +581,12 @@ struct LayoutBuilder {
                     ($0.minX - style.lineClearance)...($0.maxX + style.lineClearance)
                 })
         }
+        let hasWords = group.contains { words[$0.index] != nil }
         var line = TabLayout.Line(
             top: top,
             height: staffTop - top
-                + CGFloat(stringCount - 1) * style.stringSpacing + room.below + extra.mute,
+                + CGFloat(stringCount - 1) * style.stringSpacing + room.below + extra.mute
+                + (hasWords ? style.lyricRowHeight : 0),
             staffLeft: staffLeft, staffRight: x, stringYs: stringYs, stringSegments: segments,
             bars: bars,
             labels: stringNames(at: stringYs)
@@ -588,6 +595,7 @@ struct LayoutBuilder {
         line.warningRow = warningHeight > 0 ? warningTop...rhythmTop : nil
         line.marks = marks
         line.techniques = techniques
+        if hasWords { line.lyrics = lyrics(bars, staffRight: x, bottom: top + line.height) }
         if let rhythm {
             line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)
         }

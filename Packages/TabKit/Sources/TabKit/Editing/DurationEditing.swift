@@ -169,6 +169,9 @@ extension NoteEditor {
     private static func alsoDeleted(with beat: Beat) -> String? {
         var things: [String] = []
         if let name = beat.chord?.name, !name.isEmpty { things.append("the chord name \(name)") }
+        if let word = beat.word.syllable?.text, !word.isEmpty {
+            things.append("the word “\(word)”")
+        }
         if beat.hasThump { things.append("the wrist thump") }
         if let text = beat.textBesideThump, !text.isEmpty { things.append("the text “\(text)”") }
         if beat.mixTableChange != nil { things.append("a tempo or sound change") }

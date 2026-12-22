@@ -103,7 +103,7 @@ Raw           byte blobs for any section we read but don't interpret
 2. PDF paper size: use each file's own page setup, and for new files US Letter or A4?
 3. Codes for the M8 hits, in the same style as `(T)` (knock, golpe, thumb slap, nail snare): settled before S8.3.
 4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
-5. Lyrics rule (do syllables skip rests and tied notes?): settled in S1.0/S4.4 using MuseScore's importer as the reference.
+5. ~~Lyrics rule (do syllables skip rests and tied notes?)~~ **Settled 2026-12-22** from MuseScore's output (S4.4): yes, both are skipped, and so are thumb-only notes.
 6. Playback scheduling (`AVAudioSequencer` or our own scheduler): settled in the S5.0 spike.
 7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled (S3.8, 2026-12-22): keep the frets.
 8. ~~Chord names stored as plain beat text?~~ **Decided 2026-12-17:** chord-like beat text (e.g. `Cmaj7` in `no-punctuation.gp5`) is shown like a chord name, and the app offers to convert it into real GP5 chords (S4.3). MuseScore showing chord names as plain text is acceptable.
@@ -549,13 +549,31 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh ChordNameTests` · `scripts/musescore-check.sh out/s43/written-soft-spot.gp5`
 
 **S4.4 Lyrics**
+- Your choices (2026-12-22) from `out/s44/lyrics-designs.html` (made by Sonnet): B plus 1a 2a 3a:
+  - B: ⌥L, or Note › Lyrics, opens a box over the lower part of the page with all the song's words as ordinary text; the words appear under the notes as you type; the word at the text cursor and its note are highlighted, and clicking a note moves the text cursor to its word
+  - 1a: words stay under their own notes when notes are added or deleted; a new note has no word, and deleting a note takes its word with it
+  - 2a: one line of words; other lines in a file are kept but not shown
+  - 3a: the words have a row of their own under the thumb's rhythm
+- Rules, as on the page: a space or a line break goes to the next note, `-` splits a word, an extra space skips a note; Done (or ⌘Return) saves as one undo step, Cancel or Esc changes nothing; letters the file can't store are named and Done waits until they are gone; words with no note left stay in the box and in the file, and the box says how many; notes move apart so words never overlap; only lines with words get the row.
+- Built as chosen, plus:
+  - copied, cut and pasted notes bring their words; words that had no note yet go to new notes added after the last one
+  - while the box is open, the words are already in the song that ⌘S, closing the window and crash recovery use; Cancel puts the old words back
+  - using a side panel, the tuning box or the track list saves the words first, as Done does
+  - pasted text is tidied: blank lines, double spaces, tabs and lone dashes would each skip a note
+  - spaces are added in front of the first words so that they start at the cursor's note
+  - lyrics that belong to another track are not changed from this one; a message names the track
+- Which note each word goes to, measured with 42 small files through MuseScore 4.7.8 (2026-12-22, `out/s44/rule/`):
+  - only newly struck notes of the melody voice (voice 1) take a word; rests, held notes and thumb-only notes are skipped, and so is a chord with any held note in it
+  - a space or a line break goes to the next note; `-` splits a word and goes to the next note; each extra space or `-` leaves a note without a word
+  - MuseScore reads the stored starting bar as a starting beat, shows only the first of the five lines, shows `+` as it is, and repeats a word to the end of the song after "- " (a hyphen, then a space) or a hyphen at the very end. So we always write from bar 1 with leading spaces, and never write a hyphen in those places.
+  - MuseScore garbles accented letters, as in section names.
 - Tests first (`LyricsTests`):
   - syllable-to-beat assignment matches MuseScore's MusicXML for the generated fixtures
-  - typing a syllable at a beat rebuilds the stored lyric text
-  - inserting a note earlier shifts later syllables (documented behaviour)
+  - the box's text is stored so that MuseScore puts every word under the same note
+  - adding, deleting, moving, copying and pasting notes keeps every word under its own note (1a)
   - lyrics are drawn under the tab (snapshot)
-- [ ] Tests pass.
-- [ ] Same words under the same notes in our app and in MuseScore.
+- [x] Tests pass.
+- [x] Same words under the same notes in our app and in MuseScore: 60 test words in each of your two songs, all in place (`out/s44/check_words.py`).
 - Go to lyric (decided in S3.1): ⌘F then ⌘L finds a word in the lyrics and puts the cursor on the beat where it's sung; a word sung more than once lists every place. Tested in `LyricsTests`.
 - Prove: `scripts/test.sh LyricsTests` · `scripts/musescore-check.sh out/saved.gp5`
 
@@ -687,7 +705,7 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 | S3.7 Left hand and note types | H hammer-on/pull-off · S legato slide · ⇧S shift slide · ⌥/ slide in from below · ⌥\ slide in from above · / slide out upwards · \ slide out downwards · B bend (again: ½, full, 1½, off) · ⇧B bend and release · V vibrato · ⇧V wide vibrato · X dead note · G ghost note · ⇧G grace note · N natural harmonic · ⇧N artificial harmonic · ⌥N tapped harmonic · A accent · ⇧A heavy accent · K staccato · T tie |
 | S3.8 Right hand and track | M palm mute · L let ring · ⇧T tap · ⌥S slap · P pop · D brush down · U brush up · ⇧D rolled down · ⇧U rolled up · ⌥R rasgueado · F then 1–4 or T fretting-hand finger · ⇧F then P, I, M or A picking-hand finger (Esc cancels) · tuning… and capo…: menu |
 | S3.9 Select, copy, paste | ⇧← ⇧→ by beat · ⇧↑ ⇧↓ by string · ⇧⌥← ⇧⌥→ by bar · ⇧⌘← ⇧⌘→ to the line's start/end · ⇧⌘↑ ⇧⌘↓ to the song's start/end · ⌘B select the bar · ⌘A select all · ⌘C copy · ⌘X cut · ⌘V paste |
-| M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (typing mode) |
+| M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (⌘Return done · Esc cancel) |
 | M5 Playback | Space play/pause from the cursor · ⇧Space play from the start · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo · ⌘, settings (sound) |
 | M7 | ⇧⌘E export PDF |
 | M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe, T thumb slap or N nail snare |

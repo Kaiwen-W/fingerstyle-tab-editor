@@ -1,10 +1,10 @@
-# Tab Editor handoff · 22 December 2026 (S4.1–S4.3 committed, not pushed; S4.4 at the design stage)
+# Tab Editor handoff · 22 December 2026 (S4.1–S4.4 committed and pushed)
 
 ## 1. Goal
-M4 (plan.md §3). Current slice: **S4.4 Lyrics**. Next: a design page with 2–3 options by a lower-level model, the user's choice, failing tests, then code.
+M4 (plan.md §3). S4.4 Lyrics is finished, which completes M4's slices so far. Next: **S5.0**, the playback experiment (needs the user's OK for a sound bank download).
 
 ## 2. Status
-S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut and paste" (`382f825`), pushed and installed in `~/Applications` (22 Dec). S4.1 Wrist thump (A, 1a 2a 3b, with all rings level in a row below the stems) is finished, passing and committed on `main`, not pushed and not installed. S4.2 Bar text (C, 1a 2a 3a) and S4.3 Chord names (A, 1a 2a 3b) likewise; `scripts/check.sh` printed `ALL CHECKS PASSED` with 433 engine tests and 214 app passes (`out/s43/check.log`).
+S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut and paste" (`382f825`), pushed and installed in `~/Applications` (22 Dec). S4.1 Wrist thump (A, 1a 2a 3b, with all rings level in a row below the stems) is finished, passing, committed and pushed on `main`, not installed. S4.2 Bar text (C, 1a 2a 3a), S4.3 Chord names (A, 1a 2a 3b) and S4.4 Lyrics (B, 1a 2a 3a) likewise; `scripts/check.sh` printed `ALL CHECKS PASSED` with 458 engine tests and 227 app passes (`out/s44/check.log`).
 
 ## 3. Done this session
 - `5b993ba` S3.7 left-hand techniques, pushed.
@@ -12,7 +12,7 @@ S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut
 - `382f825` S3.9, pushed. Engine: `Editing/TabSelection.swift`, `Editing/ClipboardEditing.swift` (new), helpers in `StructureEditing`, `TrackEditing`, `VoiceEditing`, `Cursor`, `Song`, and `TabDrawing.Highlight`. App: `SelectionEditing.swift` (new), `ScoreViewController`, `ScoreView`, `MainMenu`. Tests: `ClipboardTests`, `SelectionViewTests` (new), `MainMenuTests`, `CursorViewTests`. Docs: plan.md, progress.md, this file.
 
 ## 4. In progress
-- S4.4: experiments on MuseScore's lyric rule in `out/s44/rule/`. No tests or code yet.
+- Nothing.
 - `references/` is the user's and stays untracked.
 
 ## 5. Verification (22 Dec)
@@ -47,8 +47,7 @@ S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut
 - `TabDocument.swift` lines 112 and 138 give two old warnings that don't fail the build. Unmatched globs abort in zsh.
 
 ## 9. Next steps
-1. S4.4: design page, the user's choice, write it into plan.md, failing `LyricsTests`, then code.
-2. Ask before pushing, reinstalling or starting S5.0.
+1. Ask before reinstalling the app or starting S5.0.
 
 ## 10. Open questions
 - Whole bars can't be pasted after the song's last bar (3a puts them before the cursor's bar). Add a way, or leave it? Recommended: leave it unless the user misses it.

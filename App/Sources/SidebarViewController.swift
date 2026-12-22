@@ -14,7 +14,8 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     let noSectionsLabel = NSTextField(labelWithString: "No sections in this song")
     let summary = NSTextField(wrappingLabelWithString: "")
     /// Called when another guitar track is chosen.
-    var onTrackChange: ((SongOverview.GuitarTrack) -> Void)?
+    /// Returns false when the track can't be left yet.
+    var onTrackChange: ((SongOverview.GuitarTrack) -> Bool)?
     /// Called with a section's first bar (0-based) when it's clicked or chosen with the keyboard.
     var onSectionChosen: ((Int) -> Void)?
     /// True while the list follows the scroll, so that doesn't count as choosing a section.
@@ -104,10 +105,16 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         self.view = view
     }
 
+    private var shownTrack = 0
+
     @objc private func trackChosen() {
         let track = overview.guitarTracks[trackPopUp.indexOfSelectedItem]
+        guard onTrackChange?(track) != false else {
+            trackPopUp.selectItem(at: shownTrack)
+            return
+        }
+        shownTrack = trackPopUp.indexOfSelectedItem
         show(track)
-        onTrackChange?(track)
     }
 
     private func show(_ track: SongOverview.GuitarTrack?) {

@@ -127,6 +127,12 @@ public enum TabDrawing {
             drawTechniques(
                 line.techniques, fonts: fonts, style: layout.style, color: colors.ink, in: context)
             drawRightHand(line.techniques, fonts: fonts, colors: colors, in: context)
+            for word in line.lyrics.words {
+                text(
+                    word.text, font: fonts.lyric, color: colors.ink, frame: word.frame, in: context)
+            }
+            context.setFillColor(colors.ink)
+            for hyphen in line.lyrics.hyphens { context.fill(hyphen) }
             drawMarks(
                 line.marks, line: line, fonts: fonts, style: layout.style, colors: colors,
                 in: context)

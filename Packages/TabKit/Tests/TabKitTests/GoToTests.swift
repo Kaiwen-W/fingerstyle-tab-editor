@@ -100,7 +100,7 @@ import Testing
             box.search("one", in: .lyrics)
                 == GoTo.Outcome(
                     results: [],
-                    message: .init(text: "Searching lyrics isn’t available yet.", isProblem: false))
+                    message: .init(text: "This song has no lyrics.", isProblem: false))
         )
     }
 }

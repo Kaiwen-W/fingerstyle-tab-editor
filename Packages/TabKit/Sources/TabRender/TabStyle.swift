@@ -91,6 +91,9 @@ public struct TabStyle: Sendable, Equatable {
     public var harmonicRowHeight: CGFloat = 14
     /// S4.1: wrist thumps, above the technique row.
     public var thumpRowHeight: CGFloat = 12
+    /// S4.4: words under the rhythm, on lines that have some (Times New Roman).
+    public var lyricRowHeight: CGFloat = 18
+    public var lyricFontSize: CGFloat = 12
     public var boxedHits = false
     /// A tab-only preference. Staff fingering is independent of this setting.
     public var showTabFingering = false

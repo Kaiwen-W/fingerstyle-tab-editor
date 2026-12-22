@@ -91,6 +91,17 @@ final class TabDocument: NSDocument {
     /// refused with the reason, and nothing is written.
     override func data(ofType typeName: String) throws -> Data {
         guard let song else { throw CocoaError(.fileWriteUnknown) }
+        // Words still being written may have one.
+        let letters = LyricText.unstorable(in: song.header.lyrics.lines.map(\.text).joined())
+        guard letters.isEmpty else {
+            throw NSError(
+                domain: NSCocoaErrorDomain, code: CocoaError.fileWriteUnknown.rawValue,
+                userInfo: [
+                    NSLocalizedFailureReasonErrorKey:
+                        "\(LyricText.cannotStore(letters)) Take \(letters.count == 1 ? "it" : "them") "
+                        + "out of the lyrics to save."
+                ])
+        }
         do {
             return Data(try GP5.write(song))
         } catch {

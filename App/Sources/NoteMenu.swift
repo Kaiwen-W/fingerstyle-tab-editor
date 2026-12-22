@@ -57,6 +57,7 @@ enum NoteMenu {
         menu.addItem(.separator())
         _ = add("Chord Name…", #selector(Score.editChordName(_:)), "c")
         _ = add("Convert Text Chords", #selector(Score.convertTextChords(_:)))
+        _ = add("Lyrics", #selector(Score.editLyrics(_:)), "l", .option)
         return menu
     }
 }
@@ -136,9 +137,10 @@ extension ScoreViewController {
         return isEnabled && !isTypingElsewhere
     }
 
-    /// The Go to box, the grace note box, a chord name, a sheet such as Save As, or another window has the keyboard.
+    /// The Go to box, the grace note box, a chord name, the lyrics box, a sheet such as Save As, or
+    /// another window has the keyboard.
     var isTypingElsewhere: Bool {
-        if goTo.isOpen || graceBox.isOpen || chordField.isOpen
+        if goTo.isOpen || graceBox.isOpen || chordField.isOpen || lyricsBox.isOpen
             || view.window?.attachedSheet != nil
         {
             return true

@@ -42,6 +42,7 @@ public struct NoteEditor: Sendable {
 
     public init(song: Song, track: Int) {
         self.song = song
+        self.song.attachWords()
         self.track = track
     }
 
@@ -164,7 +165,17 @@ public struct NoteEditor: Sendable {
 
     // MARK: Helpers
 
+    /// Remembers an edit for ⌘Z. Words stay under their notes (S4.4).
     mutating func record(
+        _ name: String, after: Song, cursorBefore: TabCursor, cursorAfter: TabCursor
+    ) {
+        var after = after
+        after.keepWordsWithNotes(from: song, editing: track)
+        store(name, after: after, cursorBefore: cursorBefore, cursorAfter: cursorAfter)
+    }
+
+    /// `record` for an edit of the words themselves.
+    mutating func store(
         _ name: String, after: Song, cursorBefore: TabCursor, cursorAfter: TabCursor
     ) {
         done.append(

@@ -53,6 +53,10 @@ final class ScoreView: NSView {
     }
     /// One block for each line of tab the selection reaches (page coordinates).
     var selectionFrames: [CGRect] { selectionBlocks.map(pageRect) }
+    /// The word being written (S4.4).
+    var writtenWord: LyricNote? {
+        didSet { if writtenWord != oldValue { needsDisplay = true } }
+    }
     var selected: Selected? {
         didSet { if selected != oldValue { needsDisplay = true } }
     }
@@ -492,6 +496,7 @@ final class ScoreView: NSView {
             width: dirtyRect.width / zoom, height: dirtyRect.height / zoom)
         drawBarTints()
         drawSelection(in: context)
+        drawWrittenWord(in: context)
         TabDrawing.draw(
             layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible,
             highlight: selectedNumbers)

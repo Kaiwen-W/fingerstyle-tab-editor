@@ -3,7 +3,7 @@ import TabKit
 
 /// The Go to box (⌘F, option 2 from the S3.1 mockups): a panel floating over the top of the
 /// page, which dims behind it. A large field, the kinds All · Bar ⌘B · Section ⌘S · Lyric ⌘L,
-/// and results grouped as Bars and Sections. ↑/↓ choose, Return goes, Esc or a click outside
+/// and results grouped as Bars, Sections and Lyrics. ↑/↓ choose, Return goes, Esc or a click outside
 /// closes. ⌘F reopens it with the last search selected.
 final class GoToPanel: NSView, NSTextFieldDelegate {
     let field = NSTextField()
@@ -23,8 +23,7 @@ final class GoToPanel: NSView, NSTextFieldDelegate {
     }
 
     var search: GoTo?
-    /// Called with a 1-based bar when a result is chosen.
-    var onGo: ((Int) -> Void)?
+    var onGo: ((GoTo.Result) -> Void)?
     var onClose: (() -> Void)?
 
     static let kinds: [GoTo.Kind] = [.all, .bars, .sections, .lyrics]
@@ -94,9 +93,9 @@ final class GoToPanel: NSView, NSTextFieldDelegate {
 
     private func go() {
         guard outcome.results.indices.contains(chosen) else { return }
-        let bar = outcome.results[chosen].bar
+        let result = outcome.results[chosen]
         close()
-        onGo?(bar)
+        onGo?(result)
     }
 
     /// ⌘B, ⌘S and ⌘L narrow the search; the same key again goes back to All.
@@ -124,7 +123,7 @@ final class GoToPanel: NSView, NSTextFieldDelegate {
         messageLabel.textColor = problem ? .systemOrange : .secondaryLabelColor
         field.placeholderString =
             switch kind {
-            case .all: "Bar number or section name"
+            case .all: "Bar number, section name or lyrics"
             case .bars: "Bar number"
             case .sections: "Section name, such as verse or chorus"
             case .lyrics: "Words from the lyrics"
@@ -271,7 +270,12 @@ final class GoToResultsView: NSView {
         for (index, item) in items.enumerated() {
             var heading: String?
             if item.kind != last {
-                heading = item.kind == .bar ? "BARS" : "SECTIONS"
+                heading =
+                    switch item.kind {
+                    case .bar: "BARS"
+                    case .section: "SECTIONS"
+                    case .lyric: "LYRICS"
+                    }
                 y += Self.headingHeight
                 last = item.kind
             }

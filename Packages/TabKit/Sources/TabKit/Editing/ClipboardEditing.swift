@@ -84,6 +84,7 @@ extension NoteEditor {
             }
             if strings != nil {
                 (new.chord, new.text, new.effects) = (nil, nil, nil)
+                new.word = CarriedWord()
                 if new.notes.isEmpty { new.status = 2 }
             }
             return new

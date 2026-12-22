@@ -32,6 +32,8 @@ public struct Beat: Equatable, Sendable {
     public var displayFlags: Int16 = 0
     /// Stored only when display flag 0x0800 is set.
     public var breakSecondary: UInt8?
+    /// Its word while the song is edited; the file has it in the song's lyrics (LyricsEditing.swift).
+    var word = CarriedWord()
 }
 
 public struct Note: Equatable, Sendable {

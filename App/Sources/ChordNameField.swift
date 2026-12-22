@@ -273,7 +273,7 @@ extension ScoreViewController {
             placeChordField()
         }
         scoreView.onDoubleClickChord = { [weak self] bar, tick in
-            guard let self else { return }
+            guard let self, finishLyrics() else { return }
             select(nil)
             cursor = cursorMap.cursor(
                 bar: bar, tick: tick, string: cursor.string, voice: cursor.voice)
