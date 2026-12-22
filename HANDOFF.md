@@ -1,25 +1,25 @@
-# Tab Editor handoff · 22 December 2026 (S3.8 pushed; S3.9 committed, not pushed)
+# Tab Editor handoff · 22 December 2026 (S4.1 committed, not pushed; S4.2 at the design stage)
 
 ## 1. Goal
-M3 "Edit the tab" (plan.md §3). Current slice: **S3.9 Selection, copy/cut/paste** (user's choice: C, 1a 2a 3a 4a). Acceptance: tests shown failing first; selecting by keyboard and mouse; copy, cut and paste within and between open songs, undoable; `scripts/check.sh` prints `ALL CHECKS PASSED`; light and dark screenshots shown to the user.
+M4 (plan.md §3). Current slice: **S4.2 Bar text (section markers)**. Next: a design page with 2–3 options by a lower-level model, the user's choice, failing tests, then code.
 
 ## 2. Status
-S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut and paste" (the user's OK, 22 Dec). It is not pushed: `origin/main` = `817f5ff`.
+S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut and paste" (`382f825`), pushed and installed in `~/Applications` (22 Dec). S4.1 Wrist thump (A, 1a 2a 3b, with all rings level in a row below the stems) is finished, passing and committed on `main`, not pushed and not installed.
 
 ## 3. Done this session
 - `5b993ba` S3.7 left-hand techniques, pushed.
 - `817f5ff` S3.8 right-hand techniques, fingers, tuning and capo, pushed.
-- S3.9, committed, not pushed. Engine: `Editing/TabSelection.swift`, `Editing/ClipboardEditing.swift` (new), helpers in `StructureEditing`, `TrackEditing`, `VoiceEditing`, `Cursor`, `Song`, and `TabDrawing.Highlight`. App: `SelectionEditing.swift` (new), `ScoreViewController`, `ScoreView`, `MainMenu`. Tests: `ClipboardTests`, `SelectionViewTests` (new), `MainMenuTests`, `CursorViewTests`. Docs: plan.md, progress.md, this file.
+- `382f825` S3.9, pushed. Engine: `Editing/TabSelection.swift`, `Editing/ClipboardEditing.swift` (new), helpers in `StructureEditing`, `TrackEditing`, `VoiceEditing`, `Cursor`, `Song`, and `TabDrawing.Highlight`. App: `SelectionEditing.swift` (new), `ScoreViewController`, `ScoreView`, `MainMenu`. Tests: `ClipboardTests`, `SelectionViewTests` (new), `MainMenuTests`, `CursorViewTests`. Docs: plan.md, progress.md, this file.
 
 ## 4. In progress
-- No code is half finished.
+- S4.2: design page only, in `out/s42/`. No tests or code yet.
 - `references/` is the user's and stays untracked.
 
-## 5. Verification (22 Dec, rerun just before the commit with the same result)
-- `scripts/check.sh`: `ALL CHECKS PASSED`. 376 engine tests in 33 suites, 188 app passes, 0 failed; all 7 files IDENTICAL on round trip and edited copies MATCH (`out/s39/handoff-check.log`). It covers `scripts/test-app.sh`.
+## 5. Verification (22 Dec)
+- S4.1: `scripts/check.sh` printed `ALL CHECKS PASSED`. 403 engine tests in 34 suites, 196 app passes, 0 failed; all 7 files IDENTICAL and edited copies MATCH (`out/s41/check.log`). `out/s41/written-*.gp5` MATCH and MuseScore's MusicXML has the "(T)" texts (`out/s41/files.log`).
 - `out/s39/written-{soft-spot,no-punctuation}.gp5`, saved after pasting: MATCH and exported to PDF by MuseScore (`out/s39/files.log`).
 - Failing first: `out/s39/red/engine-red.log` (56 issues), `out/s39/red/app-red.log` (25 issues). Pictures: `out/s39/{beats,bars,strings}-{light,dark}.png`.
-- UNVERIFIED: real keyboard and mouse (above all dragging past the window's edge, which scrolls only while the pointer moves); the S3.1–S3.8 user checks in progress.md "Next"; Release build and performance tests, not rerun since S2.8.
+- UNVERIFIED: real keyboard and mouse (above all dragging past the window's edge, which scrolls only while the pointer moves); the S3.1–S3.8 user checks in progress.md "Next"; Release build and performance tests, last run 22 Dec (3.98 ms relayout), before S4.1's row change.
 
 ## 6. Tried and failed
 - Occasional app-test failures: `theMenuOpensItAndTheArrowsWorkIt`, `theNoteMenuChoosesTheVoiceAndTicksIt` and `theTechniqueMenuHasFingersTuningAndCapo` failed at `validateMenuItem` in 2 of 7 full app runs, then passed unchanged. `isTypingElsewhere` (`NoteMenu.swift`) is true when another window of the app is key, so the likely cause is the test app coming to the front. Logging key-window changes in two runs caught nothing (both passed), so this is inferred, not reproduced. The tests were not changed.
@@ -47,10 +47,8 @@ S3.9 is finished, passing and committed on `main` as "S3.9: selection, copy, cut
 - `TabDocument.swift` lines 112 and 138 give two old warnings that don't fail the build. Unmatched globs abort in zsh.
 
 ## 9. Next steps
-1. Push S3.9 only if the user says so.
-2. Reinstall the app only if the user says so (section 10).
-3. Ask before starting S4.1 Wrist thump (plan.md). It starts with a Sonnet design page (2–3 options) and the user's choice, then failing tests.
+1. S4.2: show the user the design page and get their choice; write it into plan.md; failing `MarkerTests`; then code.
+2. Ask before pushing, reinstalling or starting S4.3.
 
 ## 10. Open questions
 - Whole bars can't be pasted after the song's last bar (3a puts them before the cursor's bar). Add a way, or leave it? Recommended: leave it unless the user misses it.
-- Reinstall the app with `scripts/build-app.sh`? It writes outside the repo; the installed copy is older than S2.6. Recommended: yes, so the user can do the real-app checks.

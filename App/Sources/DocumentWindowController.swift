@@ -159,6 +159,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidePanel.onOpenRow = { [weak self] row in self?.openBarPanel(at: row) }
         let techniques = sidePanel.techniques
         techniques.onUse = { [weak self] technique in self?.score.use(technique) }
+        techniques.onThump = { [weak self] in self?.score.useThump() }
         techniques.onBendSize = { [weak self] size in self?.score.setBend(quarterTones: size) }
         techniques.onHarmonicPlace = { [weak self] technique, frets in
             self?.score.setHarmonic(technique, fretsAbove: frets)
@@ -264,6 +265,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidePanel.showActive(score.scoreView.isActive)
         sidePanel.techniques.show(
             score.editor.techniques(at: score.cursor),
+            hasThump: score.editor.hasThump(at: score.cursor),
             title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive,
             asking: score.waitingHand)
         if let settings = score.editor.barSettings(at: score.cursor.bar) {

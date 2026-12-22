@@ -264,6 +264,12 @@ public struct CursorMap: Sendable {
         } else if !voiceBeats.isEmpty {
             parts.append(slots.free[cursor.voice] == nil ? "The bar is full" : "No beat yet")
         }
+        // For the moment, whichever voice's beat it is stored on.
+        if slots.voices.indices.contains(where: {
+            startingBeat(in: slots, voice: $0, at: cursor.tick)?.beat.hasThump == true
+        }) {
+            parts.append("Wrist thump")
+        }
         if let problem = check.problems[cursor.bar]?.first(where: { $0.voice == cursor.voice }) {
             parts.append("This bar: \(problem.text)")
         }

@@ -10,6 +10,7 @@ struct PanelSymbol {
         /// Lines and curves as "M x y L x y Q cx cy x y".
         case line(String)
         case dot(CGFloat, CGFloat, CGFloat)
+        case ring(CGFloat, CGFloat, CGFloat)
         /// Centred on x, its baseline at y.
         case text(String, size: CGFloat, x: CGFloat, y: CGFloat)
         /// In the slanted letters of words on the tab.
@@ -35,6 +36,13 @@ struct PanelSymbol {
                         x: origin.x + x - radius, y: origin.y + y - radius, width: radius * 2,
                         height: radius * 2)
                 ).fill()
+            case .ring(let x, let y, let radius):
+                let path = NSBezierPath(
+                    ovalIn: NSRect(
+                        x: origin.x + x - radius, y: origin.y + y - radius, width: radius * 2,
+                        height: radius * 2))
+                path.lineWidth = 1.3
+                path.stroke()
             case .text(let text, let size, let x, let y):
                 Self.draw(text, "Arial", size, at: CGPoint(x: x, y: y), from: origin, color)
             case .italic(let text, let size, let x, let y):
@@ -157,6 +165,7 @@ extension PanelSymbol {
     static let rightHand = PanelSymbol(parts: [.text("RH", size: 11, x: 11, y: 12)])
     static let frettingFingers = PanelSymbol(parts: [.text("1 2", size: 11, x: 11, y: 12)])
     static let pickingFingers = PanelSymbol(parts: [.italic("p i", size: 13, x: 11, y: 11.500)])
+    static let thump = PanelSymbol(parts: [.ring(11, 8, 4.5)])
     static let bar = PanelSymbol(parts: [
         .line("M 3 2 L 3 14 M 19 2 L 19 14 M 3 4 L 19 4 M 3 8 L 19 8 M 3 12 L 19 12")
     ])

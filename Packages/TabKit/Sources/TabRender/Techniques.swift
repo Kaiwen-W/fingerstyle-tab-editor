@@ -82,6 +82,18 @@ extension TabLayout {
             public var center: CGPoint
         }
 
+        /// A wrist thump: a ring above its beat (S4.1).
+        public struct Thump: Sendable, Equatable {
+            public var center: CGPoint
+            public var radius: CGFloat
+
+            public var frame: CGRect {
+                CGRect(
+                    x: center.x - radius, y: center.y - radius, width: radius * 2,
+                    height: radius * 2)
+            }
+        }
+
         public struct Finger: Sendable, Equatable {
             public var text: String
             public var picking: Bool
@@ -137,6 +149,7 @@ extension TabLayout {
         public var vibratos: [Vibrato] = []
         public var bends: [Bend] = []
         public var articulations: [Articulation] = []
+        public var thumps: [Thump] = []
 
         public init() {}
     }

@@ -225,7 +225,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             break
         }
-        if handleNoteKey(key) || handleTechniqueKey(key) || handleBarKey(key) { return true }
+        if handleNoteKey(key) || handleTechniqueKey(key) || handleThumpKey(key)
+            || handleBarKey(key)
+        {
+            return true
+        }
         // ⇧ only ever extends a selection (SelectionEditing.swift); ⌃ belongs to macOS.
         guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
         let move: CursorMove?
@@ -405,7 +409,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             return validateSelectionItem(menuItem) ?? validateNoteItem(menuItem)
                 ?? validateVoiceItem(menuItem)
-                ?? validateTechniqueItem(menuItem) ?? validateBarItem(menuItem) ?? true
+                ?? validateThumpItem(menuItem) ?? validateTechniqueItem(menuItem)
+                ?? validateBarItem(menuItem) ?? true
         }
     }
 

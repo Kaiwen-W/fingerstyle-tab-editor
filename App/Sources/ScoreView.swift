@@ -286,6 +286,27 @@ final class ScoreView: NSView {
         cursorGeometry(for: cursor).map { pageRect($0.slot) }
     }
 
+    /// The bracket on the cursor's voice, on the page.
+    var cursorBracketFrame: CGRect? {
+        guard let cursor, let geometry = cursorGeometry(for: cursor) else { return nil }
+        let (top, bottom) = Self.bracket(voice: cursor.voice, x: geometry.x, in: geometry.line)
+        return pageRect(CGRect(x: geometry.x - 5, y: top, width: 10, height: bottom - top))
+    }
+
+    /// On the voice's own stem where one is drawn there (rhythm style B), otherwise in the space
+    /// next to the strings.
+    private static func bracket(
+        voice: Int, x: CGFloat, in line: TabLayout.Line
+    ) -> (top: CGFloat, bottom: CGFloat) {
+        let stem = line.rhythm.stems.first { $0.voice == voice + 1 && abs($0.x - x) < 1.5 }
+        if let stem { return (stem.top - 2, stem.bottom + 2) }
+        guard voice == 0 else { return (line.staffBottom + 6, line.staffBottom + 30) }
+        // Its hooks end above a wrist thump's ring.
+        let ring = line.techniques.thumps.first { abs($0.center.x - x) < 1.5 }
+        let top = ring.map { $0.frame.minY - 6 } ?? .infinity
+        return (min(line.staffTop - 30, top), line.staffTop - 6)
+    }
+
     /// The six strings of the cursor's line, on the page.
     var cursorStaffFrame: CGRect? {
         cursorGeometry(for: cursor).map {
@@ -338,14 +359,7 @@ final class ScoreView: NSView {
                 cornerWidth: 4, cornerHeight: 4, transform: nil))
         context.fillPath()
         let above = cursor.voice == 0
-        // On the voice's own stem where one is drawn there (rhythm style B), otherwise in the
-        // space next to the strings.
-        let stem = geometry.line.rhythm.stems.first {
-            $0.voice == cursor.voice + 1 && abs($0.x - x) < 1.5
-        }
-        let (stemTop, stemBottom) =
-            stem.map { ($0.top - 2, $0.bottom + 2) }
-            ?? (above ? (top - 30, top - 6) : (bottom + 6, bottom + 30))
+        let (stemTop, stemBottom) = Self.bracket(voice: cursor.voice, x: x, in: geometry.line)
         context.setFillColor(color.copy(alpha: 0.2) ?? color)
         context.addPath(
             CGPath(

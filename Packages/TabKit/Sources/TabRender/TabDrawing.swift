@@ -407,6 +407,9 @@ public enum TabDrawing {
         }
         context.strokePath()
 
+        context.setLineWidth(style.thumpWidth)
+        for thump in techniques.thumps { context.strokeEllipse(in: thump.frame) }
+
         for vibrato in techniques.vibratos {
             let (height, length) = vibrato.isWide ? (5, 7.5) : (3.6, 5) as (CGFloat, CGFloat)
             context.setLineWidth(style.vibratoWidth * (vibrato.isWide ? 1.4 : 1))

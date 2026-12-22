@@ -504,9 +504,16 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 ### M4 — Thumps, bar text, chord names, lyrics
 
 **S4.1 Wrist thump**
-- Tests first (`ThumpTests`): toggling adds/removes `(T)` at the start of the beat text and keeps any other text; `(t)` or `(T)` mid-text is not a thump; undoable; a circle is drawn above the beat (snapshot); survives save → reopen.
-- [ ] Tests pass; you approve the snapshot.
-- [ ] MuseScore's MusicXML of a saved file contains the text.
+- Your choices (2026-12-22) from `out/s41/thump-designs.html` (made by Sonnet; https://claude.ai/artifact/5JyRf7CC4Eg7UCEuSC4zDM): A plus 1a 2a 3b:
+  - A: a small ring. Changed by you on 2026-12-22 after seeing it built: all rings on a line are level, in a row of their own right below the stems and above the other marks (H, accents, vibrato). With stems on the numbers, the row is above the stems, like the other marks
+  - 1a: where the voice you are in has no beat but the other one has, the thump goes on the other voice's beat
+  - 2a: where neither has one, W writes a rest with the thump over it (as long as the note before, shortened to fit)
+  - 3b: with beats selected, W gives every selected beat a thump, or takes them all off when all have one; they stay selected
+- Rules, as on the page: W again takes it off; one undo step; one ring for each moment, and W removes it whichever voice holds it; deleting notes keeps it, ⇧⌫ deletes it with the beat; it is copied and pasted with its beat; "Wrist thump W" in the panel's Right list and the Technique menu, after Pop; other text on the beat is kept ("(T) Em7"); no sound until M5.
+- Settled while planning: the thump is not one of the techniques of a note, so rests and held notes can have one; a text too long to take the code is refused with a message; where your voice is still holding a note and the other has nothing, nothing changes and the message says so, as when typing.
+- Tests first (`ThumpTests`; app `ThumpViewTests`): toggling adds/removes `(T)` at the start of the beat text and keeps any other text; `(t)` or `(T)` mid-text is not a thump; undoable; a circle is drawn above the beat (snapshot); survives save → reopen.
+- [x] Tests pass; you approve the snapshot.
+- [x] MuseScore's MusicXML of a saved file contains the text.
 - Prove: `scripts/test.sh ThumpTests` · `scripts/musescore-check.sh out/saved.gp5`
 
 **S4.2 Bar text (section markers)**

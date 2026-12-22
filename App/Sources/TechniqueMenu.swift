@@ -76,6 +76,12 @@ enum TechniqueMenu {
                 item.tag = Technique.allCases.firstIndex(of: technique) ?? 0
                 technique.setKey(of: item)
             }
+            if group.techniques.contains(.pop) {
+                menu.addItem(
+                    withTitle: WristThump.title, action: #selector(Score.toggleThump(_:)),
+                    keyEquivalent: WristThump.keyLabel.lowercased()
+                ).keyEquivalentModifierMask = []
+            }
             if group.techniques.contains(.bend) {
                 let sizes = NSMenu(title: "Bend Size")
                 for size in NoteEditor.bendSizes {

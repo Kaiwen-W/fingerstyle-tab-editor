@@ -13,6 +13,10 @@ final class TechniquePanelViewController: NSViewController {
     /// The rows that ask for a finger, and the fingers themselves.
     private(set) var fingerRows: [Technique.Hand: PanelButton] = [:]
     private(set) var fingerButtons: [Finger: PanelButton] = [:]
+    /// The wrist thump's row, after Pop (S4.1).
+    private(set) lazy var thumpButton = PanelButton(
+        WristThump.title, key: WristThump.keyLabel, symbol: .thump
+    ) { [weak self] in self?.onThump?() }
     /// Whose list is shown.
     var hand = Technique.Hand.left {
         didSet { if hand != oldValue { viewIfLoaded?.needsLayout = true } }
@@ -26,6 +30,7 @@ final class TechniquePanelViewController: NSViewController {
     private let list = PanelListView()
 
     var onUse: ((Technique) -> Void)?
+    var onThump: (() -> Void)?
     var onBendSize: ((Int) -> Void)?
     var onHarmonicPlace: ((Technique, Int) -> Void)?
     /// A finger was pressed, or the row that asks for one.
@@ -37,14 +42,16 @@ final class TechniquePanelViewController: NSViewController {
     var detail = PanelDetail.namesAndKeys {
         didSet {
             guard detail != oldValue else { return }
-            for button in Array(buttons.values) + fingerRows.values { button.detail = detail }
+            for button in Array(buttons.values) + fingerRows.values + [thumpButton] {
+                button.detail = detail
+            }
             viewIfLoaded?.needsLayout = true
         }
     }
 
     /// `asking`: the next key is a finger of this hand, so its row is filled in.
     func show(
-        _ techniques: NoteTechniques?, title: String, isActive: Bool,
+        _ techniques: NoteTechniques?, hasThump: Bool, title: String, isActive: Bool,
         asking: Technique.Hand? = nil
     ) {
         titleLabel.stringValue = title
@@ -53,6 +60,7 @@ final class TechniquePanelViewController: NSViewController {
         for (technique, button) in buttons {
             button.state = has.on.contains(technique) ? .on : .off
         }
+        thumpButton.state = hasThump ? .on : .off
         for (size, button) in bendButtons {
             button.state = has.bendQuarterTones == size ? .on : .off
         }
@@ -74,7 +82,7 @@ final class TechniquePanelViewController: NSViewController {
 
     private var allButtons: [PanelButton] {
         Array(buttons.values) + bendButtons.values + harmonicButtons.values + fingerRows.values
-            + fingerButtons.values
+            + fingerButtons.values + [thumpButton]
     }
 
     private static func heading(_ text: String) -> NSTextField {
@@ -169,19 +177,23 @@ final class TechniquePanelViewController: NSViewController {
         for (index, group) in Technique.groups(of: hand).enumerated() {
             start(headings[index], dividers[index], isFirst: index == 0)
             headings[index].stringValue = group.title
-            for (number, technique) in group.techniques.enumerated() {
+            var rows = group.techniques.map { (technique: Optional($0), button: buttons[$0]) }
+            if group.techniques.contains(.pop) { rows.append((nil, thumpButton)) }
+            for (number, (technique, button)) in rows.enumerated() {
                 let column = number % columns
-                if let button = buttons[technique] {
+                if let button {
                     place(
                         button,
                         NSRect(
                             x: left + CGFloat(column) * 38, y: y, width: cell,
                             height: PanelButton.height))
                 }
-                if column == columns - 1 || number == group.techniques.count - 1 {
+                if column == columns - 1 || number == rows.count - 1 {
                     y += PanelButton.height
                 }
-                guard !isSymbols, techniques.on.contains(technique) else { continue }
+                guard !isSymbols, let technique, techniques.on.contains(technique) else {
+                    continue
+                }
                 if [.bend, .bendRelease].contains(technique) {
                     placeChoices(
                         NoteEditor.bendSizes.compactMap { bendButtons[$0] }, width: width, y: &y)

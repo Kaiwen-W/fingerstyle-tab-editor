@@ -81,12 +81,16 @@ public struct TabStyle: Sendable, Equatable {
     public var arcWidth: CGFloat = 0.8
     public var slideWidth: CGFloat = 0.9
     public var vibratoWidth: CGFloat = 1
+    /// The ring of a wrist thump (S4.1).
+    public var thumpWidth: CGFloat = 1.2
 
     // S2.7: chord names, let ring, palm mute and artificial harmonic ranges.
     public var chordRowHeight: CGFloat = 20
     public var diagramHeight: CGFloat = 44
     public var rangeRowHeight: CGFloat = 15
     public var harmonicRowHeight: CGFloat = 14
+    /// S4.1: wrist thumps, above the technique row.
+    public var thumpRowHeight: CGFloat = 12
     public var boxedHits = false
     /// A tab-only preference. Staff fingering is independent of this setting.
     public var showTabFingering = false

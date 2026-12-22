@@ -169,7 +169,8 @@ extension NoteEditor {
     private static func alsoDeleted(with beat: Beat) -> String? {
         var things: [String] = []
         if let name = beat.chord?.name, !name.isEmpty { things.append("the chord name \(name)") }
-        if let text = beat.text, !text.isEmpty { things.append("the text “\(text)”") }
+        if beat.hasThump { things.append("the wrist thump") }
+        if let text = beat.textBesideThump, !text.isEmpty { things.append("the text “\(text)”") }
         if beat.mixTableChange != nil { things.append("a tempo or sound change") }
         guard !things.isEmpty else { return nil }
         return "Deleted with this beat: \(things.joined(separator: ", ")). ⌘Z brings it back."

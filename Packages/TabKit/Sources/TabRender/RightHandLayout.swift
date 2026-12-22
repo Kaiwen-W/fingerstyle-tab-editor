@@ -11,6 +11,7 @@ extension LayoutBuilder {
         var chord: Chord?
         var ring: Bool
         var mute: Bool
+        var thump: Bool
 
         init(_ beat: Beat) {
             let effects = beat.effects
@@ -27,10 +28,13 @@ extension LayoutBuilder {
             chord = beat.chord
             ring = beat.notes.contains { $0.effects?.isLetRing == true }
             mute = beat.notes.contains { $0.effects?.isPalmMute == true }
+            thump = beat.hasThump
         }
 
         func labelWidth(_ fonts: TabFonts) -> CGFloat {
-            let width = hit.map { TabFonts.width($0, font: fonts.technique) } ?? 0
+            let width = max(
+                hit.map { TabFonts.width($0, font: fonts.technique) } ?? 0,
+                thump ? LayoutBuilder.thumpRadius * 2 + 1.2 : 0)
             return rasgueado
                 ? max(width, TabFonts.width("Rasg.", font: fonts.techniqueItalic)) : width
         }

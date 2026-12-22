@@ -443,18 +443,24 @@ struct LayoutBuilder {
             hasOtherTechniques
             ? style.techniqueRowHeight : (hasHarmonics ? style.harmonicRowHeight : 0)
         let harmonicHeight = separateHarmonics ? style.harmonicRowHeight : 0
+        // Alone, the thumps' row is as high as the technique row, to clear the top string's numbers.
+        let hasThumps = hasThumps(group)
+        let thumpHeight =
+            !hasThumps ? 0 : (techniqueHeight > 0 ? style.thumpRowHeight : style.techniqueRowHeight)
         let rowsTop = labelTop + style.labelRowHeight
         let extra = techniqueRows(group)
-        let techniqueHeightTotal = techniqueHeight + harmonicHeight
+        let techniqueHeightTotal = thumpHeight + techniqueHeight + harmonicHeight
         let warningTop = rowsTop + extra.above
         let warningHeight = group.compactMap { warningRows[$0.index] }.max() ?? 0
         let rhythmTop = warningTop + warningHeight
         let staffTop = rhythmTop + room.above + techniqueHeightTotal
-        let rowTop =
+        let thumpTop =
             rhythm == .onNumbers ? rhythmTop : staffTop - techniqueHeightTotal
+        let rowTop = thumpTop + thumpHeight
         let harmonicRow = harmonicHeight > 0 ? rowTop...(rowTop + harmonicHeight) : nil
         let row =
-            techniqueHeight > 0 ? (rowTop + harmonicHeight)...(rowTop + techniqueHeightTotal) : nil
+            techniqueHeight > 0
+            ? (rowTop + harmonicHeight)...(thumpTop + techniqueHeightTotal) : nil
         let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
         let digitHeight = CTFontGetCapHeight(fonts.fret)
         let touchHeight = CTFontGetCapHeight(fonts.harmonicTouch)
@@ -515,6 +521,10 @@ struct LayoutBuilder {
             return place(
                 group, plans: plans, links: links, top: top, available: available,
                 isFirstLine: isFirstLine, separateHarmonics: true)
+        }
+        if hasThumps {
+            placeThumps(placedBars, top: thumpTop, into: &techniques)
+            techniques.row = thumpTop...(techniques.row?.upperBound ?? rowTop)
         }
         let marks = placeMarks(
             plans, bars: placedBars, placed: bars, top: top, rows: rows, stringYs: stringYs,
