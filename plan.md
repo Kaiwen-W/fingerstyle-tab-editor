@@ -631,7 +631,16 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 **S5.2 Events: song structure**
 - Tests first (`PlaybackOrderTests`): repeats, endings and D.S./D.C./Coda/Fine play bars in the right order.
-- [ ] Tests pass; `tabtool events --bars` prints the bar order (e.g. `1 2 3 4 1 2 3 5`).
+- Rules:
+  - an ending is a run of bars with the same number, as it is drawn; if a file numbers only the first bar, it runs to its repeat sign
+  - a repeat with no start sign goes back to the last repeat's end, or to the beginning
+  - after a D.S. or D.C., repeats aren't played again and only the last ending is, up to the bar the jump came from or the Coda; new music after that repeats as usual
+  - Fine counts only after a jump back, To Coda only after "al Coda"; each jump is followed once; a D.S. with no Segno is ignored
+  - going back returns to the tempo written there; skipping an ending skips its tempo change
+  - a held note that a jump lands on is plucked, unless the note it holds is still ringing
+- [x] Tests pass (2026-12-22); `tabtool events --bars` prints the bar order (structure fixture: `1 2 3 2 4 5 6 2 4`).
+- Checked against MuseScore: 25 of 26 small test songs were compared (D.S.S. al Double Coda wasn't), and 23 play in the same order. The two others: a second repeat with no start sign (MuseScore goes back to the beginning), and "al Coda" with no Coda (MuseScore stops, we play on). MuseScore drops D.S., D.C., Coda and Fine from .gp5 files, so for those it was given the same songs in its own format.
+- Found: MuseScore misreads a bar in a .gp5 file that has both an ending and a key change, also when PyGuitarPro wrote it. Our reading agrees with PyGuitarPro's; no real Guitar Pro file to settle it.
 - Prove: `scripts/test.sh PlaybackOrderTests` · `scripts/tabtool events --bars gp5-examples/soft-spot.gp5`
 
 **S5.3 Events: techniques and percussion**

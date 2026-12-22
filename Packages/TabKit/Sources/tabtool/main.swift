@@ -6,6 +6,7 @@ let usage = """
     usage: tabtool dump <file.gp5>                          what the file contains, in plain text
            tabtool json <file.gp5>                          our reading as JSON (compare with `scripts/pygp json`)
            tabtool events <file.gp5>                        what playback plays, note by note
+           tabtool events --bars <file.gp5>                 the bars in the order they are played
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -40,7 +41,9 @@ func save(_ bytes: [UInt8], to path: String) {
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 guard let command = arguments.first, arguments.count >= 2 else { fail(usage, code: 2) }
-let path = arguments[1]
+let onlyBars = command == "events" && arguments[1] == "--bars"
+guard !onlyBars || arguments.count == 3 else { fail(usage, code: 2) }
+let path = arguments[onlyBars ? 2 : 1]
 
 switch command {
 case "dump", "json":
@@ -54,9 +57,13 @@ case "dump", "json":
     }
 
 case "events":
-    guard arguments.count == 2 else { fail(usage, code: 2) }
+    guard onlyBars || arguments.count == 2 else { fail(usage, code: 2) }
     do {
         let song = try GP5.read(readBytes(path))
+        if onlyBars {
+            print(PlaybackOrder.text(song))
+            break
+        }
         let track = SongOverview(song, fileName: path).guitarTracks.first?.trackIndex ?? 0
         print(PlaybackEvents.text(song, track: track))
     } catch {

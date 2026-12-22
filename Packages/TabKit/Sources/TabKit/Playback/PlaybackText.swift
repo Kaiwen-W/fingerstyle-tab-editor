@@ -5,10 +5,11 @@ extension PlaybackEvents {
         let list = PlaybackEvents(song: song, track: track)
         let guitar = song.tracks[track]
         let title = [song.header.title, song.header.artist].filter { !$0.isEmpty }
-        let bars = list.barStarts.count
+        let bars = song.measureHeaders.count
+        let played = list.order.count == bars ? "" : " (\(list.order.count) as played)"
         var lines = [
             title.isEmpty ? "Untitled" : title.joined(separator: " — "),
-            "  \(bars) \(bars == 1 ? "bar" : "bars"), \(list.notes.count) notes, "
+            "  \(bars) \(bars == 1 ? "bar" : "bars")\(played), \(list.notes.count) notes, "
                 + "lasts \(clock(list.seconds(at: list.length))), "
                 + (guitar.capo > 0 ? "capo \(guitar.capo), " : "")
                 + "tempo \(list.tempos.first?.bpm ?? 120)",
@@ -16,9 +17,13 @@ extension PlaybackEvents {
         ]
         var tempos = list.tempos.dropFirst()
         var notes = list.notes[...]
-        for (bar, barStart) in list.barStarts.enumerated() {
-            let end = bar + 1 < bars ? list.barStarts[bar + 1] : list.length
-            lines.append("bar \(bar + 1)")
+        var times: [Int: Int] = [:]
+        for (index, bar) in list.order.enumerated() {
+            let barStart = list.barStarts[index]
+            let end = index + 1 < list.order.count ? list.barStarts[index + 1] : list.length
+            times[bar, default: 0] += 1
+            let time = times[bar] ?? 1
+            lines.append("bar \(bar + 1)" + (time > 1 ? " (\(ordinal(time)) time)" : ""))
             while true {
                 let change = tempos.first.flatMap { $0.start < end ? $0 : nil }
                 let note = notes.first.flatMap { $0.start < end ? $0 : nil }
@@ -47,6 +52,13 @@ extension PlaybackEvents {
             }
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// "2nd", "3rd", "11th"
+    private static func ordinal(_ number: Int) -> String {
+        let endings = [1: "st", 2: "nd", 3: "rd"]
+        let isTeen = (11...13).contains(number % 100)
+        return "\(number)" + (isTeen ? "th" : endings[number % 10] ?? "th")
     }
 
     private static func row(_ cells: [String]) -> String {

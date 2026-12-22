@@ -1,4 +1,4 @@
-/// What to play and when, for one track, with the bars in written order (S5.1).
+/// What to play and when, for one track, with the bars in the order they are played.
 public struct PlaybackEvents: Equatable, Sendable {
     public struct Note: Equatable, Sendable {
         /// 0-based.
@@ -28,7 +28,9 @@ public struct PlaybackEvents: Equatable, Sendable {
 
     public private(set) var notes: [Note] = []
     public private(set) var tempos: [Tempo] = []
-    /// Where each bar starts, in crotchets.
+    /// The bars as played, 0-based: a repeated bar is there each time.
+    public private(set) var order: [Int] = []
+    /// Where each played bar starts, in crotchets.
     public private(set) var barStarts: [Double] = []
     /// The song's length in crotchets.
     public private(set) var length: Double = 0
@@ -38,16 +40,19 @@ public struct PlaybackEvents: Equatable, Sendable {
 
     public init(song: Song, track: Int) {
         guard song.tracks.indices.contains(track) else { return }
+        order = PlaybackOrder.bars(of: song)
+        let lengths = song.measureHeaders.indices.map { Self.barLength($0, in: song) }
         var starts: [Int] = []
         var end = 0
-        for bar in song.measureHeaders.indices {
+        for bar in order {
             starts.append(end)
-            end += Self.barLength(bar, in: song)
+            end += lengths[bar]
         }
         barStarts = starts.map(Self.crotchets)
         length = Self.crotchets(end)
-        notes = Self.notes(of: song.tracks[track], barStarts: starts)
-        tempos = Self.tempos(of: song, barStarts: starts)
+        notes = Self.notes(
+            of: song.tracks[track], order: order, barStarts: starts, lengths: lengths)
+        tempos = Self.tempos(of: song, order: order, barStarts: starts)
     }
 
     /// Seconds from the start of the song to a place in it (in crotchets).
@@ -76,47 +81,44 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// Empty beats take no time.
     private static func units(_ beat: Beat) -> Int { beat.status == 0 ? 0 : BarCheck.units(beat) }
 
-    private static func notes(of track: Track, barStarts: [Int]) -> [Note] {
-        struct Ringing {
-            var index: Int
-            var end: Int
-        }
+    /// A note as written in its bar.
+    private struct Written {
+        var start: Int
+        var end: Int
+        var note: Note
+        /// Continues an earlier note; `note` then says which fret that was.
+        var isHeld = false
+    }
+
+    private struct Place: Hashable {
+        var voice: Int
+        var string: Int
+    }
+
+    private static func notes(
+        of track: Track, order: [Int], barStarts: [Int], lengths: [Int]
+    ) -> [Note] {
+        let written = writtenNotes(of: track, lengths: lengths)
         var notes: [(start: Int, note: Note)] = []
-        // By voice, then string: the note a held one would continue.
-        var ringing: [Int: [Int: Ringing]] = [:]
-        for (bar, barStart) in barStarts.enumerated() where track.measures.indices.contains(bar) {
-            for (voice, content) in track.measures[bar].voices.enumerated() {
-                var start = barStart
-                for beat in content.beats where beat.status != 0 {
-                    let end = start + units(beat)
-                    for stored in beat.status == 2 ? [] : beat.notes {
-                        guard let value = stored.value else { continue }
-                        if value.isTie {
-                            guard let held = ringing[voice]?[stored.string], held.end == start
-                            else { continue }
-                            let first = notes[held.index].start
-                            notes[held.index].note.length = crotchets(end - first)
-                            ringing[voice]?[stored.string]?.end = end
-                            continue
-                        }
-                        ringing[voice]?[stored.string] = nil
-                        guard end > start,
-                            let pitch = track.pitch(string: stored.string, fret: Int(value.fret))
-                        else { continue }
-                        ringing[voice, default: [:]][stored.string] = Ringing(
-                            index: notes.count, end: end)
-                        notes.append(
-                            (
-                                start,
-                                Note(
-                                    bar: bar, voice: voice, string: stored.string,
-                                    fret: Int(value.fret), pitch: pitch,
-                                    velocity: velocity(stored.dynamic), isDead: value.isDead,
-                                    start: crotchets(start), length: crotchets(end - start))
-                            ))
-                    }
-                    start = end
+        var ringing: [Place: (index: Int, end: Int)] = [:]
+        for (bar, barStart) in zip(order, barStarts) {
+            for item in written[bar] {
+                let place = Place(voice: item.note.voice, string: item.note.string)
+                let (start, end) = (barStart + item.start, barStart + item.end)
+                // Coming from another bar than the one written before, what rings may be a
+                // different note, or nothing: then the held note is plucked.
+                if item.isHeld, let held = ringing[place], held.end == start,
+                    notes[held.index].note.pitch == item.note.pitch
+                {
+                    notes[held.index].note.length = crotchets(end - notes[held.index].start)
+                    ringing[place]?.end = end
+                    continue
                 }
+                var note = item.note
+                note.start = crotchets(start)
+                note.length = crotchets(end - start)
+                ringing[place] = (notes.count, end)
+                notes.append((start, note))
             }
         }
         return notes.sorted {
@@ -125,35 +127,98 @@ public struct PlaybackEvents: Equatable, Sendable {
         .map(\.note)
     }
 
+    /// Every bar's notes, timed from its start. A held note with nothing before it to hold, or on
+    /// a string the guitar doesn't have, is left out.
+    private static func writtenNotes(of track: Track, lengths: [Int]) -> [[Written]] {
+        var ringing: [Place: Written] = [:]
+        return lengths.enumerated().map { bar, length in
+            guard track.measures.indices.contains(bar) else {
+                ringing = [:]
+                return []
+            }
+            var found: [Written] = []
+            for (voice, content) in track.measures[bar].voices.enumerated() {
+                var start = 0
+                for beat in content.beats where beat.status != 0 {
+                    let end = start + units(beat)
+                    for stored in beat.status == 2 || end == start ? [] : beat.notes {
+                        guard let value = stored.value else { continue }
+                        let place = Place(voice: voice, string: stored.string)
+                        if value.isTie {
+                            guard var held = ringing[place], held.end == start else { continue }
+                            (held.start, held.end, held.isHeld) = (start, end, true)
+                            held.note.bar = bar
+                            ringing[place] = held
+                            found.append(held)
+                            continue
+                        }
+                        ringing[place] = nil
+                        guard let pitch = track.pitch(string: stored.string, fret: Int(value.fret))
+                        else { continue }
+                        let new = Written(
+                            start: start, end: end,
+                            note: Note(
+                                bar: bar, voice: voice, string: stored.string,
+                                fret: Int(value.fret), pitch: pitch,
+                                velocity: velocity(stored.dynamic), isDead: value.isDead,
+                                start: 0, length: 0))
+                        ringing[place] = new
+                        found.append(new)
+                    }
+                    start = end
+                }
+            }
+            // What rings on is timed from the next bar's start.
+            for place in ringing.keys { ringing[place]?.end -= length }
+            return found
+        }
+    }
+
     /// Guitar Pro's eight dynamics, ppp to fff; a note that stores none is f.
     private static func velocity(_ dynamic: Int8?) -> Int {
         min(127, max(1, 15 + 16 * (Int(dynamic ?? 6) - 1)))
     }
 
     /// Any track's beat can change the tempo, for the whole song. At one moment the first counts.
-    private static func tempos(of song: Song, barStarts: [Int]) -> [Tempo] {
+    /// Going back returns to the tempo written there; going on past an ending or to the Coda
+    /// keeps the one being played.
+    private static func tempos(of song: Song, order: [Int], barStarts: [Int]) -> [Tempo] {
         let isPossible = 1...1000
-        let opening = Int(song.header.tempo)
-        var changes = [0: isPossible.contains(opening) ? opening : 120]
-        var found: Set<Int> = []
+        var written = song.measureHeaders.indices.map { _ in [Int: Int]() }
         for track in song.tracks {
-            for (bar, measure) in track.measures.enumerated() where barStarts.indices.contains(bar)
-            {
+            for (bar, measure) in track.measures.enumerated() where written.indices.contains(bar) {
                 for voice in measure.voices {
-                    var start = barStarts[bar]
+                    var start = 0
                     for beat in voice.beats where beat.status != 0 {
                         if let tempo = beat.mixTableChange.map({ Int($0.tempo) }),
-                            isPossible.contains(tempo), found.insert(start).inserted
+                            isPossible.contains(tempo), written[bar][start] == nil
                         {
-                            changes[start] = tempo
+                            written[bar][start] = tempo
                         }
                         start += units(beat)
                     }
                 }
             }
         }
-        return changes.sorted { $0.key < $1.key }
-            .map { Tempo(start: crotchets($0.key), bpm: $0.value) }
+        let changes = written.map { $0.sorted { $0.key < $1.key } }
+        let opening = Int(song.header.tempo)
+        var before = isPossible.contains(opening) ? opening : 120
+        let atStart = changes.map { bar in
+            defer { before = bar.last?.value ?? before }
+            return before
+        }
+
+        var tempos: [Tempo] = []
+        var previous = Int.max
+        for (bar, barStart) in zip(order, barStarts) {
+            var all = changes[bar]
+            if bar <= previous, all.first?.key != 0 { all.insert((0, atStart[bar]), at: 0) }
+            for (start, tempo) in all where tempo != tempos.last?.bpm {
+                tempos.append(Tempo(start: crotchets(barStart + start), bpm: tempo))
+            }
+            previous = bar
+        }
+        return tempos
     }
 }
 
