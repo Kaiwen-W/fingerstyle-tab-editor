@@ -25,7 +25,8 @@ __pycache__/
 # Tool output (renders, round-trip files, PDFs)
 out/
 
-# Sound banks are large and live outside the repo
+# Sound banks are large: kept in SoundBanks/ on this Mac, never in git
+SoundBanks/
 *.sf2
 *.sf3
 *.dls

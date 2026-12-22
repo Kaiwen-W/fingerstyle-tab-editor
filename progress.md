@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app is still S3.9. See [HANDOFF.md](HANDOFF.md).
+**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is measured and decided, S5.1 is next (ask first).** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -177,7 +177,20 @@ _Last updated: 2026-12-22_
 - Pictures: `out/s44/{box,refused,done,goto}-{light,dark}.png`; new snapshots `lyrics`, `lyrics-dark`, approved by the user.
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 458 engine tests, 227 app passes (`out/s44/check.log`).
 
+### S5.0 — Spike: audio scheduling (2026-12-22)
+- Decision: Apple's `AVAudioSequencer`, given times in seconds. Its own tempo track doesn't loop, so looping across a tempo change goes wrong without that. Numbers in plan.md S5.0; raw results in `out/s50/runs/`, program `out/s50/spike.swift` (throwaway, not in git).
+- GeneralUser GS 2.0.3 (32 MB, checksum equal to the author's GitHub copy) and its licence are in `SoundBanks/`, which `.gitignore` now excludes. The user asked for it inside the project. `git clean -x` would delete it.
+- No app or engine code changed.
+
+### S5.0b and S5.0c — Realistic sound, played live (2026-12-22)
+- The user chose the Martin HD-28 (CC0, `SoundBanks/Martin-HD28/`) with guitarist playing rules, and their own thumps and slaps (`references/thump-and-slap.m4a` → `SoundBanks/My-guitar-hits/`), and approved the balance. All of it stays out of git.
+- Our own live player held up in every test; Apple's sampler can't slide one string alone. Numbers in plan.md. Throwaway code in `out/s50b/` and `out/s50c/`; no app or engine code changed.
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 458 engine tests, 227 app passes.
+
 ## Next
+- S5.0c: the user listens to `out/s50c/live-song.wav` and `live-tempo.wav` and OKs our own player in place of `AVAudioSequencer` (plan.md S5.0c). Then S5.1.
+- Optional later: MDM Acoustic Guitar (needs the user's Pianobook login) for real palm mutes and harmonics.
+- Your check for S5.0: listen to `out/s50/listen-1-built-in.wav` and `out/s50/listen-2-GeneralUser.wav`.
 - Your checks for S4.4 in the real app, on a copy of a song: ⌥L on the real keyboard, typing, ⌘Z in the box, pasting words from a web page, clicking notes while the box is open, ⌘Return, Esc, and ⌘F ⌘L.
 - Your checks for S4.3 in the real app, on a copy of a song: C, Return, Tab, ⇧Tab, Esc, ↓ and clicking a suggestion, double-clicking a name, and Note › Convert Text Chords then ⌘Z.
 - Your checks for S4.2 in the real app, on a copy of a song: ⌥B on the real keyboard, Return, Esc, Tab and clicking elsewhere, and double-clicking a name with a real mouse.
@@ -191,14 +204,14 @@ _Last updated: 2026-12-22_
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
-- The installed app (`~/Applications/Tab Editor.app`) is S3.9 (2026-12-22); reinstalling needs the user's OK.
+- The installed app (`~/Applications/Tab Editor.app`) is S4.4 (`8931f4e`, 2026-12-22); reinstalling needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
 - Your checks for S2.3: the toolbar switch and ⌘1–⌘3 in the real app, and that the style is still chosen after quitting and reopening (needs `scripts/build-app.sh` again, with your OK).
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
-- From plan.md: paper size (M7), M8 hit codes, lyrics rule (S4.4), playback scheduling (S5.0).
+- From plan.md: paper size (M7), M8 hit codes.
 
 ## Environment notes
 - `xcodebuild` prints "CoreSimulator is out of date" warnings: an iOS-simulator component on this Mac is older than Xcode 27.2 expects. Harmless for macOS builds; the scripts hide it. Fixing it means installing system components (ask the user first).

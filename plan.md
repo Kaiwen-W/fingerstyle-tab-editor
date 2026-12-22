@@ -34,7 +34,6 @@ _Working document. Draft 3, 2026-12-17. Current milestone: see progress.md._
 - Bass, drums, 7-string, editing more than one track (other tracks are kept, not shown).
 - Editing in standard notation.
 - Pinch harmonics and GP5 audio-engine (RSE) settings: kept in the file, not shown or edited.
-- Realistic sampled guitar beyond SoundFonts (no SFZ libraries).
 - Any network use: accounts, sync, analytics, update checks.
 - iPad, Windows, App Store, notarization, macOS older than 27, Intel Macs.
 - Guitar Pro's name, icons or look.
@@ -87,7 +86,7 @@ Raw           byte blobs for any section we read but don't interpret
 | Layout outputs positions as data; drawing is separate | Layout is testable with numbers; one drawing path for screen, PNG and PDF. |
 | Custom-hit codes are ASCII | GP5 text is single-byte (cp1252); other characters may not survive other apps. |
 | Playback = model → event list (pure) → thin audio scheduler | Timing logic is tested as data; only a small audio layer needs checking by ear. |
-| Sound via Apple `AVAudioUnitSampler`; built-in `gs_instruments.dls` default; user-chosen .sf2; SoundFonts never in git | No code dependency; large files stay out of the repo. |
+| Sound via Apple `AVAudioUnitSampler`; built-in `gs_instruments.dls` default; user-chosen .sf2; SoundFonts never in git (kept in the git-ignored `SoundBanks/`) | No code dependency; large files stay out of git. |
 | Bravura (SMuFL) font bundled | Standard music symbols with positioning data; OFL licence. |
 | XcodeGen generates the Xcode project (`project.yml` committed, `.xcodeproj` not) | The project is a short, reviewable text file. |
 | Swift 6 language mode, warnings are errors | The compiler is the type checker; nothing slips through as a warning. |
@@ -104,7 +103,7 @@ Raw           byte blobs for any section we read but don't interpret
 3. Codes for the M8 hits, in the same style as `(T)` (knock, golpe, thumb slap, nail snare): settled before S8.3.
 4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
 5. ~~Lyrics rule (do syllables skip rests and tied notes?)~~ **Settled 2026-12-22** from MuseScore's output (S4.4): yes, both are skipped, and so are thumb-only notes.
-6. Playback scheduling (`AVAudioSequencer` or our own scheduler): settled in the S5.0 spike.
+6. ~~Playback scheduling (`AVAudioSequencer` or our own scheduler)~~ S5.0 chose `AVAudioSequencer`; after S5.0b's sound choice, S5.0c recommends our own player instead. Waiting for your OK.
 7. When tuning changes, keep the frets (pitches change) or keep the pitches? Settled (S3.8, 2026-12-22): keep the frets.
 8. ~~Chord names stored as plain beat text?~~ **Decided 2026-12-17:** chord-like beat text (e.g. `Cmaj7` in `no-punctuation.gp5`) is shown like a chord name, and the app offers to convert it into real GP5 chords (S4.3). MuseScore showing chord names as plain text is acceptable.
 
@@ -579,9 +578,49 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M5 — Playback (completes the first usable version)
 
-**S5.0 Spike: audio scheduling** (timebox: half a day)
-- Play a hard-coded 4-bar event list through `AVAudioUnitSampler` using the built-in bank and GeneralUser GS (downloaded outside the repo, with your OK). Compare `AVAudioSequencer` vs our own scheduler on: gapless looping, tempo change while playing, current position for the cursor.
-- [ ] Decision recorded here, with the measured cursor drift.
+**S5.0 Spike: audio scheduling** (timebox: half a day) — measured 2026-12-22
+- Play a hard-coded 4-bar event list through `AVAudioUnitSampler` using the built-in bank and GeneralUser GS (in the git-ignored `SoundBanks/`, your choice). Compare `AVAudioSequencer` vs our own scheduler on: gapless looping, tempo change while playing, current position for the cursor.
+- [x] **Decision: `AVAudioSequencer`, with every event time converted to seconds first** (a steady 60 bpm, so one of its beats is one second). It passed every mark and is less code than our own scheduler. Agreed marks: notes and loop joins within 5 ms, cursor within 20 ms and not growing.
+- Measured from silent recordings of the program's own output on the MacBook Pro speakers' device (48 kHz), 40–60 s a run, with a click for each note:
+
+  | | Sequencer, song's own tempo track | Sequencer, times in seconds (chosen) | Our own scheduler |
+  |---|---|---|---|
+  | Worst note gap error, steady tempo | 0.02 ms | 0.02 ms | under 0.01 ms |
+  | Worst loop join | 0.01 ms | 0.01 ms | 0.01 ms |
+  | Looping bars 2–3 with a tempo change inside | **fails**: later passes keep the last tempo (about 1 s late per pass) | no drift | no drift |
+  | Tempo slider 100 → 70 → 120% | no lost or doubled notes | the same | the same, about 60 ms later (it works ahead) |
+  | Cursor minus note | 1–12 ms ahead, median 6 | 1–11 ms ahead, median 6 | under 0.5 ms |
+  | Cursor drift, first 15 to last 15 notes | under 2 ms | about 1 ms or less | none |
+  | Sound 1.5 s after stopping held organ notes | silent | silent | silent |
+
+- For S5.4: the cursor's lead is steady, so subtract it if it shows. macOS 27 replaced several `AVAudioEngine` calls the spike used (`connect`, `installTap`, `auAudioUnit`); warnings are errors here, so use the new ones.
+- Not tested: moving or switching a loop while playing (S5.5), Bluetooth delay, a busy app. Both sound banks load; the comparison by ear is yours (S5.6).
+- The throwaway program and results are in `out/s50/` (not in git).
+
+**S5.0b Spike: realistic guitar sound** (added 2026-12-22 at your request: playback should sound true to a real guitar, wrist thumps and slaps included)
+- Make the same few bars of Soft Spot, plus test thumps and slaps, with GeneralUser GS and with recorded-guitar libraries. Play them as a guitarist would: each string rings until stopped or played again, hammer-ons and pull-offs aren't plucked again, slides and bends glide, strums roll, repeated notes vary, a little room sound. Throwaway code in `out/`; the app isn't touched.
+- You approve each download first (licence, size, source). Sounds stay in the git-ignored `SoundBanks/`.
+- Your description (2026-12-22): a slap sounds like a snare (strings smacked against the frets), a wrist thump like a kick drum (a low thud from the body).
+- First comparison, bars 17–24 of Soft Spot: `out/s50b/` (GeneralUser GS plain, GeneralUser GS with the playing rules, Martin HD-28 with the playing rules; computer-made thumps and slaps for now). The Martin HD-28 set (CC0, 3 MB, one take of every third note) is in `SoundBanks/Martin-HD28/`; it was recorded about 11 cents flat and is retuned.
+- **Your choice (2026-12-22): the Martin HD-28 with the playing rules, and your own thumps and slaps** (`references/thump-and-slap.m4a`, 4 of each, cut into `SoundBanks/My-guitar-hits/`; the same take never plays twice running). Heard together in `out/s50b/5-Martin-with-your-hits.wav`: your OK on the balance is still to come.
+- The playing rules to build in S5.3 (tried in `out/s50b/perform.py`): hammer-ons and pull-offs skip the pluck, slides glide over about 90 ms, let-ring and open strings ring until the string is played again, strums are spread across the strings, small variations in timing, loudness and tuning, neighbouring recordings alternate, softer notes are duller, and a little room sound. Not tried yet: bends, palm mute, dead notes, harmonics.
+- [x] You approved the balance (2026-12-22).
+- Still to settle before S5.6: how the sounds get into the installed app, since `SoundBanks/` isn't in git.
+
+**S5.0c Spike: can the chosen sound be played live?** — measured 2026-12-22
+- Apple's sampler: sliding one note bends every note on that sampler (asked for E4 up 5 semitones; the E3 ringing with it moved about 5 too). It would need a sampler for each string, and more for joined notes and alternating takes.
+- Our own small player (one audio callback mixing the recordings, timing counted in samples), same bars and playing rules, live:
+
+  | | Result |
+  |---|---|
+  | Notes and loop joins | within 0.03 ms, also after tempo changes (100 → 70 → 120%) |
+  | Cursor minus note | within 0.03 ms (so no 1–11 ms lead as with the sequencer) |
+  | Work | at most 0.7% of the time allowed; no skipped audio, also with every core busy for 40 s |
+  | Against the approved version | loudness by bar within 1.5 dB; uses Apple's reverb instead of the prepared one |
+
+- **Recommendation: our own player replaces both the sampler and `AVAudioSequencer`.** It does the timing itself, so S5.0's workaround isn't needed. The cost is that we maintain the audio code. A user-chosen .sf2 (S5.6) would still need Apple's sampler, or be dropped.
+- Not tested: Bluetooth, moving a loop while playing, bends, palm mute, dead notes, harmonics.
+- [ ] You OK the change, after hearing `out/s50c/live-song.wav` and `out/s50c/live-tempo.wav`.
 
 **S5.1 Events: notes and timing** (adds `tabtool events`)
 - Tests first (`PlaybackEventTests`): pitch = tuning + capo + fret; loudness = the note's stored dynamic (both your files set one on every note); durations with dots, tuplets and ties; tempo changes; both voices.
