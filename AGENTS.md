@@ -27,7 +27,7 @@ Use a strong model for exploration and planning. Switch to the implementation se
 | Model family | Planning | Implementation |
 | --- | --- | --- |
 | GPT | GPT-6.3 Astra (Medium) | GPT-6.2 Sol (High) |
-| Claude | Claude Opus 5.5 (Extra High) | Claude Opus 5.5 (Medium) |
+| Claude | Claude Opus 5.6 (Medium) | Claude Sonnet 5.6 (High) |
 
 ## Workflow
 - One slice from plan.md at a time: explore → plan → failing tests → implement → `scripts/check.sh` → commit. Ask before starting the next slice.

@@ -1,51 +1,53 @@
-# Tab Editor handoff · 22 December 2026 (S3.2 committed, S3.3 built)
+# Tab Editor handoff · 22 December 2026 (S3.1–S3.3 committed; S3.4 not started)
 
 ## 1. Goal
-S3.1 "Cursor, Go to and shortcut map" (plan.md §3 M3, rewritten this session). Acceptance: failing-first tests (`--keys` screenshot replay, `CursorTests`, `GoToTests`, app tests) then passing; cursor A visible and moving in light/dark screenshots; ⌘F Go to panel works; `scripts/check.sh` prints `ALL CHECKS PASSED`; map in plan.md §5 (done).
+M3 "Edit the tab" (plan.md §3). Next slice: **S3.4 Durations and beats**. Acceptance (plan.md): `DurationEditingTests` written and shown failing first; shortcuts set length, dot and tuplet; insert/delete beats; incomplete or overfull bars flagged; all undoable; overfull/incomplete bars highlighted in light and dark screenshots; `scripts/check.sh` prints `ALL CHECKS PASSED`. It is a UI slice: Sonnet mockups first and the user picks.
 
 ## 2. Status
-S3.1 (`3a3dcda`) and S3.2 (`eec56a9`) committed. S3.3 built test-first and checked; not committed yet (the user sees screenshots and the explanation before every commit). Details in progress.md "S3.3". AGENTS.md has an uncommitted model-table edit (5.5 → 5.6) not made by me; left alone.
+Done: S3.3 committed (`83c6d37`). S3.4 is **not started**; the user must say to start it.
 
-## 3. Done this session
-- No commits. HEAD is `0e480ce` (WIP handoff), last product commit `45f7824`; `main` is 2 ahead of `origin/main` (`7b61129`). Nothing pushed.
-- Uncommitted: `plan.md` (S3.1 rewritten with every decision; S4.4 gains "Go to lyric"; open question 4 closed; new §5 shortcut map) and `progress.md` (Next).
-- Design pages (git-ignored, in `out/s31/`): `cursor-designs.html` (private https://claude.ai/artifact/7DUJK2hynAqFyDEyc93fws) and `goto-designs.html` (https://claude.ai/artifact/3qYAiXia1SJNXR3X1uSYch), each with a `*-local.html` copy for opening from disk. Data used: `bars-1-8.json` (Soft Spot bars 1–8, from `scripts/tabtool json`). The JS `follow()`/`act()` in `goto-designs.html` is a working reference for the cursor rules.
+## 3. Done this session (nothing pushed; `main` is 5 ahead of `origin/main`)
+- `3a3dcda` S3.1: cursor (`TabKit/Cursor/Cursor.swift`: `CursorMap`, `TabCursor`), Go to (`TabKit/Overview/GoTo.swift`, `App/Sources/GoToPanel.swift`), `--keys` replay (`KeyStroke.swift`, `KeyReplay.swift`), status bar.
+- `eec56a9` S3.2: `TabKit/Editing/NoteEditor.swift` (type/delete, 0.8 s two-digit join, whole-song undo snapshots), Edit menu.
+- `83c6d37` S3.3: `Song.blank()` (`TabKit/Model/NewSong.swift`, equals `Fixtures/generated/new-song.gp5` from `tools/pygp/pygp.py make_new_song_fixture`); `App/Sources/TabDocument.swift` saves (`data(ofType:)`), backs up to `<name>.gp5.bak` in `writeSafely`/`backUp`, tracks edits in `songChanged(to:)`; autosave delay 15 s (`TabDocumentController`); File menu New/Save/Save As; Recent window "New Song"; screenshot `--new`; project.yml role Editor.
 
 ## 4. In progress
-- Nothing half-done. What S3.1 added, the red/green logs and the screenshots are listed in progress.md ("S3.1 — Cursor, Go to and shortcut map").
+- Nothing half-done. Uncommitted and **not mine** (left alone; see §10): `AGENTS.md` (model table 5.5 → 5.6), `.claude/skills/handoff/SKILL.md`, `.claude/scheduled_tasks.lock`, `references/` (2 files, keep untracked).
+- This handoff also edits HANDOFF.md, progress.md and plan.md (S3.2's two boxes ticked); uncommitted.
 
-## 5. Verification (run at handoff)
-- `git status`, `git log --oneline -10`, `git diff`: only plan.md and progress.md modified; untracked only `.claude/scheduled_tasks.lock`, `references/artificial-harmonic-reference.png`, `references/notation-reference.pdf` (keep untracked).
-- `scripts/check.sh` → `ALL CHECKS PASSED` (strict lint, references, XcodeGen, 167 engine tests in 21 suites, 6 files IDENTICAL + MATCH + MuseScore opened, app 71 passed / 0 failed / 0 skipped). Log: `out/s31/handoff/check.log`.
-- `scripts/build.sh` (Debug) → exit 0. Log: `out/s31/handoff/build.log`. No failing tests.
-- UNVERIFIED this session: Release build and `scripts/test.sh --release PerformanceTests` (no code changed since they passed at `0e480ce`); both design pages on a phone-width screen; the published pages on claude.ai (only local headless-Chrome screenshots checked: `out/s31/page-check.png`, `goto-check.png`).
+## 5. Verification (run 2026-12-22, tree identical to `83c6d37`)
+- `scripts/check.sh` → `ALL CHECKS PASSED` in 53 s: lint, XcodeGen, 220 engine tests in 25 suites, 7 files IDENTICAL + PyGuitarPro MATCH + MuseScore opened (incl. new-song.gp5), app 110 passed / 0 failed / 0 skipped (106 tests). Log `out/s33/check-commit3.log`.
+- The two runs before it hung (see §6); no test had failed (`out/s33/check-commit.log`, `check-commit2.log`).
+- `gp5-examples/` unchanged (sha256 prefixes `2f1a463f` soft-spot, `8dfa3e84` no-punctuation).
+- UNVERIFIED (user's checks in the real app, `scripts/run.sh`, on a copy): real ⌘S and the .bak message, the "Do you want to save…" sheet, ⌘N, crash recovery (edit, wait 15 s, force-quit, reopen), the save panel. Release build and `scripts/test.sh --release PerformanceTests` not rerun since S2.8.
 
 ## 6. Tried and failed
-- No code was attempted. Minor process failures:
-- The prompt asked for "Sol" (GPT) designs; Claude Code can only launch Claude models. Used Sonnet per AGENTS.md ("if you are Opus, use Sonnet").
-- A page published as an Artifact must have no doctype/html/head/body; opened from disk it renders in quirks mode. Wrap a copy (`*-local.html`) for local viewing and `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --screenshot=… file://…`.
-- In the demo, ⌘←, ⌘[ and ⌘] are browser Back/Forward and ⌘F is browser Find; the pages add on-screen key buttons. Not an app problem.
+- **Engine tests hang (2 of 3 check runs today; twice in S2.6).** `swift test` sits at 0% CPU with no new output; 19 threads in `TabFonts.init` → `XTCopyFontWithName` → `_dispatch_mach_send_and_wait_for_reply` (fontd never answers). Waiting is useless (one run sat 11.5 h). A fresh process gets fonts at once (`osascript` NSFont probe), so fontd is alive. Workaround: `kill <pid of swiftpm-testing-helper>`, rerun `scripts/check.sh`. Likely cure: create the fonts once instead of per test thread (needs a regression test first; not attempted).
+- Filling `dirtyRect` paints over the whole page (views aren't clipped to bounds): fill `dirtyRect.intersection(bounds)`.
+- Using NSDocument's undo manager: typing in the Go to field marked the song Edited. Fixed with `hasUndoManager` false; edits report through `ScoreViewController.onSongChange`.
+- Red run without `data(ofType:)` crashes the test host (NSDocument "subclass responsibility"): give new overrides a placeholder that throws.
+- A mutating call inside `#require` doesn't compile; indexing an empty array crashes the app-test host and `xcodebuild test` hangs: `try #require` first.
+- The Sonnet design agent can stop at a usage limit after finishing: check its file before rerunning.
 
-## 7. Decisions (all user-approved 2026-12-21; recorded in plan.md S3.1/§5)
-- Cursor A "Outlined slot" + bottom status bar ("Bar 2 of 89 · Intro · Beat 3 of 7 · Voice 1 (melody) · B string · Eighth note · Fret 5"); grey when window inactive; dashed in an empty bar.
-- ←/→ step through every moment (union of both voices' beat starts), stop at song ends, never add beats. Cursor takes the voice of the number it lands on (voice 1 wins a shared string); empty slot keeps voice if it has a beat there, else the voice that does. Applies after ↑/↓ too.
-- Tab/⌥↑/⌥↓ switch voice; if that voice's beat started earlier the cursor snaps back to its start (always on an editable beat). Held notes stay hidden. Start: bar 1, first moment, string 1, voice 1.
-- Go to is in S3.1 (plan originally had only cursor + map): ⌘F opens a floating panel over the dimmed tab (option 2); plain number = bar only; words match sections; ⌘B/⌘S/⌘L narrow (same key again = All; they never save/select/loop there); Return goes, Esc/click outside closes; ⌘F reopens with last search highlighted; out-of-range says "Soft Spot has 89 bars". Lyric search waits for S4.4.
-- Shortcut map: ⌘J dropped (⌘F replaces it), ⌘, added for Settings, Tab kept. Only the "Move" and "Go to" rows are built in S3.1.
+## 7. Decisions (user-approved; all in plan.md S3.1–S3.3)
+- S3.1 cursor A + status bar, follow-the-number voice rule, ⌘F floating Go to panel, shortcut map §5. S3.2 typing "straight in", empty bar gets a quarter note.
+- S3.3: backup notice in the status bar for 5 s; new song = whole rest, ♩ = 120, C major, GP 5.10; standard Mac crash recovery; no other changes to Mac behaviour.
+- Mine while building (told the user): new song has no tempo name (design shows "♩ = 120", not "Moderate"); sidebar keeps "No sections in this song"; S3.2's `editsAreNeverSavedAndClosingLeavesTheFileAlone` replaced by `SaveTests` (its Go to and closing checks kept); an existing .bak is never replaced; a failed backup stops the save; unstorable text is refused before the backup.
 
 ## 8. Gotchas
-- `TabLayout` skips beats with `status == 0` (`TabLayout.swift:209`), so layout beat order ≠ model beat index; an empty bar has no columns (`BarSpacing.placed` returns no positions) so the cursor needs a fallback x.
-- Column x positions are internal (`PlacedBar.positions` in `RhythmLayout.swift:7`, `MeasuredBar.ticks`); `TabLayout.Bar` exposes only notes and left/right. Click mapping needs a public per-bar tick→x (and per-voice beats) added to `TabLayout.Bar`.
-- Tied notes aren't drawn; where both voices hit one string at one moment, voice 1's number is shown.
-- Both real songs use two voices in every bar; no real file has empty voices or lyrics (`Fixtures/generated/lyrics-thump.gp5` has "one two … eight").
-- `RhythmStyle.allCases` order is under, split, numbers (⌘1–⌘3). Page coordinates: `ScoreView.tabOrigin` + layout × `zoom`.
-- Shell: `ls` is aliased (ignores `-l`; use `/bin/ls`); every command prints a zoxide warning (harmless); zsh aborts a command on an unmatched glob.
-- `scripts/build-app.sh` installs outside the repo (needs the user's OK). `out/` is git-ignored.
+- Model: `Beat.status` nil normal / 0 empty / 2 rest; duration -2 whole … 0 quarter, 1 eighth; quarter = 960 ticks; notes must be in ascending string order; made-up bars need `lineBreak: 0`; `TabLayout` skips status-0 beats.
+- Keys: `ScoreViewController.handle(_:)` refuses every ⇧/⌃ key before the move switch; S3.4's ⇧⌫ must be handled above that guard. `KeyStroke(name:)` takes one character (`[`, `]`, `.`) but can't name `+`; real events use `charactersIgnoringModifiers`, so ⌥1 arrives as `1` + option.
+- `KeyReplay` never consults the menu bar, so screenshot mode can't save; test menu items by calling their actions.
+- Save tests set `autosavedContentsFileURL` to a temp file; backups happen only for `.saveOperation`/`.saveAsOperation`.
+- Window pictures are 1× (1040×680). Shell: `ls` is aliased (use `/bin/ls`), zoxide warning is harmless, zsh aborts on an unmatched glob. `scripts/build-app.sh` installs outside the repo (ask first).
 
 ## 9. Next steps
-1. When the user approves: commit S3.3 (code, tests, fixture + reference, tools/pygp, project.yml, plan.md, progress.md, HANDOFF.md). Not AGENTS.md, `.claude/`, `references/`.
-2. Ask before S3.4 (durations and beats; UI slice: mockups by the lower-level model first).
+1. Ask the user: start S3.4? Commit the handoff docs, AGENTS.md and the skill (§10)?
+2. On a yes: Sonnet makes `out/s34/duration-designs.html` with 2–3 options (how lengths are set and shown, the overfull/incomplete bar highlight, insert/delete beat, the tuplet menu); publish; the user picks.
+3. `DurationEditingTests` (engine, next to `EditingTests`) failing first; app tests for ⌥1–⌥7, `[`, `]`, `.`, ⌥T, R, I, ⇧⌫; then implement (extend `NoteEditor` or add a sibling); `scripts/check.sh`; light/dark screenshots; plain-language explanation; commit on approval.
 
 ## 10. Open questions / blockers
-- Should Go to (⌘F) and the Move keys also appear in a menu (e.g. a Go menu)? Not in the approved mockups, so not built.
-- Still pending from M2 (user's own checks): Finder double-click and Open Recent after `scripts/build-app.sh`, pinch zoom, preference persistence across launches.
+- Uncommitted AGENTS.md model-table edit and `.claude/skills/handoff/SKILL.md`: commit, stash or leave? Recommend committing both with the handoff docs; keep `scheduled_tasks.lock` and `references/` untracked.
+- Fix the engine-test font hang before S3.4 (regression test, then load fonts once)? Recommend yes, as a small separate fix: it makes `scripts/check.sh` unreliable.
+- Should ⌘F and the Move keys also appear in a menu (a Go menu)? Not in the approved mockups, so not built.
+- Pending user checks from M2: Finder double-click and Open Recent after `scripts/build-app.sh`, pinch zoom, preferences surviving a relaunch.

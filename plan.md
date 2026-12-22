@@ -394,8 +394,8 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - an Edit menu with Undo and Redo (⌘Z, ⇧⌘Z), named after the edit ("Undo Typing", "Undo Delete Note"), greyed out when there's nothing to undo.
   - added while building: a new note takes the loudness (GP5 dynamic) of another note in its beat, else the voice's previous note, else the next, so it plays like its neighbours.
 - Tests first (`EditingTests`): typing `1` then `2` quickly gives fret 12; Delete removes the note; undo after any edit restores exactly the previous song (`==`); redo restores the edit; every rule above; edited songs survive GP5 write → read unchanged. App: the keys, the status bar hint, Esc, the Edit menu, and that closing never writes the file.
-- [ ] Tests pass.
-- [ ] A screenshot shows the edited note.
+- [x] Tests pass (2026-12-21, `eec56a9`).
+- [x] A screenshot shows the edited note (`out/s32/typed12-light.png`, `typed12-dark.png`).
 - Prove: `scripts/test.sh EditingTests` · `scripts/test-app.sh`
 
 **S3.3 New, Save, Save As, .bak, crash recovery**
