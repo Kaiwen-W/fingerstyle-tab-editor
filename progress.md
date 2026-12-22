@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed ("S3.5: bars and song structure"). S3.6 (second voice) is committed ("S3.6: second voice"). S3.7 (left-hand techniques) has started with its design step. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) waits for the user's choice of design; no tests or code yet. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -113,7 +113,8 @@ _Last updated: 2026-12-22_
 - Red logs `out/s36/red/`; pictures `out/s36/{thumb,free,song}-{light,dark}.png`; files `out/s36/written-*.gp5`, results `out/s36/files.log`.
 
 ## Next
-- S3.7 (techniques toolbar, left hand and note types), approved by the user on 2026-12-22: design page first, then the user's choice; no tests or code before that. Then ask before S3.8.
+- S3.7 (techniques toolbar, left hand and note types), approved by the user on 2026-12-22: waiting for the user's choice from `out/s37/technique-designs.html` (made by Sonnet; private https://claude.ai/artifact/PL3RT9jCtu7obKYe5eBMmY). No tests or code before that. Then ask before S3.8.
+  - Tapped harmonics store the fret that is tapped: 12 above a 5 is "T.H. 17". A dead note has no harmonic, bend or vibrato.
 - Your checks for S3.6 in the real app, on a copy of a song: Tab, ⌥↑ ⌥↓, clicking Melody | Thumb, the Note menu's voice items, and writing a thumb part with numbers and →.
 - Your checks for S3.5 in the real app, on a copy of a song: ⌘↩ ⇧⌘↩ ⌘⌫ ⌘[ ⌘] ⇧⌘D, the keys that open the panel (above all ⇧⌘]), Tab through the panel, the Bar menu, and ⌘Z while the panel has the keyboard.
 - Your checks for S3.4 in the real app (`scripts/run.sh`), on a copy of a song: ⌥1–⌥7, `[` `]` `.` ⌥T R I ⇧⌫ on the real keyboard, the Note menu, View › Bar Lengths, and typing r or i in the Go to box and a Save As name.

@@ -1,53 +1,57 @@
-# Tab Editor handoff · 22 December 2026 (S3.1–S3.3 committed; S3.4 not started)
+# Tab Editor handoff · 22 December 2026 (S3.4–S3.6 committed; S3.7 waits for the user's design choice)
 
 ## 1. Goal
-M3 "Edit the tab" (plan.md §3). Next slice: **S3.4 Durations and beats**. Acceptance (plan.md): `DurationEditingTests` written and shown failing first; shortcuts set length, dot and tuplet; insert/delete beats; incomplete or overfull bars flagged; all undoable; overfull/incomplete bars highlighted in light and dark screenshots; `scripts/check.sh` prints `ALL CHECKS PASSED`. It is a UI slice: Sonnet mockups first and the user picks.
+M3 "Edit the tab" (plan.md §3). Current slice: **S3.7 Techniques: left hand and note types**. Acceptance (plan.md): `TechniqueEditingTests` written and shown failing first; each S2.6 technique toggles on/off by shortcut and on screen (every one listed with its key); each is undoable; saved files `MATCH` PyGuitarPro; `scripts/check.sh` prints `ALL CHECKS PASSED`; light and dark screenshots.
 
 ## 2. Status
-Done: S3.3 committed (`83c6d37`). S3.4 is **not started**; the user must say to start it.
+Blocked on the user: they must pick from the S3.7 design page (§10). No S3.7 tests or code exist, and none may be written before they pick.
 
-## 3. Done this session (nothing pushed; `main` is 5 ahead of `origin/main`)
-- `3a3dcda` S3.1: cursor (`TabKit/Cursor/Cursor.swift`: `CursorMap`, `TabCursor`), Go to (`TabKit/Overview/GoTo.swift`, `App/Sources/GoToPanel.swift`), `--keys` replay (`KeyStroke.swift`, `KeyReplay.swift`), status bar.
-- `eec56a9` S3.2: `TabKit/Editing/NoteEditor.swift` (type/delete, 0.8 s two-digit join, whole-song undo snapshots), Edit menu.
-- `83c6d37` S3.3: `Song.blank()` (`TabKit/Model/NewSong.swift`, equals `Fixtures/generated/new-song.gp5` from `tools/pygp/pygp.py make_new_song_fixture`); `App/Sources/TabDocument.swift` saves (`data(ofType:)`), backs up to `<name>.gp5.bak` in `writeSafely`/`backUp`, tracks edits in `songChanged(to:)`; autosave delay 15 s (`TabDocumentController`); File menu New/Save/Save As; Recent window "New Song"; screenshot `--new`; project.yml role Editor.
+## 3. Done this session
+- `c9772b0` engine-test font hang fixed (fonts load once). `3179500` docs and the handoff skill.
+- `b27b69b` S3.4 lengths and beats. `80fcfef` warning when saving a bar that is too long. `bafd69a` S3.5 bars and structure (right-hand panel, Bar menu).
+- `cf2cb51` S3.6 second voice: `Editing/VoiceEditing.swift`, `CursorMap` (`Cursor/Cursor.swift`), `App/Sources/VoiceSwitch.swift`, Note menu voice items.
+- `main` is 1 ahead of `origin/main` (`cf2cb51` is not pushed). `origin/main` moved to `bafd69a` by a push at 16:42 on 22 Dec that no command of this session made. Never push without the user's OK.
 
 ## 4. In progress
-- Nothing half-done. Uncommitted and **not mine** (left alone; see §10): `AGENTS.md` (model table 5.5 → 5.6), `.claude/skills/handoff/SKILL.md`, `.claude/scheduled_tasks.lock`, `references/` (2 files, keep untracked).
-- This handoff also edits HANDOFF.md, progress.md and plan.md (S3.2's two boxes ticked); uncommitted.
+- S3.7 design page: `out/s37/technique-designs.html` (made by Sonnet, checked, dead-note rule fixed). Private: https://claude.ai/artifact/PL3RT9jCtu7obKYe5eBMmY (slug `b4d1acab-9773-4b62-a7ea-6f8b33f6ab07`, version `1797960038-675c`). Sources: `out/s37/work/`, rebuilt from `out/s37` with `python3 work/build.py`. `page-*.png` there predate the last small rule fix.
+- Uncommitted: `HANDOFF.md`, `progress.md`. Untracked: `references/` (the user's; keep untracked).
+- Next edit: once they choose, record the choice in plan.md's S3.7 section, then write `Packages/TabKit/Tests/TabKitTests/TechniqueEditingTests.swift`.
 
-## 5. Verification (run 2026-12-22, tree identical to `83c6d37`)
-- `scripts/check.sh` → `ALL CHECKS PASSED` in 53 s: lint, XcodeGen, 220 engine tests in 25 suites, 7 files IDENTICAL + PyGuitarPro MATCH + MuseScore opened (incl. new-song.gp5), app 110 passed / 0 failed / 0 skipped (106 tests). Log `out/s33/check-commit3.log`.
-- The two runs before it hung (see §6); no test had failed (`out/s33/check-commit.log`, `check-commit2.log`).
-- `gp5-examples/` unchanged (sha256 prefixes `2f1a463f` soft-spot, `8dfa3e84` no-punctuation).
-- UNVERIFIED (user's checks in the real app, `scripts/run.sh`, on a copy): real ⌘S and the .bak message, the "Do you want to save…" sheet, ⌘N, crash recovery (edit, wait 15 s, force-quit, reopen), the save panel. Release build and `scripts/test.sh --release PerformanceTests` not rerun since S2.8.
+## 5. Verification (22 Dec, code identical to `cf2cb51`)
+- `scripts/check.sh` → `ALL CHECKS PASSED` in 68 s: 306 engine tests in 29 suites; fixtures IDENTICAL, MATCH and opened by MuseScore; app 144 passed / 0 failed / 0 skipped. Log `out/handoff/check-s37.log`.
+- `gp5-examples/` unchanged (sha256 `2f1a463f` soft-spot, `8dfa3e84` no-punctuation).
+- S3.6: files with a new thumb part (new song, copies of both songs) MATCH and open in MuseScore (`out/s36/files.log`).
+- UNVERIFIED: real key presses, menu clicks and mouse clicks (tests replay them); the lists are in progress.md "Next". Release build and `scripts/test.sh --release PerformanceTests` not rerun since S2.8.
 
 ## 6. Tried and failed
-- **Engine tests hang (2 of 3 check runs today; twice in S2.6).** `swift test` sits at 0% CPU with no new output; 19 threads in `TabFonts.init` → `XTCopyFontWithName` → `_dispatch_mach_send_and_wait_for_reply` (fontd never answers). Waiting is useless (one run sat 11.5 h). A fresh process gets fonts at once (`osascript` NSFont probe), so fontd is alive. Workaround: `kill <pid of swiftpm-testing-helper>`, rerun `scripts/check.sh`. Likely cure: create the fonts once instead of per test thread (needs a regression test first; not attempted).
-- Filling `dirtyRect` paints over the whole page (views aren't clipped to bounds): fill `dirtyRect.intersection(bounds)`.
-- Using NSDocument's undo manager: typing in the Go to field marked the song Edited. Fixed with `hasUndoManager` false; edits report through `ScoreViewController.onSongChange`.
-- Red run without `data(ofType:)` crashes the test host (NSDocument "subclass responsibility"): give new overrides a placeholder that throws.
-- A mutating call inside `#require` doesn't compile; indexing an empty array crashes the app-test host and `xcodebuild test` hangs: `try #require` first.
-- The Sonnet design agent can stop at a usage limit after finishing: check its file before rerunning.
+- Stand-ins that return nothing crash tests that index arrays (the app test host then hangs): `try #require` counts first.
+- A menu item with a plain letter key takes that letter everywhere, even greyed out: use `ShowsKeysOnlyMenu` (`BarMenu.swift`) and handle keys in the tab.
+- Toolbars with the same identifier share items between windows: each window has its own identifier.
+- `NSSegmentedControl` draws its selection grey in our pictures even with `selectedSegmentBezelColor`: `VoiceSwitch` draws its own.
+- Rests between two moments: longest-first is wrong off the beat (6/8, inside triplets); use `Beat.rests(from:to:in:)` in `VoiceEditing.swift` (private to that file).
+- Keeping a voice's length by whole ticks fails for 7-tuplets (959 of 960): use `BarCheck.units` / `parts`.
+- `sips --cropOffset 0 …` crops the centre; use offset 1.
 
-## 7. Decisions (user-approved; all in plan.md S3.1–S3.3)
-- S3.1 cursor A + status bar, follow-the-number voice rule, ⌘F floating Go to panel, shortcut map §5. S3.2 typing "straight in", empty bar gets a quarter note.
-- S3.3: backup notice in the status bar for 5 s; new song = whole rest, ♩ = 120, C major, GP 5.10; standard Mac crash recovery; no other changes to Mac behaviour.
-- Mine while building (told the user): new song has no tempo name (design shows "♩ = 120", not "Moderate"); sidebar keeps "No sections in this song"; S3.2's `editsAreNeverSavedAndClosingLeavesTheFileAlone` replaced by `SaveTests` (its Go to and closing checks kept); an existing .bak is never replaced; a failed backup stops the save; unstorable text is refused before the backup.
+## 7. Decisions
+- User-approved, in plan.md S3.4–S3.6. S3.6: C, 1a 2a 3a 4a (replaces S3.1's follow-the-number rule and S3.2's "crotchet at the bar's start").
+- Mine, told to the user: a new note's length carries over from the bar before; typing inside a long rest splits it; I in a free place adds a rest after the last beat.
+- Five older tests changed because those choices replaced their rules: three in `CursorTests`, one in `EditingTests`, one in `DurationViewTests`.
+- S3.7, stated on the page as "same whichever you pick": one undo step per press; same key takes it off; a dead note has no harmonic, bend or vibrato; vibrato/wide vibrato, accent/heavy accent and the two joining slides replace each other; nothing to join to → a message and no change; T on an empty string holds the note before.
 
 ## 8. Gotchas
-- Model: `Beat.status` nil normal / 0 empty / 2 rest; duration -2 whole … 0 quarter, 1 eighth; quarter = 960 ticks; notes must be in ascending string order; made-up bars need `lineBreak: 0`; `TabLayout` skips status-0 beats.
-- Keys: `ScoreViewController.handle(_:)` refuses every ⇧/⌃ key before the move switch; S3.4's ⇧⌫ must be handled above that guard. `KeyStroke(name:)` takes one character (`[`, `]`, `.`) but can't name `+`; real events use `charactersIgnoringModifiers`, so ⌥1 arrives as `1` + option.
-- `KeyReplay` never consults the menu bar, so screenshot mode can't save; test menu items by calling their actions.
-- Save tests set `autosavedContentsFileURL` to a temp file; backups happen only for `.saveOperation`/`.saveAsOperation`.
-- Window pictures are 1× (1040×680). Shell: `ls` is aliased (use `/bin/ls`), zoxide warning is harmless, zsh aborts on an unmatched glob. `scripts/build-app.sh` installs outside the repo (ask first).
+- Editing: `NoteEditor` (`Editing/NoteEditor.swift`) with extensions `DurationEditing`, `StructureEditing`, `VoiceEditing`; use `locate`, `record`, `refuse`. Keys: `ScoreViewController.handle(_:)` → `handleNoteKey` / `handleBarKey`; ⇧ keys must be handled there, before the ⇧/⌃ guard. `KeyStroke` lowercases letters: ⇧S is `s` + shift.
+- S3.7 storage (`Model/Measure.swift`): hammer `NoteEffects.flags1` 0x02; staccato `flags2` 0x01, vibrato `flags2` 0x40; wide vibrato is on the *beat* (`BeatEffects.flags1` 0x02); slide bitmask shift 1, legato 2, out down 4, out up 8, in from below 0x10, in from above 0x20; ghost and accents are on `Note`; dead = `NoteValue.kind` 3, tie = 2.
+- Bends: points at position 0–60, 25 per semitone (½ = 25, full = 50); the fixture's full bend has `type` 1, `value` 100. Grace `transition`: 1 slide, 3 hammer-on. Tapped harmonics store the tapped fret (12 above a 5 = 17). PyGuitarPro's `techniques.gp5` (`tools/pygp/pygp.py`) has one of each to copy.
+- Hammer-ons and slides are stored on the first note; `TechniqueLayout.techniqueLinks` finds the next note on that string and voice, and a held note ends and starts nothing.
+- MuseScore refuses files with a bar that is too long. British note names everywhere. Shell: zoxide warning is harmless; unmatched globs abort in zsh.
 
 ## 9. Next steps
-1. Ask the user: start S3.4? Commit the handoff docs, AGENTS.md and the skill (§10)?
-2. On a yes: Sonnet makes `out/s34/duration-designs.html` with 2–3 options (how lengths are set and shown, the overfull/incomplete bar highlight, insert/delete beat, the tuplet menu); publish; the user picks.
-3. `DurationEditingTests` (engine, next to `EditingTests`) failing first; app tests for ⌥1–⌥7, `[`, `]`, `.`, ⌥T, R, I, ⇧⌫; then implement (extend `NoteEditor` or add a sibling); `scripts/check.sh`; light/dark screenshots; plain-language explanation; commit on approval.
+1. Ask the user for the S3.7 choice (§10); offer to commit HANDOFF.md and progress.md with it.
+2. Record it in plan.md; write failing `TechniqueEditingTests` (engine) and app tests for the keys, the Technique menu and the chosen look; save the red logs in `out/s37/red/`.
+3. Implement; run `scripts/check.sh`; compare saved copies with `scripts/compare.sh` and `scripts/musescore-check.sh`; light and dark screenshots; explain with risks; commit only on the user's OK; ask before S3.8.
 
 ## 10. Open questions / blockers
-- Uncommitted AGENTS.md model-table edit and `.claude/skills/handoff/SKILL.md`: commit, stash or leave? Recommend committing both with the handoff docs; keep `scheduled_tasks.lock` and `references/` untracked.
-- Fix the engine-test font hang before S3.4 (regression test, then load fonts once)? Recommend yes, as a small separate fix: it makes `scripts/check.sh` unreliable.
-- Should ⌘F and the Move keys also appear in a menu (a Go menu)? Not in the approved mockups, so not built.
-- Pending user checks from M2: Finder double-click and Open Recent after `scripts/build-app.sh`, pinch zoom, preferences surviving a relaunch.
+- **S3.7 look:** A strip under the toolbar, B panel on the right shared with the bar panel (Note | Bar), or C pop-up from a toolbar button? Recommend B.
+- **S3.7 behaviour** (recommend a for each): 1 cursor on the first (a) or second (b) note for H and S; 2 B steps ½, full, 1½, off (a) or always full (b); 3 grace note: ⇧G then type the fret (a) or a box asks (b); 4 artificial/tapped harmonic 12 above without asking (a) or asks (b).
+- Uncommitted HANDOFF.md and progress.md: commit, stash or leave? Recommend committing.
+- Reinstall the app with `scripts/build-app.sh`? It writes outside the repo; the installed copy is older than S2.6.
