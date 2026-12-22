@@ -17,7 +17,8 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     /// True while the list follows the scroll, so that doesn't count as choosing a section.
     private var isFollowingScroll = false
 
-    private let overview: SongOverview
+    private var overview: SongOverview
+    private let sectionsScroll = NSScrollView()
 
     init(overview: SongOverview) {
         self.overview = overview
@@ -50,7 +51,6 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         sectionsTable.target = self
         sectionsTable.action = #selector(sectionClicked)
         sectionsTable.reloadData()
-        let sectionsScroll = NSScrollView()
         sectionsScroll.documentView = sectionsTable
         sectionsScroll.drawsBackground = false
         sectionsScroll.hasVerticalScroller = true
@@ -105,6 +105,17 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         label.font = .systemFont(ofSize: 11, weight: .semibold)
         label.textColor = .secondaryLabelColor
         return label
+    }
+
+    /// The song's bars changed: sections may have moved or gone, and the summary with them.
+    func update(_ overview: SongOverview) {
+        self.overview = overview
+        summary.stringValue = overview.summary
+        isFollowingScroll = true
+        sectionsTable.reloadData()
+        isFollowingScroll = false
+        sectionsScroll.isHidden = overview.sections.isEmpty
+        noSectionsLabel.isHidden = !overview.sections.isEmpty
     }
 
     // MARK: Section list

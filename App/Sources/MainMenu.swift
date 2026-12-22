@@ -1,12 +1,15 @@
 import AppKit
 import TabRender
 
-/// The menu bar: Tab Editor, File, Edit, Note, View, Window.
+/// The menu bar: Tab Editor, File, Edit, Note, Bar, View, Window.
 @MainActor
 enum MainMenu {
     static func make() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), NoteMenu.make(), viewMenu(), windowMenu()] {
+        for menu in [
+            appMenu(), fileMenu(), editMenu(), NoteMenu.make(), BarMenu.make(), viewMenu(),
+            windowMenu(),
+        ] {
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             main.addItem(item)

@@ -37,6 +37,16 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Called with the song after every edit, undo and redo.
     var onSongChange: ((Song) -> Void)?
+    /// Called when bars or song settings changed: section places, bar count, tempo, key.
+    var onOverviewChange: ((SongOverview) -> Void)?
+    /// Called whenever the cursor or the song may have changed (the bar panel follows).
+    var onCursorShown: (() -> Void)?
+    /// Opens the bar panel at a setting (S3.5).
+    var onEditBar: ((BarPanelViewController.Row) -> Void)?
+    var onToggleBarPanel: (() -> Void)?
+    var isBarPanelOpen: (() -> Bool)?
+    /// What the sidebar, the song's header and Go to were last told.
+    private var overview: SongOverview
     /// Called with the cursor's bar (0-based) after the cursor moves.
     var onCursorBarChange: ((Int) -> Void)?
     var titleLabel: NSTextField { scoreView.titleLabel }
@@ -53,6 +63,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     var animatesScrolling = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
     init(song: Song, overview: SongOverview) {
+        self.overview = overview
         scoreView = ScoreView(song: song, overview: overview)
         let track = overview.guitarTracks.first?.trackIndex ?? 0
         editor = NoteEditor(song: song, track: track)
@@ -136,6 +147,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             statusMessage ?? cursorMap.status(cursor)
             + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
         statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
+        onCursorShown?()
     }
 
     /// What a key does to the cursor (plan.md §5, "S3.1 Move" and "Go to"). Returns false for
@@ -161,7 +173,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             break
         }
-        if handleNoteKey(key) { return true }
+        if handleNoteKey(key) || handleBarKey(key) { return true }
         // ⇧ only ever extends a selection (S3.9); ⌃ belongs to macOS.
         guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
         let move: CursorMove?
@@ -219,8 +231,20 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// The tab is laid out again and the cursor's moments worked out again.
     private func songChanged() {
         cursorMap = CursorMap(song: editor.song, track: editor.track)
+        let structureChanged =
+            scoreView.song.measureHeaders != editor.song.measureHeaders
+            || scoreView.song.header != editor.song.header
         scoreView.song = editor.song
+        if structureChanged { showOverview() }
         onSongChange?(editor.song)
+    }
+
+    /// Bars were added, removed or changed: the sidebar, the song's header and Go to follow.
+    private func showOverview() {
+        overview = SongOverview(editor.song, fileName: overview.title)
+        scoreView.showTempo(of: overview)
+        goTo.search = GoTo(song: editor.song, title: overview.title)
+        onOverviewChange?(overview)
     }
 
     /// Shows `text` in the status bar for `seconds`, or until the cursor moves.
@@ -274,7 +298,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
             return editor.redoName != nil
         default:
-            return validateNoteItem(menuItem) ?? true
+            return validateNoteItem(menuItem) ?? validateBarItem(menuItem) ?? true
         }
     }
 

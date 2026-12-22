@@ -8,10 +8,6 @@ import TabKit
 /// it has the keyboard.
 @MainActor
 enum NoteMenu {
-    private final class ShowsKeysOnly: NSMenu {
-        override func performKeyEquivalent(with event: NSEvent) -> Bool { false }
-    }
-
     /// Notes in the time of how many, as .gp5 files can store.
     static let tuplets: [(count: Int, times: Int)] = [
         (3, 2), (5, 4), (6, 4), (7, 4), (9, 8), (10, 8), (11, 8), (12, 8), (13, 8),
@@ -19,7 +15,7 @@ enum NoteMenu {
 
     static func make() -> NSMenu {
         typealias Score = ScoreViewController
-        let menu = ShowsKeysOnly(title: "Note")
+        let menu = ShowsKeysOnlyMenu(title: "Note")
         func add(
             _ title: String, _ action: Selector, _ key: String = "",
             _ modifiers: NSEvent.ModifierFlags = []
@@ -115,7 +111,7 @@ extension ScoreViewController {
     }
 
     /// The Go to box, a sheet such as Save As, or another window has the keyboard.
-    private var isTypingElsewhere: Bool {
+    var isTypingElsewhere: Bool {
         if goTo.isOpen || view.window?.attachedSheet != nil { return true }
         guard let keyWindow = NSApp.keyWindow else { return false }
         return keyWindow !== view.window

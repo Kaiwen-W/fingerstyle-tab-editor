@@ -9,7 +9,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 {
     let sidebar: SidebarViewController
     let score: ScoreViewController
-    private let overview: SongOverview
+    let barPanel = BarPanelViewController()
+    private let barPanelItem: NSSplitViewItem
+    var isBarPanelOpen: Bool { !barPanelItem.isCollapsed }
     /// For the window title (note edits don't change it).
     private let header: SongHeader
     private let rhythmSetting: RhythmSetting
@@ -25,7 +27,6 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared,
         barLengths: BarLengthSetting = .shared
     ) {
-        self.overview = overview
         header = song.header
         rhythmSetting = rhythm
         techniqueSetting = techniques
@@ -38,7 +39,16 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidebarItem.minimumThickness = 220
         sidebarItem.maximumThickness = 340
         split.addSplitViewItem(sidebarItem)
-        split.addSplitViewItem(NSSplitViewItem(viewController: score))
+        let scoreItem = NSSplitViewItem(viewController: score)
+        scoreItem.minimumThickness = 240
+        split.addSplitViewItem(scoreItem)
+        // Its width is fixed; the tab gives it the room.
+        barPanelItem = NSSplitViewItem(viewController: barPanel)
+        barPanelItem.minimumThickness = BarPanelViewController.width
+        barPanelItem.maximumThickness = BarPanelViewController.width
+        barPanelItem.canCollapse = true
+        barPanelItem.isCollapsed = true
+        split.addSplitViewItem(barPanelItem)
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1040, height: 680),
@@ -54,7 +64,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         window.center()
         super.init(window: window)
 
-        let toolbar = NSToolbar(identifier: "DocumentWindow")
+        // Toolbars with the same identifier share their items, and the bar panel's divider belongs
+        // to one window.
+        let toolbar = NSToolbar(identifier: "DocumentWindow-\(UUID().uuidString)")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
         window.toolbar = toolbar
@@ -65,6 +77,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         score.onCursorBarChange = { [weak self] bar in
             self?.sidebar.showSection(containingBar: bar)
         }
+        score.onOverviewChange = { [weak self] overview in self?.sidebar.update(overview) }
+        connectBarPanel()
         score.onZoomChange = { [weak self] zoom in self?.showZoom(zoom) }
 
         zoomControl.segmentCount = 3
@@ -116,6 +130,62 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
         let name = document?.fileURL?.deletingPathExtension().lastPathComponent ?? displayName
         return SongOverview.windowTitle(of: header, fileName: name)
+    }
+
+    // MARK: Bar panel (S3.5)
+
+    private func connectBarPanel() {
+        score.onCursorShown = { [weak self] in self?.refreshBarPanel() }
+        score.onEditBar = { [weak self] row in
+            self?.showBarPanel(true)
+            self?.barPanel.focus(row)
+        }
+        score.onToggleBarPanel = { [weak self] in
+            guard let self else { return }
+            showBarPanel(!isBarPanelOpen)
+        }
+        score.isBarPanelOpen = { [weak self] in self?.isBarPanelOpen ?? false }
+        barPanel.onEdit = { [weak self] edit in self?.score.edit(edit) ?? false }
+        barPanel.onLeave = { [weak self] in self?.focusTab() }
+        barPanel.onKey = { [weak self] key in self?.score.handleBarPanelKey(key) ?? false }
+        barPanel.onClose = { [weak self] in self?.showBarPanel(false) }
+    }
+
+    private func focusTab() {
+        window?.makeFirstResponder(score.scoreView)
+    }
+
+    private func showBarPanel(_ isShown: Bool) {
+        guard isShown != isBarPanelOpen else { return }
+        if !isShown { focusTab() }
+        barPanelItem.isCollapsed = !isShown
+        showToolbarSeparator(isShown)
+        window?.layoutIfNeeded()
+        refreshBarPanel()
+    }
+
+    /// The toolbar's divider above the panel's edge, only while the panel is open.
+    private func showToolbarSeparator(_ isShown: Bool) {
+        guard let toolbar = window?.toolbar else { return }
+        let place = toolbar.items.firstIndex { $0.itemIdentifier == .barPanelSeparator }
+        if isShown, place == nil {
+            toolbar.insertItem(
+                withItemIdentifier: .barPanelSeparator, at: toolbar.items.count)
+        } else if !isShown, let place {
+            toolbar.removeItem(at: place)
+        }
+    }
+
+    private func refreshBarPanel() {
+        guard isBarPanelOpen, let settings = score.editor.barSettings(at: score.cursor.bar)
+        else { return }
+        barPanel.show(settings)
+    }
+
+    /// Undo and the Note and Bar menus act on the tab wherever in the window the keyboard is.
+    override func supplementalTarget(forAction action: Selector, sender: Any?) -> Any? {
+        score.responds(to: action)
+            ? score : super.supplementalTarget(forAction: action, sender: sender)
     }
 
     // MARK: Rhythm style (View menu and toolbar)
@@ -256,7 +326,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar)
+        toolbarDefaultItemIdentifiers(toolbar) + [.barPanelSeparator]
     }
 
     func toolbar(
@@ -264,6 +334,13 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
+        // Keeps the buttons over the tab, left of the bar panel when it is open.
+        if itemIdentifier == .barPanelSeparator,
+            let split = window?.contentViewController as? NSSplitViewController
+        {
+            return NSTrackingSeparatorToolbarItem(
+                identifier: itemIdentifier, splitView: split.splitView, dividerIndex: 1)
+        }
         let item = NSToolbarItem(itemIdentifier: itemIdentifier)
         switch itemIdentifier {
         case .zoom:
@@ -283,4 +360,5 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 extension NSToolbarItem.Identifier {
     static let zoom = NSToolbarItem.Identifier("zoom")
     static let rhythm = NSToolbarItem.Identifier("rhythm")
+    static let barPanelSeparator = NSToolbarItem.Identifier("barPanelSeparator")
 }

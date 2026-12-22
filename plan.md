@@ -111,7 +111,7 @@ Raw           byte blobs for any section we read but don't interpret
 ## 3. Milestones
 
 ### UI slices start with mockups
-Before any tests or code, slices that change what you see start with an artifact showing 2–3 concrete design options, made by a lower-level model than the one doing the work (rule added 2026-12-20; see AGENTS.md). You pick the best one and say what to keep, add or improve, and only that gets built. These slices are S2.1–S2.3, S2.5–S2.7, S3.1, S3.4, S3.7, S3.8, S4.1–S4.4, S5.4–S5.6, S6.1–S6.3 and S7.1.
+Before any tests or code, slices that change what you see start with an artifact showing 2–3 concrete design options, made by a lower-level model than the one doing the work (rule added 2026-12-20; see AGENTS.md). You pick the best one and say what to keep, add or improve, and only that gets built. These slices are S2.1–S2.3, S2.5–S2.7, S3.1, S3.4, S3.5, S3.7, S3.8, S4.1–S4.4, S5.4–S5.6, S6.1–S6.3 and S7.1.
 
 ### Definition of done (every slice)
 1. The slice's tests are written first, run, and shown failing for the right reason.
@@ -434,9 +434,16 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh DurationEditingTests` · `scripts/test.sh BarCheckTests` · `scripts/test-app.sh`
 
 **S3.5 Bars and song structure**
+- Your choices (2026-12-22) from `out/s35/structure-designs.html` (made by Sonnet; https://claude.ai/artifact/XMMf9ovYrdH3hJPfJHRrdS): B, one bar panel down the right of the window, plus 1a 2a 3b 4a 5a:
+  - a changed time signature or key lasts until the next change; a new key moves no fret
+  - notes stay in their bars; bars that no longer add up are flagged as in S3.4
+  - deleting a bar takes everything on it too, including signature, key and tempo changes
+  - a new bar holds a rest that fills it
+- Settled while building: deleting bar 1 keeps the signature and key the song starts with; a bar holding only rests that filled it is refilled when its signature changes (so a new bar set to 2/4 isn't flagged); a note held on from a deleted bar, or cut off by a new one, is played at the same fret; section names, directions and lyrics follow their bars; a direction chosen in a second bar moves there; tempos are 20 to 400, repeats 2 to 99 times.
+- The panel: ⌘T ⌘K ⇧⌘T ⇧⌘] ⌘E ⌘D open it at their row; Return applies and goes back to the tab, Esc goes back without applying; ticks and lists act at once; it closes with its × or Bar › Hide Bar Panel. The Bar menu sits between Note and View and only shows its keys, like the Note menu.
 - Tests first (`StructureEditingTests`): insert/delete bars; edit time/key signature, tempo, repeats, endings, D.S./D.C./Coda/Segno/Fine; each is undoable and survives save → reopen.
-- [ ] Tests pass.
-- Prove: `scripts/test.sh StructureEditingTests`
+- [x] Tests pass (2026-12-22); songs edited this way `MATCH` PyGuitarPro and open in MuseScore with the changes visible.
+- Prove: `scripts/test.sh StructureEditingTests` · `scripts/test-app.sh`
 
 **S3.6 Second voice**
 - Tests first (`VoiceEditingTests`): switching voice moves the cursor to voice 2; notes entered there save to voice 2; undoable.

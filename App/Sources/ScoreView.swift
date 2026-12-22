@@ -85,7 +85,7 @@ final class ScoreView: NSView {
         bylineLabel.stringValue = overview.byline
         bylineLabel.font = .systemFont(ofSize: 12)
         bylineLabel.textColor = .secondaryLabelColor
-        tempoLabel.stringValue = [overview.tempo, overview.key].joined(separator: " · ")
+        showTempo(of: overview)
         tempoLabel.font = .systemFont(ofSize: 11)
         tuningLabel.stringValue = overview.guitarTracks.first?.tuningLine ?? ""
         tuningLabel.font = .systemFont(ofSize: 11)
@@ -103,6 +103,12 @@ final class ScoreView: NSView {
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { true }
+
+    /// The tempo and key the song starts with, at the top right.
+    func showTempo(of overview: SongOverview) {
+        tempoLabel.stringValue = [overview.tempo, overview.key].joined(separator: " · ")
+        needsLayout = true
+    }
 
     /// Shows another guitar track's tab and tuning.
     func show(_ track: SongOverview.GuitarTrack) {

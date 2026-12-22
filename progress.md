@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long. S3.5 is at the design step. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed ("S3.5: bars and song structure"). S3.6 (second voice) has started. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -99,8 +99,15 @@ _Last updated: 2026-12-22_
 - Save warning (after `b27b69b`): `BarCheck.tooLongWarning(for:)` covers every track; `TabDocument.saveReport` joins it to the backup notice. Tests in `BarCheckTests` and `SaveTests`; pictures `out/s34/save-warning-*.png`.
 - Red logs in `out/s34/red/`; screenshots `out/s34/quiet-*.png`, `ruler-*.png`.
 
+### S3.5 — Bars and song structure (built 2026-12-22)
+- Engine: `Editing/StructureEditing.swift` (extension of `NoteEditor`), `Editing/BarSettings.swift` (what the panel shows, `SongDirection`). Tests: `StructureEditingTests`.
+- App: `BarMenu.swift` (menu, keys, `ShowsKeysOnlyMenu`, now shared with the Note menu), `BarPanelViewController.swift`, `BarPanelControls.swift`; `DocumentWindowController` holds the panel as a third split item. The sidebar, song header and Go to follow bar changes (`showOverview`). Tests: `BarPanelTests`; `MainMenuTests` expects the Bar menu.
+- Found by tests and pictures: windows whose toolbars share an identifier share their items, so each window now has its own; a new bar set to 2/4 kept its 4-beat rest and was flagged, so bars of rests are refilled.
+- Red logs in `out/s35/red/`; screenshots `out/s35/{panel,directions,closed}-{light,dark}.png`, `smallest-light.png`; edited songs `out/s35/edited-*.gp5`.
+
 ## Next
-- S3.5 (bars and song structure): the user picks from Sonnet's design page `out/s35/structure-designs.html`; then failing tests.
+- S3.6 (second voice), approved by the user on 2026-12-22; then ask before S3.7.
+- Your checks for S3.5 in the real app, on a copy of a song: ⌘↩ ⇧⌘↩ ⌘⌫ ⌘[ ⌘] ⇧⌘D, the keys that open the panel (above all ⇧⌘]), Tab through the panel, the Bar menu, and ⌘Z while the panel has the keyboard.
 - Your checks for S3.4 in the real app (`scripts/run.sh`), on a copy of a song: ⌥1–⌥7, `[` `]` `.` ⌥T R I ⇧⌫ on the real keyboard, the Note menu, View › Bar Lengths, and typing r or i in the Go to box and a Save As name.
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
