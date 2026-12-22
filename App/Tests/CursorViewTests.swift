@@ -72,12 +72,14 @@ import Testing
             ("tab", map.moved(start, .otherVoice)),
             ("opt+down", map.moved(start, .voice(1))),
             ("opt+cmd+right", map.moved(start, .nextSection)),
-            ("shift+right", start),  // ⇧ only ever extends a selection (S3.9)
+            // ⇧ extends a selection, and the cursor goes along (S3.9).
+            ("shift+right", map.extended(nil, from: start, .nextBeat).head),
         ]
         for (keys, expected) in cases {
             score.cursor = start
             press(keys, in: window)
             #expect(score.cursor == expected, "\(keys)")
+            #expect((score.selection != nil) == keys.hasPrefix("shift"), "\(keys)")
         }
         // Back again.
         score.cursor = map.moved(start, .songEnd)

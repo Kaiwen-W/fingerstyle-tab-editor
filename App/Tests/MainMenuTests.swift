@@ -59,6 +59,20 @@ import Testing
         #expect(redo.keyEquivalentModifierMask == [.shift, .command])
     }
 
+    /// The usual actions, so text fields answer them too (S3.9).
+    @Test func editMenuCopiesAndSelects() throws {
+        for (title, action, key) in [
+            ("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
+            ("Paste", #selector(NSText.paste(_:)), "v"),
+            ("Select All", #selector(NSText.selectAll(_:)), "a"),
+            ("Select Bar", #selector(ScoreViewController.selectBar(_:)), "b"),
+        ] {
+            let item = try item("Edit", title)
+            #expect(item.action == action && item.keyEquivalent == key)
+            #expect(item.keyEquivalentModifierMask == .command)
+        }
+    }
+
     @Test func viewMenuTogglesTheSidebar() throws {
         let toggle = try item("View", "Show Sidebar")
         #expect(toggle.action == #selector(NSSplitViewController.toggleSidebar(_:)))

@@ -71,6 +71,20 @@ enum MainMenu {
             withTitle: "Redo", action: #selector(ScoreViewController.redoEdit(_:)),
             keyEquivalent: "z"
         ).keyEquivalentModifierMask = [.shift, .command]
+        menu.addItem(.separator())
+        // The usual actions, so text fields answer them too.
+        for (title, action, key) in [
+            ("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
+            ("Paste", #selector(NSText.paste(_:)), "v"),
+        ] {
+            menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        }
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Select Bar", action: #selector(ScoreViewController.selectBar(_:)),
+            keyEquivalent: "b")
+        menu.addItem(
+            withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         return menu
     }
 

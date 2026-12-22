@@ -55,6 +55,8 @@ public struct CursorMap: Sendable {
         var isEmpty: Bool
         /// One beat of the time signature, in ticks.
         var unit: Int
+        /// How long the time signature makes the bar, in ticks.
+        var length: Int
         /// Each voice's free place: the end of its last beat, when its bar isn't full yet.
         var free: [Int?]
 
@@ -66,8 +68,8 @@ public struct CursorMap: Sendable {
         }
     }
 
-    private let bars: [BarSlots]
-    private let stringNames: [String]
+    let bars: [BarSlots]
+    let stringNames: [String]
     /// Each string's open pitch, highest string first.
     private let openPitches: [Int]
     private let check: BarCheck
@@ -116,7 +118,8 @@ public struct CursorMap: Sendable {
             return BarSlots(
                 voices: voices, moments: starts.isEmpty ? [0] : starts.sorted(), drawn: drawn,
                 isEmpty: starts.isEmpty,
-                unit: 3840 / max(1, Int(song.timeSignature(ofBar: index).denominator)),
+                unit: song.timeSignature(ofBar: index).beatTicks,
+                length: song.timeSignature(ofBar: index).ticks,
                 free: voices.indices.map { voice in
                     let isShort =
                         problems[index]?.contains { $0.voice == voice && !$0.isTooLong } == true

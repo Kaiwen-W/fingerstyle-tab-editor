@@ -23,6 +23,10 @@ public struct Song: Equatable, Sendable {
 public struct TimeSignature: Equatable, Sendable {
     public var numerator: Int8
     public var denominator: Int8
+
+    var beatTicks: Int { 3840 / max(1, Int(denominator)) }
+    /// A whole bar.
+    var ticks: Int { Int(numerator) * beatTicks }
 }
 
 /// Bar-level settings shared by all tracks. Each optional is present only when the file stores it

@@ -51,11 +51,17 @@ final class ScoreView: NSView {
             }
         }
     }
+    /// One block for each line of tab the selection reaches (page coordinates).
+    var selectionFrames: [CGRect] { selectionBlocks.map(pageRect) }
+    var selected: Selected? {
+        didSet { if selected != oldValue { needsDisplay = true } }
+    }
     /// False while the window is in the background: the cursor turns grey.
     var isActive = false {
         didSet {
             guard isActive != oldValue else { return }
             if let rect = cursorRegion(for: cursor) { setNeedsDisplay(rect) }
+            if selected != nil { needsDisplay = true }
             onActiveChange?(isActive)
         }
     }
@@ -64,6 +70,11 @@ final class ScoreView: NSView {
     var onKey: ((KeyStroke) -> Bool)?
     /// A click on the tab, as the bar, moment and string nearest to it.
     var onClick: ((TabLayout.Target) -> Void)?
+    /// ⇧-click, or dragging to another moment: selects up to there.
+    var onSelect: ((_ target: TabLayout.Target, _ isDragging: Bool) -> Void)?
+    /// Where the button went down on the tab, until the pointer is dragged to another moment.
+    private var pressed: TabLayout.Target?
+    private var isDragging = false
 
     var cursorColor: NSColor { isActive ? .controlAccentColor : .tertiaryLabelColor }
 
@@ -372,13 +383,33 @@ final class ScoreView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        (pressed, isDragging) = (nil, false)
         let point = convert(event.locationInWindow, from: nil)
         // Clicks on the song's header above the tab don't move the cursor.
-        guard point.y >= tabOrigin.y - 8,
-            let target = layout.target(
-                at: CGPoint(x: (point.x - tabOrigin.x) / zoom, y: (point.y - tabOrigin.y) / zoom))
-        else { return }
-        onClick?(target)
+        guard point.y >= tabOrigin.y - 8, let target = target(at: point) else { return }
+        pressed = target
+        if event.modifierFlags.contains(.shift) {
+            onSelect?(target, false)
+        } else {
+            onClick?(target)
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let pressed else { return }
+        autoscroll(with: event)
+        guard let target = target(at: convert(event.locationInWindow, from: nil)) else { return }
+        if (target.bar, target.tick) != (pressed.bar, pressed.tick) { isDragging = true }
+        if isDragging { onSelect?(target, true) }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        (pressed, isDragging) = (nil, false)
+    }
+
+    private func target(at point: CGPoint) -> TabLayout.Target? {
+        layout.target(
+            at: CGPoint(x: (point.x - tabOrigin.x) / zoom, y: (point.y - tabOrigin.y) / zoom))
     }
 
     override func viewDidMoveToWindow() {
@@ -413,8 +444,10 @@ final class ScoreView: NSView {
             x: (dirtyRect.minX - tabOrigin.x) / zoom, y: (dirtyRect.minY - tabOrigin.y) / zoom,
             width: dirtyRect.width / zoom, height: dirtyRect.height / zoom)
         drawBarTints()
+        drawSelection(in: context)
         TabDrawing.draw(
-            layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible)
+            layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible,
+            highlight: selectedNumbers)
         drawCursor(in: context)
         drawBarFlags()
         context.restoreGState()

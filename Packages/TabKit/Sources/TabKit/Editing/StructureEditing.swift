@@ -37,31 +37,8 @@ extension NoteEditor {
             return refuse("This song can't hold any more bars.", at: cursor)
         }
         let index = cursor.bar + (after ? 1 : 0)
-        let old = song.measureHeaders
         var changed = song
-        var header = MeasureHeader()
-        if index == 0 {
-            // The new bar 1 starts the song as the old one did.
-            header.copyStart(from: song)
-        }
-        header.tripletFeel = old[max(index - 1, 0)].tripletFeel
-        if index > 0, index < old.count,
-            let ending = old[index].repeatAlternative, ending == old[index - 1].repeatAlternative
-        {
-            header.repeatAlternative = ending
-        }
-        changed.measureHeaders.insert(header, at: index)
-        let signature = changed.timeSignature(ofBar: index)
-        for track in changed.tracks.indices {
-            changed.tracks[track].playHeldNotes(inBar: index)
-            changed.tracks[track].measures.insert(
-                Measure(
-                    voices: [Voice(beats: Beat.rests(filling: signature)), Voice(beats: [])],
-                    lineBreak: 0),
-                at: min(index, changed.tracks[track].measures.count))
-        }
-        changed.moveBarNumbers { $0 > index ? $0 + 1 : $0 }
-        changed.completeLineBreaks()
+        changed.insertBar(at: index)
         let after = Self.start(ofBar: index, for: cursor, in: changed, track: track)
         record("Insert Bar", after: changed, cursorBefore: cursor, cursorAfter: after)
         return EditOutcome(
@@ -78,21 +55,7 @@ extension NoteEditor {
             return refuse("A song needs at least one bar.", at: cursor)
         }
         var changed = song
-        changed.measureHeaders.remove(at: index)
-        if index == 0 {
-            changed.measureHeaders[0].blankBefore = 0  // bar 1 stores none
-            changed.measureHeaders[0].copyStart(from: song)
-        }
-        for track in changed.tracks.indices
-        where changed.tracks[track].measures.indices.contains(index) {
-            changed.tracks[track].removeBar(index)
-        }
-        for (place, target) in changed.header.directions.enumerated()
-        where Int(target) == index + 1 {
-            changed.header.directions[place] = -1
-        }
-        changed.moveBarNumbers { $0 > index + 1 ? $0 - 1 : $0 }
-        changed.completeLineBreaks()
+        changed.removeBar(at: index)
         let after = Self.start(
             ofBar: min(index, changed.measureHeaders.count - 1), for: cursor, in: changed,
             track: track)
@@ -271,7 +234,7 @@ extension NoteEditor {
     }
 
     /// The start of a bar on the cursor's string, in its voice.
-    private static func start(
+    static func start(
         ofBar bar: Int, for cursor: TabCursor, in song: Song, track: Int
     ) -> TabCursor {
         guard song.tracks.indices.contains(track),
@@ -299,7 +262,7 @@ extension Beat {
 
     /// Rests that fill a bar exactly, longest first: a dotted minim in 3/4, a semibreve and a
     /// crotchet in 5/4.
-    fileprivate static func rests(filling signature: TimeSignature) -> [Beat] {
+    static func rests(filling signature: TimeSignature) -> [Beat] {
         var left = Int(signature.numerator) * 3840 / max(1, Int(signature.denominator))
         var rests: [Beat] = []
         for duration in Int8(-2)...4 {
@@ -384,6 +347,60 @@ extension Song {
         var bar: Int
         var voice: Int
         var beat: Int
+    }
+
+    /// Puts in a bar holding a rest that fills it, in every track. Nothing held rings across it.
+    mutating func insertBar(at index: Int) {
+        let old = measureHeaders
+        var header = MeasureHeader()
+        if index == 0 {
+            // The new bar 1 starts the song as the old one did.
+            header.copyStart(from: self)
+        }
+        header.tripletFeel = old[max(index - 1, 0)].tripletFeel
+        if index > 0, index < old.count,
+            let ending = old[index].repeatAlternative, ending == old[index - 1].repeatAlternative
+        {
+            header.repeatAlternative = ending
+        }
+        measureHeaders.insert(header, at: index)
+        let signature = timeSignature(ofBar: index)
+        for track in tracks.indices {
+            tracks[track].playHeldNotes(inBar: index)
+            tracks[track].measures.insert(
+                Measure(
+                    voices: [Voice(beats: Beat.rests(filling: signature)), Voice(beats: [])],
+                    lineBreak: 0),
+                at: min(index, tracks[track].measures.count))
+        }
+        moveBarNumbers { $0 > index ? $0 + 1 : $0 }
+        completeLineBreaks()
+    }
+
+    /// Takes a bar out of every track, with everything set on it. The song still starts with the
+    /// same signature and key when bar 1 goes.
+    mutating func removeBar(at index: Int) {
+        let before = self
+        measureHeaders.remove(at: index)
+        if index == 0 {
+            measureHeaders[0].blankBefore = 0  // bar 1 stores none
+            measureHeaders[0].copyStart(from: before)
+        }
+        for track in tracks.indices where tracks[track].measures.indices.contains(index) {
+            tracks[track].removeBar(index)
+        }
+        for (place, target) in header.directions.enumerated() where Int(target) == index + 1 {
+            header.directions[place] = -1
+        }
+        moveBarNumbers { $0 > index + 1 ? $0 - 1 : $0 }
+        completeLineBreaks()
+    }
+
+    /// Makes a bar count this way, from here until the next change.
+    mutating func setSignature(_ signature: TimeSignature, ofBar index: Int) {
+        guard measureHeaders.indices.contains(index), timeSignature(ofBar: index) != signature
+        else { return }
+        measureHeaders[index].store(signature)
     }
 
     /// The key in effect in a bar.
@@ -548,6 +565,14 @@ extension Track {
                 }
                 return
             }
+        }
+    }
+
+    /// Plays every note that is held on across the start of a bar, in both voices.
+    mutating func playNotesHeld(across bar: Int) {
+        let frets = resolvedFrets()
+        for voice in 0..<2 {
+            for string in 1...7 { playNextNote(on: string, voice: voice, from: bar, frets: frets) }
         }
     }
 

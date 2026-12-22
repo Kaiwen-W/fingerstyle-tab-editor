@@ -489,9 +489,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh RightHandEditingTests` · `scripts/test.sh TrackEditingTests` · `scripts/test-app.sh`
 
 **S3.9 Selection, copy/cut/paste**
-- Tests first (`ClipboardTests`): Shift+arrows select beats and bars; copy/cut/paste within a file and between files; undoable.
-- [ ] Tests pass.
-- Prove: `scripts/test.sh ClipboardTests`
+- Your choices (2026-12-22) from `out/s39/selection-designs.html` (made by Sonnet): C plus 1a 2a 3a 4a:
+  - C: a very faint block over the selected stretch, and the selected numbers in blue
+  - 1a: ⇧← ⇧→ take only the voice you are in; whole bars (⌘B, ⇧⌥← ⇧⌥→, ⌘A) take both
+  - 2a: pasted beats replace the same length of time in that voice, so bars still add up
+  - 3a: pasted whole bars go in as new bars before the cursor's bar
+  - 4a: cut beats leave rests of the same length; cutting whole bars removes the bars (⌫ on whole bars only empties them)
+- Rules, as on the page: one undo step each; ⇧↑ ⇧↓ narrow to some strings, then only those notes are copied, and pasting adds them to the beats there; techniques, fingers, chord names and text come along, but section names, repeats, tempo and key don't; works between open songs, keeping the frets; a held note pasted without its start becomes a played one; plain arrows, a click or Esc clear the selection; typing acts at the cursor only and clears it; the cursor goes just after what was pasted; nothing to copy or paste changes nothing and says so.
+- Settled while planning: a pasted note that crosses a bar line is split and tied; pasting past the song's end adds bars and says so; pasted bars bring their own time signature and the bars after keep theirs; with a selection, pasting starts where it starts; cut bars go from every track, and pasted bars are empty in the other tracks; refused with a message: a string the other voice is playing, a fret or string the guitar doesn't have, narrowed notes that don't fit the beats there. What was copied is kept until the app quits.
+- Tests first (`ClipboardTests`; app `SelectionViewTests`): Shift+arrows select beats and bars; copy/cut/paste within a file and between files; undoable.
+- [x] Tests pass.
+- Prove: `scripts/test.sh ClipboardTests` · `scripts/test-app.sh`
 
 ### M4 — Thumps, bar text, chord names, lyrics
 

@@ -99,17 +99,23 @@ extension Track {
                 for beat in measures[bar].voices[voice].beats.indices {
                     let notes = measures[bar].voices[voice].beats[beat].notes
                     for (index, note) in notes.enumerated() {
-                        guard semitones.indices.contains(note.string - 1),
-                            semitones[note.string - 1] != 0,
-                            case .artificial(let semitone, let accidental, let octave) =
-                                note.effects?.harmonic
-                        else { continue }
-                        let moved = Int(semitone) + Int(accidental) + semitones[note.string - 1]
-                        measures[bar].voices[voice].beats[beat].notes[index].effects?.harmonic =
-                            .artificial(pitch: moved, octave: octave)
+                        guard semitones.indices.contains(note.string - 1) else { continue }
+                        measures[bar].voices[voice].beats[beat].notes[index]
+                            .moveArtificialHarmonic(by: semitones[note.string - 1])
                     }
                 }
             }
         }
+    }
+}
+
+extension Note {
+    /// Its string sounds this much higher: the harmonic is still touched at the same fret.
+    mutating func moveArtificialHarmonic(by semitones: Int) {
+        guard semitones != 0,
+            case .artificial(let semitone, let accidental, let octave) = effects?.harmonic
+        else { return }
+        effects?.harmonic = .artificial(
+            pitch: Int(semitone) + Int(accidental) + semitones, octave: octave)
     }
 }

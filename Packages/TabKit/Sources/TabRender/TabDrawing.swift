@@ -42,9 +42,23 @@ public struct TabColors: Sendable {
 /// Paints a `TabLayout` into a Core Graphics context whose y axis points down (as in a flipped
 /// view). Works the same for the screen, PNG images and, later, PDF.
 public enum TabDrawing {
+    /// Some of the fret numbers in another colour (the selected ones, S3.9).
+    public struct Highlight {
+        var color: CGColor
+        var contains: (TabLayout.Bar, TabLayout.NoteMark) -> Bool
+
+        public init(
+            color: CGColor, contains: @escaping (TabLayout.Bar, TabLayout.NoteMark) -> Bool
+        ) {
+            self.color = color
+            self.contains = contains
+        }
+    }
+
     /// Draws the lines that touch `rect` (everything when nil).
     public static func draw(
-        _ layout: TabLayout, in context: CGContext, colors: TabColors, rect: CGRect? = nil
+        _ layout: TabLayout, in context: CGContext, colors: TabColors, rect: CGRect? = nil,
+        highlight: Highlight? = nil
     ) {
         let fonts = TabFonts(style: layout.style)
         context.saveGState()
@@ -78,7 +92,9 @@ public enum TabDrawing {
             }
             context.strokePath()
 
-            for note in line.bars.flatMap(\.notes) {
+            for (bar, note) in line.bars.flatMap({ bar in bar.notes.map { (bar, $0) } }) {
+                let isHighlighted = note.kind == .fret && highlight?.contains(bar, note) == true
+                let color = isHighlighted ? highlight?.color ?? colors.ink : colors.ink
                 let font =
                     switch note.kind {
                     case .fret: fonts.fret
@@ -86,9 +102,9 @@ public enum TabDrawing {
                     case .touchFret: fonts.harmonicTouch
                     }
                 if note.text.first == "<" && note.text.last == ">" {
-                    drawBracketedFret(note, font: font, color: colors.ink, in: context)
+                    drawBracketedFret(note, font: font, color: color, in: context)
                 } else {
-                    text(note.text, font: font, color: colors.ink, frame: note.frame, in: context)
+                    text(note.text, font: font, color: color, frame: note.frame, in: context)
                 }
             }
             for label in line.labels {

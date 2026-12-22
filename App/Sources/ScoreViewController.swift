@@ -18,6 +18,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let graceBox = GraceNoteBox()
     /// Changes the tuning and capo (S3.8).
     let tuningBox = TuningBox()
+    /// The selected beats or bars (S3.9).
+    private(set) var selection: TabSelection?
+    /// The page follows the pointer while it drags, not the cursor.
+    private var isDragging = false
+    var clipboard = TabClipboard.shared
     /// F was pressed: the next key is a finger of this hand (S3.8).
     var waitingHand: Technique.Hand?
     /// A finger was marked, so the tab should show fingers.
@@ -37,6 +42,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
                 editor.stopTyping()
                 statusMessage = nil
                 waitingHand = nil
+                selection = nil
             }
             showCursor()
             keepCursorInView()
@@ -153,6 +159,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
         scoreView.onKey = { [weak self] key in self?.handle(key) ?? false }
         scoreView.onClick = { [weak self] target in self?.click(target) }
+        scoreView.onSelect = { [weak self] target, isDragging in
+            self?.isDragging = isDragging
+            self?.extendSelection(to: target)
+            self?.isDragging = false
+        }
         scoreView.onActiveChange = { [weak self] _ in self?.showCursor() }
         goTo.onGo = { [weak self] bar in self?.go(toBar: bar) }
         goTo.onClose = { [weak self] in
@@ -174,11 +185,17 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     private func showCursor() {
         scoreView.cursor = cursor
+        scoreView.selected = selection.map {
+            ScoreView.Selected(
+                spans: cursorMap.spans(of: $0), numbers: cursorMap.numbers(in: $0),
+                strings: $0.strings(of: scoreView.layout.lines.first?.stringYs.count ?? 0))
+        }
         voiceSwitch.selectedSegment = cursor.voice
         voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
-            statusMessage ?? waitingHand?.fingerPrompt ?? cursorMap.status(cursor)
+            statusMessage ?? waitingHand?.fingerPrompt ?? selection.map(cursorMap.status)
+            ?? cursorMap.status(cursor)
             + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
         statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
         onCursorShown?()
@@ -187,7 +204,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// What a key does to the cursor (plan.md §5, "S3.1 Move" and "Go to"). Returns false for
     /// keys the tab doesn't use, so they reach the rest of the app.
     func handle(_ key: KeyStroke) -> Bool {
-        if handleFingerKey(key) { return true }
+        if handleFingerKey(key) || handleSelectionKey(key) { return true }
         let modifiers = key.modifiers
         switch (key.key, modifiers) {
         case (.character("z"), [.command]):
@@ -209,7 +226,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             break
         }
         if handleNoteKey(key) || handleTechniqueKey(key) || handleBarKey(key) { return true }
-        // ⇧ only ever extends a selection (S3.9); ⌃ belongs to macOS.
+        // ⇧ only ever extends a selection (SelectionEditing.swift); ⌃ belongs to macOS.
         guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
         let move: CursorMove?
         switch (key.key, modifiers) {
@@ -240,14 +257,34 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default: move = nil
         }
         guard let move else { return false }
+        select(nil)  // even where the cursor can go no further
         cursor = cursorMap.moved(cursor, move)
         return true
+    }
+
+    // MARK: Selecting (S3.9; the keys and commands are in SelectionEditing.swift)
+
+    /// Selects this, or nothing, and moves the cursor there if it should go along.
+    func select(_ new: TabSelection?, cursor place: TabCursor? = nil) {
+        guard new != nil || selection != nil else { return }
+        editor.stopTyping()
+        statusMessage = nil
+        waitingHand = nil
+        selection = new
+        if let place, place != cursor {
+            isEditing = true
+            cursor = place
+            isEditing = false
+        } else {
+            showCursor()
+        }
     }
 
     // MARK: Voices (S3.6)
 
     /// Puts the cursor in voice 1 (0) or 2 (1), at the beat sounding there or in the same place.
     func choose(voice: Int) {
+        select(nil)
         cursor = cursorMap.moved(cursor, .voice(voice))
         showCursor()
     }
@@ -263,6 +300,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// A digit goes into the tab at once; a 1 or a 2 shows a hint while a second digit can
     /// still join it, and the hint goes when that moment has passed.
     private func type(digit: Int) {
+        select(nil)
         edit(editor.type(digit: digit, at: cursor, time: clock()))
         guard editor.waitingHint(at: cursor, time: clock()) != nil else { return }
         Task { @MainActor [weak self] in
@@ -286,6 +324,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// The tab is laid out again and the cursor's moments worked out again.
     private func songChanged() {
+        selection = nil
         cursorMap = CursorMap(song: editor.song, track: editor.track)
         let structureChanged =
             scoreView.song.measureHeaders != editor.song.measureHeaders
@@ -364,13 +403,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
             return editor.redoName != nil
         default:
-            return validateNoteItem(menuItem) ?? validateVoiceItem(menuItem)
+            return validateSelectionItem(menuItem) ?? validateNoteItem(menuItem)
+                ?? validateVoiceItem(menuItem)
                 ?? validateTechniqueItem(menuItem) ?? validateBarItem(menuItem) ?? true
         }
     }
 
     /// ⌘← and ⌘→: the first moment of the cursor's line, or the last.
-    private func lineEnd(first: Bool) -> CursorMove? {
+    func lineEnd(first: Bool) -> CursorMove? {
         let layout = scoreView.layout
         guard let line = layout.lineIndex(ofBar: cursor.bar).map({ layout.lines[$0] }),
             let bar = first ? line.bars.first?.index : line.bars.last?.index
@@ -381,6 +421,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// A click on a number moves there and takes its voice; a click among the stems above or
     /// below the strings chooses voice 1 or 2 at that moment, keeping the string.
     private func click(_ target: TabLayout.Target) {
+        select(nil)
         stopAskingForFinger()
         if let voice = target.voice {
             let there = cursorMap.cursor(
@@ -394,6 +435,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Go to: the bar's first moment, keeping the string, scrolled to and highlighted.
     private func go(toBar bar: Int) {
+        select(nil)
         let index = min(max(bar - 1, 0), cursorMap.barCount - 1)
         cursor = cursorMap.moved(cursor, .firstMoment(ofBar: index))
         jump(toBar: index)
@@ -404,7 +446,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// top, so the song's title shows too), then tells the sidebar where the cursor is.
     private func keepCursorInView() {
         defer { onCursorBarChange?(cursor.bar) }
-        guard let wanted = scoreView.cursorLineFrame() else { return }
+        guard !isDragging, let wanted = scoreView.cursorLineFrame() else { return }
         let visible = scrollView.documentVisibleRect
         guard !visible.contains(wanted) else { return }
         if scoreView.layout.lineIndex(ofBar: cursor.bar) == 0 {
@@ -440,6 +482,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     func show(_ track: SongOverview.GuitarTrack) {
         tuningBox.close(returningKeyboard: true)
         waitingHand = nil
+        selection = nil
         // Another track: its own cursor and undo list (one guitar track is edited at a time).
         editor = NoteEditor(song: editor.song, track: track.trackIndex)
         cursorMap = CursorMap(song: editor.song, track: track.trackIndex)

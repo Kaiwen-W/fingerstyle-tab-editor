@@ -144,7 +144,7 @@ extension Beat {
     /// Rests from one moment of a bar to another, each starting where a note of its length would
     /// be expected: on beat 2 of 4/4, a crotchet rest and then a minim rest. Off the plain grid
     /// (inside a triplet) they are triplet rests up to the next crotchet.
-    fileprivate static func rests(
+    static func rests(
         from start: Int, to end: Int, in signature: TimeSignature
     ) -> (beats: [Beat], isExact: Bool) {
         // 6/8, 9/8, 12/8: beats of three quavers.

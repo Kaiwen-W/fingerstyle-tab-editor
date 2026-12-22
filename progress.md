@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed, not pushed. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -131,8 +131,19 @@ _Last updated: 2026-12-22_
 - In Soft Spot 20 beats let only some of their notes ring: L twice there makes every note ring (⌘Z restores the file's own marks).
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 354 engine tests, 178 app passes (`out/s38/check.log`).
 
+### S3.9 — Selection, copy, cut and paste (2026-12-22)
+- The user chose C, 1a 2a 3a 4a from `out/s39/selection-designs.html` (made by Sonnet). Rules in plan.md S3.9.
+- Engine: `Editing/TabSelection.swift` (what is selected, extending it, status words), `Editing/ClipboardEditing.swift` (`TabClip`, copy, cut, delete, paste); `TabDrawing.Highlight` colours some numbers (no snapshot changed).
+- App: `SelectionEditing.swift` (keys, Edit menu commands, drawing), `TabClipboard.shared` for all windows, dragging and ⇧-click in `ScoreView`, Edit › Cut, Copy, Paste, Select Bar, Select All.
+- Red first: `out/s39/red/engine-red.log` (56 issues), `out/s39/red/app-red.log` (25 issues).
+- Older test changed: `CursorViewTests.everyMoveKeyDoesItsMove` said ⇧→ does nothing until S3.9; it now checks that it selects.
+- Files: `out/s39/written-*.gp5` MATCH in PyGuitarPro and open in MuseScore (`out/s39/files.log`). Pictures: `out/s39/{beats,bars,strings}-{light,dark}.png`.
+- Menu tests can fail now and then (3 different ones in 2 of 7 full app runs). Probably the test app was at the front with a window of its own holding the keyboard, so `isTypingElsewhere` greyed the items out; not reproduced. Don't click on or bring forward the app while tests run.
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 376 engine tests, 188 app passes (`out/s39/handoff-check.log`). Rerun with the same result just before the commit.
+
 ## Next
-- S3.9 (selection, copy and paste), started with the user's OK on 2026-12-22: a design page first, then their choice. No tests or code before that.
+- Ask before pushing S3.9, reinstalling the app or starting S4.1.
+- Your checks for S3.9 in the real app, on a copy of a song: ⇧ with the arrows, dragging (also past the window's edge) and ⇧-click with a real mouse, ⌘B ⌘A ⌘C ⌘X ⌘V, copying between two songs, and ⌘C ⌘V in the Go to box.
 - Your checks for S3.8 in the real app, on a copy of a song: M L ⇧T ⌥S P D U ⇧D ⇧U ⌥R, F and ⇧F with a finger (above all on the real keyboard), Left | Right | Bar at several widths, clicking the tuning line, the arrows and ⌘Z in its box, Tuning… and Capo… in the Technique menu.
 - Your checks for S3.7 in the real app, on a copy of a song: the letter keys on the real keyboard (above all ⌥/ ⌥\ ⌥N), dragging the panel's edge in, out and shut, resting the pointer on a symbol, ⇧G and its box, the Technique menu.
 - Your checks for S3.6 in the real app, on a copy of a song: Tab, ⌥↑ ⌥↓, clicking Melody | Thumb, the Note menu's voice items, and writing a thumb part with numbers and →.
