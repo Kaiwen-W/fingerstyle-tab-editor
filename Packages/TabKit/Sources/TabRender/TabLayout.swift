@@ -21,6 +21,8 @@ public struct TabLayout: Sendable, Equatable {
         public var rhythm = Rhythm()
         public var marks = Marks()
         public var techniques = Techniques()
+        /// The baseline of chord names, also on a line that has none (S4.3).
+        public var chordBaseline: CGFloat = 0
         /// Room kept free above the rhythm for words or a ruler about bars that don't add up.
         public var warningRow: ClosedRange<CGFloat>?
 
@@ -137,6 +139,21 @@ public struct TabLayout: Sendable, Equatable {
             where label.kind == .sectionName && label.frame.insetBy(dx: -3, dy: -4).contains(point)
             {
                 return line.bars.last { $0.left <= label.frame.minX }?.index
+            }
+        }
+        return nil
+    }
+
+    /// The moment whose chord name is drawn at a point.
+    public func namedChord(at point: CGPoint) -> (bar: Int, tick: Int)? {
+        for line in lines {
+            for chord in line.techniques.chords
+            where !chord.name.isEmpty && chord.frame.insetBy(dx: -3, dy: -4).contains(point) {
+                let x = chord.frame.midX
+                guard let bar = line.bars.last(where: { $0.left <= x }),
+                    let moment = bar.moments.min(by: { abs($0.x - x) < abs($1.x - x) })
+                else { continue }
+                return (bar.index, moment.tick)
             }
         }
         return nil
@@ -567,6 +584,7 @@ struct LayoutBuilder {
             bars: bars,
             labels: stringNames(at: stringYs)
                 + barLabels(bars, top: labelTop, staffLeft: staffLeft))
+        line.chordBaseline = chordBaseline(rowsTop: rowsTop, rows: extra)
         line.warningRow = warningHeight > 0 ? warningTop...rhythmTop : nil
         line.marks = marks
         line.techniques = techniques

@@ -530,6 +530,13 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh MarkerTests` · `scripts/musescore-check.sh out/s42/written-soft-spot.gp5`
 
 **S4.3 Chord names**
+- Your choices (2026-12-22) from `out/s43/chord-name-designs.html` (made by Sonnet): A plus 1a 2a 3b:
+  - A: C, or Note › Chord Name…, opens a small field above the beat, in the same lettering, exactly where the name will be
+  - 1a: chord names stored as beat text are drawn like chord names; they become GP5 chords only with Note › Convert Text Chords
+  - 2a: where your voice has no beat the name goes on the other voice's beat; where neither has one a rest is written, on saving only
+  - 3b: names already in the song that start with what you typed are offered (at most 5); ↓ and Return choose one, Return alone keeps what was typed
+- Rules, as on the page: Return saves; Tab saves and goes to the next beat, ⇧Tab to the one before; Esc or clicking elsewhere changes nothing; emptying removes the name; one undo step for each name; any text of up to 22 characters is allowed (N.C.); ♯, ♭ and letters the file can't hold are refused with a message; double-clicking a name opens it; changing a text chord name makes that one a GP5 chord; a stored fret diagram stays when its chord is renamed.
+- Settled while building: Tab stops at every moment of either voice, as → does; there is one name for each moment; removing a name that has a diagram removes the diagram too and says so; ⌘Z while typing first takes back the typing; Convert works on the track being shown.
 - Tests first (`ChordNameTests`):
   - typing a name (e.g. `Am7`, `D/F#`, `Bb`) at the cursor stores it as that beat's GP5 chord; edit and remove work; all undoable
   - the name is drawn above its beat, aligned with it (snapshot); a fret diagram appears only when one is set
@@ -537,9 +544,9 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - beat text that is a chord name (e.g. `Cmaj7`, `D7sus4`, `Bm/F#`) is drawn like a chord name; ordinary text ("Close, like speech") and `(T)` are not
   - "Convert text chords" turns every chord-like beat text into a real GP5 chord with the same name, leaving other text untouched; one undo step reverts it all
   - survives save → reopen
-- [ ] Tests pass; you approve the snapshot.
-- [ ] MuseScore's output of a saved file shows each chord name above its beat (as text: MuseScore 4.7.8 doesn't turn GP5 chords into chord symbols).
-- Prove: `scripts/test.sh ChordNameTests` · `scripts/musescore-check.sh out/saved.gp5`
+- [x] Tests pass; you approve the snapshots (2026-12-22).
+- [x] MuseScore's output of a saved file shows each chord name above its beat (as text: MuseScore 4.7.8 doesn't turn GP5 chords into chord symbols).
+- Prove: `scripts/test.sh ChordNameTests` · `scripts/musescore-check.sh out/s43/written-soft-spot.gp5`
 
 **S4.4 Lyrics**
 - Tests first (`LyricsTests`):

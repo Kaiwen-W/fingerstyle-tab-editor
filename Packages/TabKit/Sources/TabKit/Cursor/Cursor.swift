@@ -226,6 +226,15 @@ public struct CursorMap: Sendable {
         }
     }
 
+    /// The beat's place in its voice, or the time in the bar where the voice has no beat.
+    public func beatNumber(at cursor: TabCursor) -> String {
+        guard bars.indices.contains(cursor.bar) else { return "" }
+        let slots = bars[cursor.bar]
+        let beats = slots.voices.indices.contains(cursor.voice) ? slots.voices[cursor.voice] : []
+        return beats.firstIndex { $0.index == cursor.beat }.map { "\($0 + 1)" }
+            ?? Self.beatNumber(cursor.tick, unit: slots.unit)
+    }
+
     /// The status bar: "Bar 2 of 89 · Intro · Beat 3 of 7 · Voice 1 (melody) · B string ·
     /// Quaver · Fret 5", and what's wrong when the voice doesn't add up to its bar.
     public func status(_ cursor: TabCursor) -> String {

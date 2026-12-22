@@ -119,7 +119,8 @@ extension KeyStroke {
         case .end: (characters, keyCode) = (Self.function(NSEndFunctionKey), 119)
         case .pageUp: (characters, keyCode) = (Self.function(NSPageUpFunctionKey), 116)
         case .pageDown: (characters, keyCode) = (Self.function(NSPageDownFunctionKey), 121)
-        case .tab: (characters, keyCode) = ("\t", 48)
+        // A keyboard sends a character of its own for ⇧Tab.
+        case .tab: (characters, keyCode) = (modifiers.contains(.shift) ? "\u{19}" : "\t", 48)
         case .returnKey: (characters, keyCode) = ("\r", 36)
         case .escape: (characters, keyCode) = ("\u{1b}", 53)
         case .delete: (characters, keyCode) = ("\u{7f}", 51)

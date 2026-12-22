@@ -423,7 +423,7 @@ def read_measures(r, song):
                   "strings": list(c.strings)}
         if c.newFormat:
             result.update({
-                "sharp": c.sharp, "root": c.root.just, "type": c.type.value,
+                "sharp": c.sharp, "root": c.root.value, "type": c.type.value,
                 "extension": c.extension.value, "bass": c.bass.just, "tonality": c.tonality.value,
                 "add": c.add, "fifth": c.fifth.value, "ninth": c.ninth.value,
                 "eleventh": c.eleventh.value, "barres": [[b.fret, b.start, b.end] for b in c.barres],

@@ -856,8 +856,10 @@ import Testing
         #expect(abs(grid.frame.midX - last.frame.midX) < 0.001)
         #expect(grid.frame.minY > chord.frame.maxY)
         #expect(grid.frame.maxY < line.staffTop)
-        let plain = layout(try song(noPunctuation))
-        #expect(plain.lines.allSatisfy { $0.techniques.chords.isEmpty })
+        // Its names are stored as text, and drawn the same way (S4.3, 1a).
+        let text = layout(try song(noPunctuation)).lines.flatMap { $0.techniques.chords }
+        #expect(text.count == 157 && text.allSatisfy { $0.diagram == nil })
+        #expect(text.prefix(4).map(\.name) == ["Cmaj7", "Cmaj7", "D7sus4", "Gmaj7"])
     }
 
     @Test func aBarreCannotFretAnOpenString() throws {

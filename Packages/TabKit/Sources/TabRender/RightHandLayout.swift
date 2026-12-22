@@ -25,7 +25,7 @@ extension LayoutBuilder {
             rasgueado = effects?.isRasgueado == true
             direction = beat.strum
             rolled = beat.isRolled
-            chord = beat.chord
+            chord = beat.shownChord
             ring = beat.notes.contains { $0.effects?.isLetRing == true }
             mute = beat.notes.contains { $0.effects?.isPalmMute == true }
             thump = beat.hasThump
@@ -61,6 +61,12 @@ extension LayoutBuilder {
             }
         }
         return rows
+    }
+
+    /// Where names without a diagram stand, or would stand if the line had one. (A line with an
+    /// unnamed diagram has no row for names yet; one is made for the first.)
+    func chordBaseline(rowsTop: CGFloat, rows: TechniqueRows) -> CGFloat {
+        rowsTop + style.chordRowHeight + rows.diagram - 6
     }
 
     /// A name can span several note columns. Only widen a gap where the next chord needs it.
@@ -167,7 +173,8 @@ extension LayoutBuilder {
                     let width = TabFonts.width(chord.name, font: fonts.section)
                     let h = CTFontGetCapHeight(fonts.section)
                     let grid = diagram(chord, x: x, top: top + rows.chord)
-                    let baseline = top + rows.chord + (grid == nil ? rows.diagram : 0) - 6
+                    let baseline =
+                        chordBaseline(rowsTop: top, rows: rows) - (grid == nil ? 0 : rows.diagram)
                     marks.chords.append(
                         .init(
                             name: chord.name,

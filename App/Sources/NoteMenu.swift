@@ -54,6 +54,9 @@ enum NoteMenu {
         _ = add(
             "Thumb Voice", #selector(Score.chooseThumb(_:)), arrow(NSDownArrowFunctionKey), .option)
         _ = add("Other Voice", #selector(Score.chooseOtherVoice(_:)), "\t")
+        menu.addItem(.separator())
+        _ = add("Chord Name…", #selector(Score.editChordName(_:)), "c")
+        _ = add("Convert Text Chords", #selector(Score.convertTextChords(_:)))
         return menu
     }
 }
@@ -133,9 +136,13 @@ extension ScoreViewController {
         return isEnabled && !isTypingElsewhere
     }
 
-    /// The Go to box, the grace note box, a sheet such as Save As, or another window has the keyboard.
+    /// The Go to box, the grace note box, a chord name, a sheet such as Save As, or another window has the keyboard.
     var isTypingElsewhere: Bool {
-        if goTo.isOpen || graceBox.isOpen || view.window?.attachedSheet != nil { return true }
+        if goTo.isOpen || graceBox.isOpen || chordField.isOpen
+            || view.window?.attachedSheet != nil
+        {
+            return true
+        }
         guard let keyWindow = NSApp.keyWindow else { return false }
         return keyWindow !== view.window
     }

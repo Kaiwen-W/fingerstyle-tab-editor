@@ -13,6 +13,10 @@ extension Beat {
         return words.isEmpty ? nil : String(words)
     }
 
+    mutating func removeTextBesideThump() {
+        text = hasThump ? Self.thumpCode : nil
+    }
+
     /// Returns false, and changes nothing, when the text would be too long for the file.
     fileprivate mutating func setThump(_ isOn: Bool) -> Bool {
         guard isOn != hasThump else { return true }
@@ -31,14 +35,17 @@ extension Beat {
 /// Putting wrist thumps on beats and taking them off (S4.1, choices 1a 2a 3b). There is one for
 /// each moment, whichever voice's beat holds it. Each call is one undo step.
 extension NoteEditor {
-    private struct Moment: Hashable {
+    struct Moment: Hashable {
         var bar: Int
         var tick: Int
+
+        init(bar: Int, tick: Int) { (self.bar, self.tick) = (bar, tick) }
+        init(_ cursor: TabCursor) { self.init(bar: cursor.bar, tick: cursor.tick) }
     }
 
     /// Whether either voice's beat at the cursor's moment has one.
     public func hasThump(at cursor: TabCursor) -> Bool {
-        beats(at: Moment(bar: cursor.bar, tick: cursor.tick)).contains { beat(at: $0).hasThump }
+        beats(at: Moment(cursor)).contains { beat(at: $0).hasThump }
     }
 
     /// Adds or removes the thump at the cursor. With a selection: every selected beat gets one,
@@ -48,7 +55,7 @@ extension NoteEditor {
     ) -> EditOutcome {
         stopTyping()
         if let selection { return toggleThumps(in: selection, at: cursor) }
-        let moment = Moment(bar: cursor.bar, tick: cursor.tick)
+        let moment = Moment(cursor)
         var changed = song
         var after = cursor
         if beats(at: moment).isEmpty {
@@ -116,7 +123,7 @@ extension NoteEditor {
     }
 
     /// The beats that start at a moment, at most one in each voice.
-    private func beats(at moment: Moment) -> [SelectedBeat] {
+    func beats(at moment: Moment) -> [SelectedBeat] {
         guard song.tracks.indices.contains(track),
             song.tracks[track].measures.indices.contains(moment.bar)
         else { return [] }
@@ -133,7 +140,7 @@ extension NoteEditor {
         }
     }
 
-    private func beat(at place: SelectedBeat) -> Beat {
+    func beat(at place: SelectedBeat) -> Beat {
         song.tracks[track].measures[place.bar].voices[place.voice].beats[place.beat]
     }
 }

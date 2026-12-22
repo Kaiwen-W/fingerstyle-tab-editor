@@ -16,6 +16,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let goTo = GoToPanel()
     /// Asks for a grace note's fret (⇧G).
     let graceBox = GraceNoteBox()
+    /// Names the chord above a beat (C, S4.3).
+    let chordField = ChordNameField()
     /// Changes the tuning and capo (S3.8).
     let tuningBox = TuningBox()
     /// The selected beats or bars (S3.9).
@@ -44,6 +46,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
                 waitingHand = nil
                 selection = nil
             }
+            chordField.close(returningKeyboard: true)  // it belonged to the old place
             showCursor()
             keepCursorInView()
         }
@@ -179,6 +182,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             view.window?.makeFirstResponder(scoreView)
         }
         connectTuningBox()
+        connectChordField()
         showCursor()
     }
 
@@ -195,7 +199,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
-            statusMessage ?? waitingHand?.fingerPrompt ?? selection.map(cursorMap.status)
+            statusMessage ?? chordPrompt ?? waitingHand?.fingerPrompt ?? selection.map(
+                cursorMap.status)
             ?? cursorMap.status(cursor)
             + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
         statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
@@ -227,7 +232,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             break
         }
         if handleNoteKey(key) || handleTechniqueKey(key) || handleThumpKey(key)
-            || handleBarKey(key)
+            || handleChordKey(key) || handleBarKey(key)
         {
             return true
         }
@@ -320,6 +325,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         showCursor()
     }
 
+    func clearMessage() {
+        statusMessage = nil
+        showCursor()
+    }
+
     func edit(_ outcome: EditOutcome) {
         waitingHand = nil
         statusMessage = outcome.message
@@ -329,6 +339,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// The tab is laid out again and the cursor's moments worked out again.
     private func songChanged() {
+        chordField.close(returningKeyboard: true)
         selection = nil
         cursorMap = CursorMap(song: editor.song, track: editor.track)
         let structureChanged =
@@ -382,6 +393,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Edit › Undo (⌘Z): takes back the last edit and puts the cursor back where it was.
     @objc func undoEdit(_ sender: Any?) {
+        if chordField.restore() { return }  // first what is being typed
+        chordField.close(returningKeyboard: true)
         guard let cursor = editor.undo() else { return }
         statusMessage = nil
         waitingHand = nil
@@ -402,6 +415,10 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(undoEdit(_:)):
+            if chordField.hasTyped {
+                menuItem.title = "Undo Typing"
+                return true
+            }
             menuItem.title = editor.undoName.map { "Undo \($0)" } ?? "Undo"
             return editor.undoName != nil
         case #selector(redoEdit(_:)):
@@ -410,7 +427,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             return validateSelectionItem(menuItem) ?? validateNoteItem(menuItem)
                 ?? validateVoiceItem(menuItem)
-                ?? validateThumpItem(menuItem) ?? validateTechniqueItem(menuItem)
+                ?? validateThumpItem(menuItem) ?? validateChordItem(menuItem)
+                ?? validateTechniqueItem(menuItem)
                 ?? validateBarItem(menuItem) ?? true
         }
     }
@@ -450,7 +468,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Scrolls just enough to show the cursor's whole line (the first line scrolls to the very
     /// top, so the song's title shows too), then tells the sidebar where the cursor is.
-    private func keepCursorInView() {
+    func keepCursorInView() {
         defer { onCursorBarChange?(cursor.bar) }
         guard !isDragging, let wanted = scoreView.cursorLineFrame() else { return }
         let visible = scrollView.documentVisibleRect
@@ -487,6 +505,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Shows another guitar track.
     func show(_ track: SongOverview.GuitarTrack) {
         tuningBox.close(returningKeyboard: true)
+        chordField.close(returningKeyboard: true)
         waitingHand = nil
         selection = nil
         // Another track: its own cursor and undo list (one guitar track is edited at a time).

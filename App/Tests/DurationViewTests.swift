@@ -108,12 +108,12 @@ import Testing
                 "Semibreve", "Minim", "Crotchet", "Quaver", "Semiquaver", "Demisemiquaver",
                 "Hemidemisemiquaver", "Shorter", "Longer", "", "Dotted", "Triplet", "Tuplet", "",
                 "Rest", "Insert Beat", "Delete Beat", "", "Melody Voice", "Thumb Voice",
-                "Other Voice",
+                "Other Voice", "", "Chord Name…", "Convert Text Chords",
             ])
         #expect(
             menu.items.map(\.keyEquivalent) == [
                 "1", "2", "3", "4", "5", "6", "7", "[", "]", "", ".", "t", "", "", "r", "i",
-                "\u{8}", "", "\u{F700}", "\u{F701}", "\t",
+                "\u{8}", "", "\u{F700}", "\u{F701}", "\t", "", "c", "",
             ])
         #expect(menu.items.prefix(7).allSatisfy { $0.keyEquivalentModifierMask == .option })
         #expect(menu.item(withTitle: "Delete Beat")?.keyEquivalentModifierMask == .shift)

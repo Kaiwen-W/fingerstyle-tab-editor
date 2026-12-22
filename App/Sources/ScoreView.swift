@@ -72,6 +72,10 @@ final class ScoreView: NSView {
     var onClick: ((TabLayout.Target) -> Void)?
     /// A double click on the section name of a bar.
     var onDoubleClickName: ((_ bar: Int) -> Void)?
+    /// A double click on a chord name (S4.3).
+    var onDoubleClickChord: ((_ bar: Int, _ tick: Int) -> Void)?
+    /// The tab was laid out again: what stands on the page has to move with it.
+    var onLayOut: (() -> Void)?
     /// ⇧-click, or dragging to another moment: selects up to there.
     var onSelect: ((_ target: TabLayout.Target, _ isDragging: Bool) -> Void)?
     /// Where the button went down on the tab, until the pointer is dragged to another moment.
@@ -138,6 +142,7 @@ final class ScoreView: NSView {
             layOut(width: newSize.width)
         }
         super.setFrameSize(NSSize(width: newSize.width, height: contentHeight))
+        onLayOut?()
     }
 
     private func relayout() {
@@ -283,6 +288,20 @@ final class ScoreView: NSView {
             width: rect.width * zoom, height: rect.height * zoom)
     }
 
+    /// The middle of the cursor's chord name and the line its letters stand on, on the page:
+    /// where it is, or where it would be.
+    func chordNamePlace(at cursor: TabCursor) -> CGPoint? {
+        guard let geometry = cursorGeometry(for: cursor) else { return nil }
+        let drawn = geometry.line.techniques.chords.first {
+            !$0.name.isEmpty && abs($0.frame.midX - geometry.x) < 0.5
+        }
+        return pageRect(
+            CGRect(
+                x: geometry.x, y: drawn?.frame.maxY ?? geometry.line.chordBaseline, width: 0,
+                height: 0)
+        ).origin
+    }
+
     /// The outlined slot on the page.
     var cursorFrame: CGRect? {
         cursorGeometry(for: cursor).map { pageRect($0.slot) }
@@ -405,6 +424,10 @@ final class ScoreView: NSView {
         guard point.y >= tabOrigin.y - 8, let target = target(at: point) else { return }
         if event.clickCount == 2, let bar = layout.namedBar(at: tabPoint(point)) {
             onDoubleClickName?(bar)
+            return
+        }
+        if event.clickCount == 2, let place = layout.namedChord(at: tabPoint(point)) {
+            onDoubleClickChord?(place.bar, place.tick)
             return
         }
         pressed = target
