@@ -221,7 +221,11 @@ public struct NoteEditor: Sendable {
                 guard beat.notes[existing].value != value else {
                     return EditOutcome(song: song, cursor: cursor, changed: false)
                 }
+                let old = beat.notes[existing].value.map { Int($0.fret) } ?? 0
                 beat.notes[existing].value = value
+                beat.notes[existing].moveHarmonic(
+                    from: old, to: fret,
+                    openPitch: Self.openPitch(of: cursor.string, in: song.tracks[track]))
             } else {
                 let note = Note(
                     string: cursor.string, value: value,
@@ -288,7 +292,7 @@ public struct NoteEditor: Sendable {
 
     /// A message when the other voice already has a number (not a held note) on the cursor's
     /// string at its moment.
-    private func otherVoiceMessage(at cursor: TabCursor) -> String? {
+    func otherVoiceMessage(at cursor: TabCursor) -> String? {
         let other = 1 - cursor.voice
         let voices = song.tracks[track].measures[cursor.bar].voices
         guard voices.indices.contains(other) else { return nil }

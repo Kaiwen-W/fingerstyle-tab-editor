@@ -1,8 +1,7 @@
 import AppKit
 import TabKit
 
-/// The bar panel (S3.5, option B): down the right of the song window, every setting of the
-/// cursor's bar. It follows the cursor. Ticks and lists act at once; numbers on Return or when
+/// The Bar half of the panel (S3.5, option B): every setting of the cursor's bar. It follows the cursor. Ticks and lists act at once; numbers on Return or when
 /// the field is left. Return and Esc go back to the tab.
 final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     enum Row: CaseIterable {
@@ -30,7 +29,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         [.daCapoAlCoda, .daCapoAlFine], [.dalSegnoAlCoda, .dalSegnoAlFine],
     ]
 
-    let titleLabel = NSTextField(labelWithString: "")
+    let titleLabel = BarPanelRow.small("")
     let detailLabel = BarPanelRow.small("")
     let beatsField = NSTextField()
     let unitField = NSTextField()
@@ -55,6 +54,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     let insertBeforeButton = BarPanelButton(title: "Insert Before", target: nil, action: nil)
     let insertAfterButton = BarPanelButton(title: "Insert After", target: nil, action: nil)
     let deleteButton = BarPanelButton(title: "Delete Bar", target: nil, action: nil)
+    /// Closes the whole panel, which puts it beside Note | Bar.
     let closeButton = NSButton()
 
     /// Makes the edit; returns false when it was refused.
@@ -275,11 +275,10 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     // MARK: Building the panel
 
     override func loadView() {
-        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
         closeButton.image = NSImage(
-            systemSymbolName: "xmark", accessibilityDescription: "Hide Bar Panel")
+            systemSymbolName: "xmark", accessibilityDescription: "Hide Panel")
         closeButton.isBordered = false
-        closeButton.toolTip = "Hide Bar Panel"
+        closeButton.toolTip = "Hide Panel"
         closeButton.target = self
         closeButton.action = #selector(close)
 
@@ -292,6 +291,11 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
             field.setAccessibilityLabel(name)
             field.widthAnchor.constraint(equalToConstant: field === tempoField ? 48 : 36)
                 .isActive = true
+        }
+        for note in [signatureNote, tempoNote] {
+            // The first to give way when the panel is made narrower.
+            note.lineBreakMode = .byTruncatingTail
+            note.setContentCompressionResistancePriority(.init(100), for: .horizontal)
         }
         fillKeys()
         buildDirections()
@@ -415,9 +419,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     }
 
     private func lay(out rows: [BarPanelRow]) {
-        let background = BarPanelBackground(
-            frame: NSRect(x: 0, y: 0, width: Self.width, height: 600))
-        background.onKey = { [weak self] key in self?.onKey?(key) ?? false }
+        let background = NSView(frame: NSRect(x: 0, y: 0, width: Self.width, height: 600))
         let buttons = NSStackView(views: [
             BarPanelRow.line([insertBeforeButton, insertAfterButton]), deleteButton,
         ])
@@ -436,26 +438,22 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.automaticallyAdjustsContentInsets = false
-        for view in [titleLabel, detailLabel, closeButton, scroll] {
+        for view in [titleLabel, detailLabel, scroll] {
             view.translatesAutoresizingMaskIntoConstraints = false
             background.addSubview(view)
         }
         column.translatesAutoresizingMaskIntoConstraints = false
-        let safe = background.safeAreaLayoutGuide
         let clip = scroll.contentView
         NSLayoutConstraint.activate(
             [
-                titleLabel.topAnchor.constraint(equalTo: safe.topAnchor, constant: 12),
+                titleLabel.topAnchor.constraint(equalTo: background.topAnchor),
                 titleLabel.leadingAnchor.constraint(
                     equalTo: background.leadingAnchor, constant: 18),
                 detailLabel.firstBaselineAnchor.constraint(
                     equalTo: titleLabel.firstBaselineAnchor),
                 detailLabel.leadingAnchor.constraint(
-                    equalTo: titleLabel.trailingAnchor, constant: 7),
-                closeButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-                closeButton.trailingAnchor.constraint(
-                    equalTo: background.trailingAnchor, constant: -14),
-                scroll.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 8),
+                    equalTo: titleLabel.trailingAnchor, constant: 1),
+                scroll.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
                 scroll.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 1),
                 scroll.trailingAnchor.constraint(equalTo: background.trailingAnchor),
                 scroll.bottomAnchor.constraint(equalTo: background.bottomAnchor),

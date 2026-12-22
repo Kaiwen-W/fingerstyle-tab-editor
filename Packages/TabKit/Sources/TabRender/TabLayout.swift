@@ -290,7 +290,8 @@ struct LayoutBuilder {
                             voice: voiceIndex, tick: tick, end: tick + beat.ticks,
                             string: note.string, fret: fret, note: note,
                             isWideVibrato: beat.effects?.isVibrato == true))
-                    let needed = techniqueRoom(note)
+                    let needed = techniqueRoom(
+                        note, isWideVibrato: beat.effects?.isVibrato == true)
                     // Keep the wider gap after the touch fret even if the bar is squeezed.
                     let touchRoom = touch.map { $0.1 + harmonicTouchGap + style.numberGap } ?? 0
                     let known = room[tick] ?? (0, 0, 0)

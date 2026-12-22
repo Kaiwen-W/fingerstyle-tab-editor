@@ -98,7 +98,7 @@ public struct Bend: Equatable, Sendable {
 public struct BendPoint: Equatable, Sendable {
     /// 0–60 across the note.
     public var position: Int32
-    /// Pitch change as stored: 25 per semitone.
+    /// Pitch change as stored: 25 per quarter tone (a full tone is 100).
     public var value: Int32
     public var vibrato: Bool
 }

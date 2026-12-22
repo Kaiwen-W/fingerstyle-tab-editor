@@ -247,6 +247,17 @@ final class ScoreView: NSView {
         }
     }
 
+    /// The six strings of the cursor's line, on the page.
+    var cursorStaffFrame: CGRect? {
+        cursorGeometry(for: cursor).map {
+            pageRect(
+                CGRect(
+                    x: $0.line.staffLeft, y: $0.line.staffTop,
+                    width: $0.line.staffRight - $0.line.staffLeft,
+                    height: $0.line.staffBottom - $0.line.staffTop))
+        }
+    }
+
     /// Everything the cursor draws, on the page: the band, the stem bracket and the slot, within
     /// the height of its line.
     private func cursorRegion(for cursor: TabCursor?) -> CGRect? {

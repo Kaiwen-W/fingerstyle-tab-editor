@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) waits for the user's choice of design; no tests or code yet. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -112,9 +112,18 @@ _Last updated: 2026-12-22_
 - Five older tests described rules these choices replaced and were changed to the new ones: three in `CursorTests` (follow the number), one in `EditingTests` (always a crotchet in an empty bar), one in `DurationViewTests` (the Note menu's list).
 - Red logs `out/s36/red/`; pictures `out/s36/{thumb,free,song}-{light,dark}.png`; files `out/s36/written-*.gp5`, results `out/s36/files.log`.
 
+### S3.7 — Techniques: left hand and note types (built 2026-12-22)
+- The user chose B plus 1a 2a 3b 4a, with a panel that can be dragged narrower until only symbols are left. Rules in plan.md.
+- Engine: `Model/Technique.swift`, `Editing/TechniqueEditing.swift`. Tests: `TechniqueEditingTests`; `TechniqueLayoutTests.aBendsAmountStaysClearOfOtherMarks`.
+- App: `SidePanelViewController.swift` (Note | Bar), `TechniquePanelViewController.swift`, `PanelButton.swift`, `PanelSymbol.swift`, `TechniqueMenu.swift`, `GraceNoteBox.swift`. Tests: `TechniquePanelTests`; `MainMenuTests` expects the Technique menu.
+- Bend sizes corrected: a stored 100 is a full tone (checked with MuseScore), not 50. `tools/pygp/pygp.py` had the same mistake, so `techniques.gp5`, `techniques-500.gp5` and their references were regenerated. No approved snapshot changed.
+- Found in the pictures: a bend's size was written over H, P, sl., a wave or an accent on the same note; the grace box covered the strings; long names were cut off. Each got a failing test, then a fix.
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 333 engine tests, 162 app passes (`out/s37/check.log`). Red logs `out/s37/red/`; pictures `out/s37/{panel,panel-medium,panel-narrow,bar,bar-narrow,grace-box,grace-added}-{light,dark}.png`; files `out/s37/written-*.gp5`, results `out/s37/files.log`.
+- `TabDocument.swift` gives two compiler warnings (lines 112 and 138) that don't fail the build. `66f217d` gives the same two.
+
 ## Next
-- S3.7 (techniques toolbar, left hand and note types), approved by the user on 2026-12-22: waiting for the user's choice from `out/s37/technique-designs.html` (made by Sonnet; private https://claude.ai/artifact/PL3RT9jCtu7obKYe5eBMmY). No tests or code before that. Then ask before S3.8.
-  - Tapped harmonics store the fret that is tapped: 12 above a 5 is "T.H. 17". A dead note has no harmonic, bend or vibrato.
+- Ask before starting S3.8 (right hand and track); it needs a design page first.
+- Your checks for S3.7 in the real app, on a copy of a song: the letter keys on the real keyboard (above all ⌥/ ⌥\ ⌥N), dragging the panel's edge in, out and shut, resting the pointer on a symbol, ⇧G and its box, the Technique menu.
 - Your checks for S3.6 in the real app, on a copy of a song: Tab, ⌥↑ ⌥↓, clicking Melody | Thumb, the Note menu's voice items, and writing a thumb part with numbers and →.
 - Your checks for S3.5 in the real app, on a copy of a song: ⌘↩ ⇧⌘↩ ⌘⌫ ⌘[ ⌘] ⇧⌘D, the keys that open the panel (above all ⇧⌘]), Tab through the panel, the Bar menu, and ⌘Z while the panel has the keyboard.
 - Your checks for S3.4 in the real app (`scripts/run.sh`), on a copy of a song: ⌥1–⌥7, `[` `]` `.` ⌥T R I ⇧⌫ on the real keyboard, the Note menu, View › Bar Lengths, and typing r or i in the Go to box and a Save As name.

@@ -181,7 +181,7 @@ extension LayoutBuilder {
                         played -> CGFloat? in
                         let key = NoteKey(bar: index, tick: played.tick, string: played.string)
                         guard let box = frames[key]?.fret else { return nil }
-                        return box.minX - techniqueRoom(played.note).before
+                        return box.minX - techniqueRoom(played.note, isWideVibrato: false).before
                     }.min() ?? x
                 let up = direction == .down
                 let inset: CGFloat = first == last ? 5 : 0

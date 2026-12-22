@@ -68,6 +68,8 @@ public struct CursorMap: Sendable {
 
     private let bars: [BarSlots]
     private let stringNames: [String]
+    /// Each string's open pitch, highest string first.
+    private let openPitches: [Int]
     private let check: BarCheck
     /// The first bar of each section (bar 1 always starts one), and its name if it has a marker.
     private let sections: [(bar: Int, name: String?)]
@@ -77,6 +79,7 @@ public struct CursorMap: Sendable {
         guard song.tracks.indices.contains(trackIndex) else {
             bars = []
             stringNames = []
+            openPitches = []
             sections = []
             return
         }
@@ -121,6 +124,7 @@ public struct CursorMap: Sendable {
                 })
         }
         let open = track.openStrings  // lowest first
+        openPitches = open.reversed().map { Int($0) }
         stringNames = (1...max(1, strings)).map { string in
             guard open.count >= string else { return "String \(string)" }
             let name = SongOverview.noteName(Int(open[open.count - string]))
@@ -246,7 +250,11 @@ public struct CursorMap: Sendable {
             let slot = voiceBeats[position]
             let isRest = slot.beat.status == 2
             parts.append(Self.lengthName(slot.beat, isRest: isRest))
-            if !isRest { parts.append(Self.noteText(slot, string: cursor.string)) }
+            if !isRest {
+                parts.append(Self.noteText(slot, string: cursor.string))
+                let words = techniqueWords(slot, at: cursor)
+                if !words.isEmpty { parts.append(words) }
+            }
         } else if let slot = soundingBeat(in: slots, voice: cursor.voice, at: cursor.tick) {
             let length = NoteLength.phrase(for: slot.beat)
             parts.append(slot.beat.status == 2 ? "In \(length) rest" : "Holding \(length)")
@@ -259,7 +267,40 @@ public struct CursorMap: Sendable {
         return parts.joined(separator: " · ")
     }
 
+    /// The technique panel's title: "Fret 5 on the B string".
+    public func noteTitle(_ cursor: TabCursor) -> String {
+        guard bars.indices.contains(cursor.bar), stringNames.indices.contains(cursor.string - 1)
+        else { return "" }
+        let name = stringNames[cursor.string - 1]
+        let isEnd = name.hasPrefix("High ") || name.hasPrefix("Low ")
+        let place = " on the " + (isEnd ? name.prefix(1).lowercased() + name.dropFirst() : name)
+        guard
+            let slot = startingBeat(in: bars[cursor.bar], voice: cursor.voice, at: cursor.tick),
+            slot.beat.status != 2
+        else { return "No note" + place }
+        return Self.noteText(slot, string: cursor.string) + place
+    }
+
     // MARK: Helpers
+
+    /// The techniques of the note at the cursor: "Hammer-on, full bend".
+    private func techniqueWords(_ slot: BeatSlot, at cursor: TabCursor) -> String {
+        guard let position = slot.beat.notes.firstIndex(where: { $0.string == cursor.string })
+        else { return "" }
+        let fret = slot.frets[position]
+        let has = NoteTechniques(
+            slot.beat.notes[position], in: slot.beat, fret: fret,
+            openPitch: openPitches.indices.contains(cursor.string - 1)
+                ? openPitches[cursor.string - 1] : 0)
+        // Joined to a lower fret, it is a pull-off (as the tab's H and P say).
+        let later =
+            bars[cursor.bar].voices[cursor.voice].filter { $0.tick > slot.tick }
+            + (cursor.bar + 1 < bars.count ? bars[cursor.bar + 1].voices[cursor.voice] : [])
+        let next = later.lazy.compactMap { slot in
+            slot.beat.notes.firstIndex { $0.string == cursor.string }.map { slot.frets[$0] }
+        }.first
+        return has.words(isPullOff: next.map { $0 < fret } ?? false)
+    }
 
     private func startingBeat(in slots: BarSlots, voice: Int, at tick: Int) -> BeatSlot? {
         guard slots.voices.indices.contains(voice) else { return nil }

@@ -14,6 +14,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     private let statusStrip = StatusStripView()
     /// The Go to box (⌘F), over the page.
     let goTo = GoToPanel()
+    /// Asks for a grace note's fret (⇧G).
+    let graceBox = GraceNoteBox()
     /// The song as edited so far (S3.2), with its undo list.
     var editor: NoteEditor
     var song: Song { editor.song }
@@ -47,6 +49,9 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     var onEditBar: ((BarPanelViewController.Row) -> Void)?
     var onToggleBarPanel: (() -> Void)?
     var isBarPanelOpen: (() -> Bool)?
+    /// Turns the panel to the note's techniques, or hides it (S3.7).
+    var onToggleTechniquePanel: (() -> Void)?
+    var isTechniquePanelOpen: (() -> Bool)?
     /// What the sidebar, the song's header and Go to were last told.
     private var overview: SongOverview
     /// Called with the cursor's bar (0-based) after the cursor moves.
@@ -101,6 +106,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         statusBar.font = .systemFont(ofSize: 12)
         statusBar.lineBreakMode = .byTruncatingTail
         statusBar.cell?.truncatesLastVisibleLine = true
+        statusBar.allowsExpansionToolTips = true  // all of it, when the pointer rests on it
         voiceSwitch.target = self
         voiceSwitch.action = #selector(switchVoice(_:))
         for view in [scrollView, statusStrip, voiceSwitch, statusBar, goTo] as [NSView] {
@@ -111,6 +117,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         statusStrip.addSubview(voiceSwitch)
         statusStrip.addSubview(statusBar)
         page.addSubview(goTo)
+        page.addSubview(graceBox)
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: page.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: page.leadingAnchor),
@@ -140,6 +147,13 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         goTo.onGo = { [weak self] bar in self?.go(toBar: bar) }
         goTo.onClose = { [weak self] in
             guard let self else { return }
+            view.window?.makeFirstResponder(scoreView)
+        }
+        graceBox.onAdd = { [weak self] fret, join in
+            self?.addGrace(fret: fret, join: join) ?? false
+        }
+        graceBox.onClose = { [weak self] returnsKeyboard in
+            guard let self, returnsKeyboard else { return }
             view.window?.makeFirstResponder(scoreView)
         }
         showCursor()
@@ -182,7 +196,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             break
         }
-        if handleNoteKey(key) || handleBarKey(key) { return true }
+        if handleNoteKey(key) || handleTechniqueKey(key) || handleBarKey(key) { return true }
         // ⇧ only ever extends a selection (S3.9); ⌃ belongs to macOS.
         guard !modifiers.contains(.shift), !modifiers.contains(.control) else { return false }
         let move: CursorMove?
@@ -322,7 +336,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             return editor.redoName != nil
         default:
             return validateNoteItem(menuItem) ?? validateVoiceItem(menuItem)
-                ?? validateBarItem(menuItem) ?? true
+                ?? validateTechniqueItem(menuItem) ?? validateBarItem(menuItem) ?? true
         }
     }
 
@@ -383,6 +397,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     override func viewDidLayout() {
         super.viewDidLayout()
+        if graceBox.isOpen { placeGraceBox() }
         // The page starts at its top (below the toolbar), once the insets are known.
         if !hasScrolledToTop, scoreView.frame.width > 0 {
             hasScrolledToTop = true

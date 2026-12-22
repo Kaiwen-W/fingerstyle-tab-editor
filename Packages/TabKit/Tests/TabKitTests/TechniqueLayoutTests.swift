@@ -514,6 +514,60 @@ import Testing
         #expect(label.frame.maxY < vibrato.y - 2.5)
     }
 
+    // MARK: Several techniques on one note
+
+    /// What a technique draws in the row, from left to right, by name.
+    private func inkInRow(
+        _ line: TabLayout.Line, in bar: TabLayout.Bar
+    ) -> [(name: String, ink: ClosedRange<CGFloat>)] {
+        let marks = line.techniques
+        let texts = marks.texts.map { ($0.text, $0.frame.minX...$0.frame.maxX) }
+        let waves = marks.vibratos.map { ("vibrato", $0.from...$0.to) }
+        let hits = marks.articulations.filter { $0.kind != .staccato }
+            .map { ("\($0.kind)", ($0.center.x - 3.2)...($0.center.x + 3.2)) }
+        return (texts + waves + hits).filter { $0.1.lowerBound < bar.right }
+            .map { (name: $0.0, ink: $0.1) }
+    }
+
+    /// The panel can put any of these on one note (S3.7): none may be written over another, at
+    /// any note length or width, and a mark stays before the next note's.
+    @Test(arguments: ["hammer", "pull", "slide", "vibrato", "accent", "heavy accent"])
+    func aBendsAmountStaysClearOfOtherMarks(other: String) throws {
+        for (quarterTones, isPreBend) in [(2, false), (4, false), (6, false), (4, true)] {
+            for (duration, width) in [(Int8(0), 760.0), (1, 760), (2, 760), (2, 190)] {
+                var note = Note(string: 3, value: NoteValue(kind: 1, fret: 7))
+                let value = Int32(quarterTones * 25)
+                var effects = NoteEffects()
+                effects.bend = Bend(
+                    type: 1, value: value,
+                    points: [(0, isPreBend ? value : 0), (60, value)].map {
+                        BendPoint(position: $0.0, value: $0.1, vibrato: false)
+                    })
+                switch other {
+                case "hammer", "pull": effects.flags1 |= 0x02
+                case "slide": effects.slide = 0x01
+                case "vibrato": effects.flags2 |= 0x40
+                case "accent": note.isAccent = true
+                default: note.isHeavyAccent = true
+                }
+                note.effects = effects
+                var next = Note(
+                    string: 3, value: NoteValue(kind: 1, fret: other == "pull" ? 5 : 9))
+                next.isAccent = true
+                let beats = [note, next].map { Beat(duration: duration, notes: [$0]) }
+                let (line, bar) = try bar(
+                    layout(try harmonicPassage(beats), width: width), 0)
+                let ink = inkInRow(line, in: bar).sorted { $0.ink.lowerBound < $1.ink.lowerBound }
+                #expect(ink.count == 3, "\(ink)")
+                for (left, right) in zip(ink, ink.dropFirst()) {
+                    #expect(
+                        left.ink.upperBound < right.ink.lowerBound,
+                        "\(quarterTones) \(isPreBend) 1/\(duration): \(left) over \(right)")
+                }
+            }
+        }
+    }
+
     // MARK: The row
 
     @Test func theRowIsAddedOnlyToLinesThatUseIt() throws {

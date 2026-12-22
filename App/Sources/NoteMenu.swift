@@ -133,9 +133,9 @@ extension ScoreViewController {
         return isEnabled && !isTypingElsewhere
     }
 
-    /// The Go to box, a sheet such as Save As, or another window has the keyboard.
+    /// The Go to box, the grace note box, a sheet such as Save As, or another window has the keyboard.
     var isTypingElsewhere: Bool {
-        if goTo.isOpen || view.window?.attachedSheet != nil { return true }
+        if goTo.isOpen || graceBox.isOpen || view.window?.attachedSheet != nil { return true }
         guard let keyWindow = NSApp.keyWindow else { return false }
         return keyWindow !== view.window
     }

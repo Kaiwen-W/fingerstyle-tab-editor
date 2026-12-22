@@ -10,8 +10,15 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     let sidebar: SidebarViewController
     let score: ScoreViewController
     let barPanel = BarPanelViewController()
-    private let barPanelItem: NSSplitViewItem
-    var isBarPanelOpen: Bool { !barPanelItem.isCollapsed }
+    /// Down the right of the window: the note's techniques or the bar's settings (S3.7).
+    let sidePanel: SidePanelViewController
+    private let split = NSSplitViewController()
+    private let panelItem: NSSplitViewItem
+    /// How wide the panel was last, so it opens as it was.
+    private var panelWidth = BarPanelViewController.width
+    var isPanelOpen: Bool { !panelItem.isCollapsed }
+    var isBarPanelOpen: Bool { isPanelOpen && sidePanel.tab == .bar }
+    var isTechniquePanelOpen: Bool { isPanelOpen && sidePanel.tab == .note }
     /// For the window title (note edits don't change it).
     private let header: SongHeader
     private let rhythmSetting: RhythmSetting
@@ -34,7 +41,6 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidebar = SidebarViewController(overview: overview)
         score = ScoreViewController(song: song, overview: overview)
 
-        let split = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
         sidebarItem.minimumThickness = 220
         sidebarItem.maximumThickness = 340
@@ -42,13 +48,16 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         let scoreItem = NSSplitViewItem(viewController: score)
         scoreItem.minimumThickness = 240
         split.addSplitViewItem(scoreItem)
-        // Its width is fixed; the tab gives it the room.
-        barPanelItem = NSSplitViewItem(viewController: barPanel)
-        barPanelItem.minimumThickness = BarPanelViewController.width
-        barPanelItem.maximumThickness = BarPanelViewController.width
-        barPanelItem.canCollapse = true
-        barPanelItem.isCollapsed = true
-        split.addSplitViewItem(barPanelItem)
+        // Its edge can be dragged; past its narrowest it closes. The tab gives it the room, and
+        // takes up a bigger or smaller window.
+        sidePanel = SidePanelViewController(bar: barPanel)
+        panelItem = NSSplitViewItem(viewController: sidePanel)
+        panelItem.minimumThickness = SidePanelViewController.narrowest
+        panelItem.maximumThickness = SidePanelViewController.widest
+        panelItem.holdingPriority = .init(NSLayoutConstraint.Priority.defaultLow.rawValue + 5)
+        panelItem.canCollapse = true
+        panelItem.isCollapsed = true
+        split.addSplitViewItem(panelItem)
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1040, height: 680),
@@ -78,7 +87,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             self?.sidebar.showSection(containingBar: bar)
         }
         score.onOverviewChange = { [weak self] overview in self?.sidebar.update(overview) }
-        connectBarPanel()
+        connectPanel()
         score.onZoomChange = { [weak self] zoom in self?.showZoom(zoom) }
 
         zoomControl.segmentCount = 3
@@ -132,39 +141,106 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         return SongOverview.windowTitle(of: header, fileName: name)
     }
 
-    // MARK: Bar panel (S3.5)
+    // MARK: The panel (S3.5, S3.7)
 
-    private func connectBarPanel() {
-        score.onCursorShown = { [weak self] in self?.refreshBarPanel() }
-        score.onEditBar = { [weak self] row in
-            self?.showBarPanel(true)
-            self?.barPanel.focus(row)
-        }
-        score.onToggleBarPanel = { [weak self] in
-            guard let self else { return }
-            showBarPanel(!isBarPanelOpen)
-        }
+    private func connectPanel() {
+        score.onCursorShown = { [weak self] in self?.refreshPanel() }
+        score.onEditBar = { [weak self] row in self?.openBarPanel(at: row) }
+        score.onToggleBarPanel = { [weak self] in self?.toggle(.bar) }
         score.isBarPanelOpen = { [weak self] in self?.isBarPanelOpen ?? false }
+        score.onToggleTechniquePanel = { [weak self] in self?.toggle(.note) }
+        score.isTechniquePanelOpen = { [weak self] in self?.isTechniquePanelOpen ?? false }
         barPanel.onEdit = { [weak self] edit in self?.score.edit(edit) ?? false }
         barPanel.onLeave = { [weak self] in self?.focusTab() }
         barPanel.onKey = { [weak self] key in self?.score.handleBarPanelKey(key) ?? false }
-        barPanel.onClose = { [weak self] in self?.showBarPanel(false) }
+        barPanel.onClose = { [weak self] in self?.showPanel(false) }
+        sidePanel.onTab = { [weak self] tab in self?.turnPanel(to: tab) }
+        sidePanel.onOpenRow = { [weak self] row in self?.openBarPanel(at: row) }
+        let techniques = sidePanel.techniques
+        techniques.onUse = { [weak self] technique in self?.score.use(technique) }
+        techniques.onBendSize = { [weak self] size in self?.score.setBend(quarterTones: size) }
+        techniques.onHarmonicPlace = { [weak self] technique, frets in
+            self?.score.setHarmonic(technique, fretsAbove: frets)
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelResized),
+            name: NSSplitView.didResizeSubviewsNotification, object: split.splitView)
+    }
+
+    /// The bar's settings, wide enough to use, with the keyboard at `row`.
+    private func openBarPanel(at row: BarPanelViewController.Row) {
+        turnPanel(to: .bar)
+        showPanel(true)
+        if sidePanel.view.frame.width < BarPanelViewController.width {
+            setPanelWidth(BarPanelViewController.width)
+        }
+        window?.layoutIfNeeded()
+        barPanel.focus(row)
+    }
+
+    /// Shows a half of the panel, or hides the panel when it is the one showing.
+    private func toggle(_ tab: SidePanelViewController.Tab) {
+        let isShowing = isPanelOpen && sidePanel.tab == tab
+        turnPanel(to: tab)
+        showPanel(!isShowing)
+    }
+
+    /// The toolbar's button: the panel as it was last.
+    @objc func toggleSidePanel(_ sender: Any?) {
+        showPanel(!isPanelOpen)
+    }
+
+    private func turnPanel(to tab: SidePanelViewController.Tab) {
+        if tab != sidePanel.tab, barPanel.focusedRow != nil { focusTab() }
+        sidePanel.tab = tab
+        refreshPanel()
+    }
+
+    /// Gives the panel this width, as dragging its edge does.
+    func setPanelWidth(_ width: CGFloat) {
+        guard isPanelOpen else { return }
+        let view = split.splitView
+        let wanted = min(
+            max(width, SidePanelViewController.narrowest), SidePanelViewController.widest)
+        view.setPosition(view.bounds.width - wanted - view.dividerThickness, ofDividerAt: 1)
+    }
+
+    /// The panel's edge was dragged, perhaps so far that the panel closed.
+    @objc private func panelResized(_ notification: Notification) {
+        if isPanelOpen {
+            let width = sidePanel.view.frame.width
+            if width >= SidePanelViewController.narrowest { panelWidth = width }
+        } else if hasToolbarSeparator {
+            // Not in the middle of the split view's own layout.
+            Task { @MainActor [weak self] in
+                guard let self, !isPanelOpen else { return }
+                showToolbarSeparator(false)
+                if window?.firstResponder !== score.scoreView { focusTab() }
+            }
+        }
     }
 
     private func focusTab() {
         window?.makeFirstResponder(score.scoreView)
     }
 
-    private func showBarPanel(_ isShown: Bool) {
-        guard isShown != isBarPanelOpen else { return }
+    private func showPanel(_ isShown: Bool) {
+        guard isShown != isPanelOpen else { return }
         if !isShown { focusTab() }
-        barPanelItem.isCollapsed = !isShown
+        let width = panelWidth
+        panelItem.isCollapsed = !isShown
         showToolbarSeparator(isShown)
         window?.layoutIfNeeded()
-        refreshBarPanel()
+        if isShown { setPanelWidth(width) }
+        window?.layoutIfNeeded()
+        refreshPanel()
     }
 
     /// The toolbar's divider above the panel's edge, only while the panel is open.
+    private var hasToolbarSeparator: Bool {
+        window?.toolbar?.items.contains { $0.itemIdentifier == .barPanelSeparator } == true
+    }
+
     private func showToolbarSeparator(_ isShown: Bool) {
         guard let toolbar = window?.toolbar else { return }
         let place = toolbar.items.firstIndex { $0.itemIdentifier == .barPanelSeparator }
@@ -176,10 +252,15 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         }
     }
 
-    private func refreshBarPanel() {
-        guard isBarPanelOpen, let settings = score.editor.barSettings(at: score.cursor.bar)
-        else { return }
-        barPanel.show(settings)
+    private func refreshPanel() {
+        guard isPanelOpen else { return }
+        sidePanel.showActive(score.scoreView.isActive)
+        sidePanel.techniques.show(
+            score.editor.techniques(at: score.cursor),
+            title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive)
+        if let settings = score.editor.barSettings(at: score.cursor.bar) {
+            barPanel.show(settings)
+        }
     }
 
     /// Undo and the Note and Bar menus act on the tab wherever in the window the keyboard is.
@@ -322,7 +403,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     // MARK: Toolbar: the sidebar button above the sidebar; zoom on the right.
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .rhythm, .zoom]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .rhythm, .zoom, .sidePanel]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -334,10 +415,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
-        // Keeps the buttons over the tab, left of the bar panel when it is open.
-        if itemIdentifier == .barPanelSeparator,
-            let split = window?.contentViewController as? NSSplitViewController
-        {
+        // Keeps the buttons over the tab, left of the panel when it is open.
+        if itemIdentifier == .barPanelSeparator {
             return NSTrackingSeparatorToolbarItem(
                 identifier: itemIdentifier, splitView: split.splitView, dividerIndex: 1)
         }
@@ -349,6 +428,13 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         case .rhythm:
             item.view = rhythmControl
             item.label = "Rhythm"
+        case .sidePanel:
+            item.image = NSImage(
+                systemSymbolName: "sidebar.trailing", accessibilityDescription: "Panel")
+            item.isBordered = true
+            item.target = self
+            item.action = #selector(toggleSidePanel(_:))
+            item.label = "Techniques and Bar Settings"
         default:
             return nil
         }
@@ -360,5 +446,6 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 extension NSToolbarItem.Identifier {
     static let zoom = NSToolbarItem.Identifier("zoom")
     static let rhythm = NSToolbarItem.Identifier("rhythm")
+    static let sidePanel = NSToolbarItem.Identifier("sidePanel")
     static let barPanelSeparator = NSToolbarItem.Identifier("barPanelSeparator")
 }

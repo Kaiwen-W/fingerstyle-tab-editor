@@ -1,8 +1,8 @@
 import AppKit
 
-/// Melody | Thumb at the left end of the status bar (S3.6): the voice being written is filled in
-/// with the accent colour, or grey in a background window, like the cursor. A standard segmented
-/// control, except for how it is drawn.
+/// A small switch such as Melody | Thumb at the left end of the status bar (S3.6): the choice made
+/// is filled in with the accent colour, or grey in a background window, like the cursor. A
+/// standard segmented control, except for how it is drawn.
 final class VoiceSwitch: NSSegmentedControl {
     override class var cellClass: AnyClass? {
         get { VoiceSwitchCell.self }
@@ -13,25 +13,34 @@ final class VoiceSwitch: NSSegmentedControl {
         didSet { if isActive != oldValue { needsDisplay = true } }
     }
 
-    init() {
+    convenience init() {
+        self.init(
+            ["Melody", "Thumb"], segmentWidth: 58, label: "Voice",
+            toolTip: "The voice you are writing (Tab switches)")
+    }
+
+    init(_ names: [String], segmentWidth: CGFloat, label: String, toolTip: String) {
         super.init(frame: .zero)
-        segmentCount = 2
+        segmentCount = names.count
         trackingMode = .selectOne
         controlSize = .small
         font = .systemFont(ofSize: 11.5)
-        for (segment, name) in ["Melody", "Thumb"].enumerated() {
+        for (segment, name) in names.enumerated() {
             setLabel(name, forSegment: segment)
-            setWidth(58, forSegment: segment)
+            setWidth(segmentWidth, forSegment: segment)
         }
         selectedSegment = 0
         refusesFirstResponder = true  // the tab keeps the keyboard
-        setAccessibilityLabel("Voice")
-        toolTip = "The voice you are writing (Tab switches)"
+        setAccessibilityLabel(label)
+        self.toolTip = toolTip
+        naturalWidth = CGFloat(names.count) * (segmentWidth + 2)
     }
 
     required init?(coder: NSCoder) { nil }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: 120, height: 20) }
+    private var naturalWidth: CGFloat = 0
+
+    override var intrinsicContentSize: NSSize { NSSize(width: naturalWidth, height: 20) }
 }
 
 private final class VoiceSwitchCell: NSSegmentedCell {

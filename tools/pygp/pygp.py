@@ -665,7 +665,8 @@ def technique_beats():
         ("dynamic pp", lambda b, n, v: setattr(n, "velocity", m.Velocities.pianissimo)),
         ("bend", lambda b, n, v: setattr(e(n), "bend", m.BendEffect(
             type=m.BendType.bend, value=100,
-            points=[m.BendPoint(0, 0), m.BendPoint(6, 2), m.BendPoint(12, 2, vibrato=True)]))),
+            # 4 is stored as 100, a full tone (MuseScore reads it so): PyGuitarPro counts quarter tones.
+            points=[m.BendPoint(0, 0), m.BendPoint(6, 4), m.BendPoint(12, 4, vibrato=True)]))),
         ("grace", lambda b, n, v: setattr(e(n), "grace", m.GraceEffect(
             fret=3, duration=16, transition=m.GraceEffectTransition.hammer,
             velocity=m.Velocities.mezzoForte, isOnBeat=True))),

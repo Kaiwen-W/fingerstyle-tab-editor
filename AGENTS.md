@@ -52,3 +52,4 @@ Use a strong model for exploration and planning. Switch to the implementation se
 - Saving must never lose data: GP5 sections we don't interpret are kept as raw bytes and written back unchanged.
 - GP5 text is single-byte (cp1252): text that can't be encoded is refused with a message, never silently altered.
 - No secrets in code, logs or commits. Sound banks (`*.sf2`, `*.dls`) never go in git.
+- Use British note names (crotchet, quaver, minim) in everything the user sees.

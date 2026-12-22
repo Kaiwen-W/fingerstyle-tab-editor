@@ -8,23 +8,14 @@ extension LayoutBuilder {
     /// Style C can draw a rhythm circle 3 points outside the played fret.
     var harmonicTouchGap: CGFloat { rhythm == .onNumbers ? 3.5 : 2 }
 
-    /// GP5 stores the sounding pitch class and octave of an artificial harmonic. GP4's three
-    /// named variants map to an octave, an octave and a fifth, or two octaves (see PyGuitarPro's
-    /// GP4 reader). The closest usual touch points for those intervals are 12, 7 and 5 frets up.
-    /// Use the octave touch for other combinations, whose touch point we cannot infer from GP5.
+    /// Where an artificial harmonic is touched, in small brackets after the played fret.
     func artificialTouchText(_ note: Note, fret: Int) -> String? {
         guard case .artificial(let semitone, let accidental, let octave) = note.effects?.harmonic,
             note.value?.isDead != true
         else { return nil }
         let playedPitch = Int(track.tuning[note.string - 1]) + fret
-        let soundingPitch = Int(semitone) + Int(accidental)
-        let pitchDifference = ((soundingPitch - playedPitch) % 12 + 12) % 12
-        let offset =
-            switch (pitchDifference, octave) {
-            case (7, 1): 7
-            case (0, 2): 5
-            default: 12
-            }
+        let offset = Harmonic.artificialFretsAbove(
+            semitone: semitone, accidental: accidental, octave: octave, playedPitch: playedPitch)
         return "<\(fret + offset)>"
     }
 

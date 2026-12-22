@@ -459,10 +459,21 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh VoiceEditingTests` · `scripts/test-app.sh`
 
 **S3.7 Techniques toolbar and shortcuts: left hand and note types**
-- Tests first (`TechniqueEditingTests`): each S2.6 technique toggles on/off by shortcut and toolbar; each is undoable; a saved file `MATCH`es PyGuitarPro.
-- [ ] Tests pass.
-- [ ] The toolbar shows every technique with its shortcut.
-- Prove: `scripts/test.sh TechniqueEditingTests` · `scripts/compare.sh out/saved.gp5`
+- Your choices (2026-12-22) from `out/s37/technique-designs.html` (made by Sonnet; https://claude.ai/artifact/PL3RT9jCtu7obKYe5eBMmY): B plus 1a 2a 3b 4a:
+  - B, the panel on the right, shared with the bar panel: Note | Bar at the top. Each technique has its symbol, name and key, in groups; those the note has are filled in. With a bend on, its sizes appear under it. A Technique menu has the same names and keys.
+  - your addition: the panel can be made wider or narrower by dragging its edge. As it narrows the keys go first, then all the text, leaving symbols only (names and keys show when the pointer rests on one). This holds for both Note and Bar; in a narrow Bar panel a symbol opens the panel wide enough to use, at that setting.
+  - 1a: H, S and ⇧S go on the first note and join it to the next one on its string
+  - 2a: each press of B gives the next size: ½, full, 1½, off. ¼, 2, 2½ and 3 are in the panel and the menu.
+  - 3b: ⇧G opens a small box: the grace note's fret, and Hammer-on, Slide or Plain. ⇧G on a note that has one takes it off.
+  - 4a: ⇧N and ⌥N give the harmonic 12 frets above without asking; 7 and 5 frets above are in the panel and the menu
+- Rules, as on the page: one undo step per press; the same key takes a technique off; a dead note has no harmonic, bend or vibrato; vibrato and wide vibrato, accent and heavy accent, legato and shift slide replace each other; "There is no note here."; nothing to join to gives a message and no change; T on an empty string holds the note before; changing the fret keeps the techniques (a harmonic moves with it).
+- Settled while planning: "the next note" is in the same or the next bar, with no rest between (every join in your two songs goes to the very next beat); T holds only a note in the beat just before; a held note takes no other technique (they aren't drawn on it), but one already in a file can be taken off; wide vibrato belongs to the whole beat, as .gp5 stores it.
+- Bend sizes corrected: MuseScore reads a stored 100 as a full tone (50 as ½). S2.6 read 50 as full, and the generated test file had the same mistake. The app now reads and writes 100 as full.
+- Settled while building: names show in full or not at all (all text goes below 180 pt; keys below 205); the grace box opens under the strings, or above when there is no room; marks on one note never cover each other (accent, bend size, wave, then H, P or sl.), and such a note gets more room; a new size on a bend from a file replaces its shape; the panel's width lasts while the window is open.
+- Tests first (`TechniqueEditingTests`; app `TechniquePanelTests`): each S2.6 technique toggles on/off by shortcut and on screen; each is undoable; saved files `MATCH` PyGuitarPro and open in MuseScore with the right bend sizes.
+- [x] Tests pass (`out/s37/check.log`, 2026-12-22).
+- [x] The panel shows every technique with its shortcut, in light and dark screenshots (`out/s37/panel-*.png`).
+- Prove: `scripts/test.sh TechniqueEditingTests` · `scripts/test-app.sh` · `scripts/compare.sh out/s37/written-techniques.gp5`
 
 **S3.8 Techniques toolbar and shortcuts: right hand, tuning, capo**
 - Tests first (`TechniqueEditingTests`, `TrackEditingTests`): each S2.7 technique (chords are S4.3), tuning and capo edits, the same way as S3.7.

@@ -62,7 +62,9 @@ extension LayoutBuilder {
 
     /// Room a note's techniques need beside its number: before it (a grace note, a slide in),
     /// after it (a slide out, a bend arrow), and the width of a harmonic's name above it.
-    func techniqueRoom(_ note: Note) -> (before: CGFloat, after: CGFloat, label: CGFloat) {
+    func techniqueRoom(
+        _ note: Note, isWideVibrato: Bool
+    ) -> (before: CGFloat, after: CGFloat, label: CGFloat) {
         let effects = note.effects
         var before: CGFloat = 0
         var after: CGFloat = 0
@@ -73,9 +75,11 @@ extension LayoutBuilder {
         let slide = effects?.slide ?? 0
         if slide & Self.slideInBits != 0 { before = max(before, Self.slideDash + 2) }
         if slide & Self.slideOutBits != 0 { after = max(after, Self.slideDash + 2) }
-        if let shape = Self.bendShape(effects?.bend) {
+        if let shape = effects?.bend?.shape {
             after = max(
                 after, shape.isPreBend ? (shape.isReleased ? 10 : 0) : (shape.isReleased ? 14 : 7))
+            after = max(
+                after, roomBesideBend(shape.quarterTones, note: note, isWideVibrato: isWideVibrato))
         }
         let name: String?
         if case .artificial = effects?.harmonic {
@@ -89,6 +93,34 @@ extension LayoutBuilder {
         let fingers = fingerRoom(note)
         return (before + fingers.left, after + fingers.right, label ?? 0)
     }
+
+    /// Room for a bend's amount and what is written after it: H, P, "sl." or a wave. Nothing more
+    /// than the arrow's own room when the amount stands alone.
+    private func roomBesideBend(
+        _ quarterTones: Int, note: Note, isWideVibrato: Bool
+    ) -> CGFloat {
+        let effects = note.effects
+        var next: CGFloat = 0
+        if effects?.isHammer == true {
+            next = max(
+                TabFonts.width("H", font: fonts.technique),
+                TabFonts.width("P", font: fonts.technique))
+        }
+        if (effects?.slide ?? 0) & Self.slideToNextBits != 0 {
+            next += TabFonts.width("sl.", font: fonts.techniqueItalic) + Self.markGap
+        }
+        if isWideVibrato || effects?.isVibrato == true { next += Self.shortestWave + 3.5 }
+        guard next > 0 || note.isAccent || note.isHeavyAccent else { return 0 }
+        let amount = TabFonts.width(
+            Self.bendLabel(quarterTones: quarterTones), font: fonts.technique)
+        return max(7 + amount / 2, Self.accentHalfWidth + Self.markGap + amount)
+            + (next > 0 ? Self.markGap + next : 0) + 1
+    }
+
+    /// Space between two marks in the row, the shortest wave, and half an accent's width.
+    static let markGap: CGFloat = 1.5
+    static let shortestWave: CGFloat = 8
+    static let accentHalfWidth: CGFloat = 3.2
 
     /// Slide bits: shift 0x01, legato 0x02 (to the next note), out down 0x04, out up 0x08,
     /// in from below 0x10, in from above 0x20.
@@ -112,24 +144,8 @@ extension LayoutBuilder {
         return "T.H. \(fret)"
     }
 
-    /// A bend's highest point (25 per semitone), whether it's bent before the note is played,
-    /// and whether it comes back down after its highest point.
-    static func bendShape(_ bend: Bend?) -> (peak: Int32, isPreBend: Bool, isReleased: Bool)? {
-        guard let points = bend?.points, let peak = points.map(\.value).max(), peak > 0 else {
-            return nil
-        }
-        let top = points.firstIndex { $0.value == peak } ?? 0
-        let released = points[top...].contains { $0.value < peak }
-        return (peak, (points.first?.value ?? 0) > 0, released)
-    }
-
     /// A bend's amount over its arrow, from quarter tones: "¼", "½", "full", "1½", "2"…
-    static func bendLabel(quarterTones: Int) -> String {
-        if quarterTones == 4 { return "full" }
-        let whole = quarterTones / 4
-        let part = ["", "¼", "½", "¾"][quarterTones % 4]
-        return (whole > 0 ? "\(whole)" : "") + part
-    }
+    static func bendLabel(quarterTones: Int) -> String { Bend.label(quarterTones: quarterTones) }
 
     // MARK: Links
 
@@ -188,7 +204,7 @@ extension LayoutBuilder {
         let note = played.note
         let effects = note.effects
         return played.isWideVibrato || effects?.isVibrato == true || effects?.isStaccato == true
-            || note.isAccent || note.isHeavyAccent || Self.bendShape(effects?.bend) != nil
+            || note.isAccent || note.isHeavyAccent || effects?.bend?.shape != nil
             || tappedHarmonicName(effects?.harmonic) != nil
     }
 
@@ -207,6 +223,9 @@ extension LayoutBuilder {
         let markY = (row?.upperBound ?? 0) - 15.5
         let tipY = (row?.upperBound ?? 0) - 10
         var written: Set<String> = []
+        // The texts that belong to a note's column, by its x: bend amounts, and H, P and "sl.".
+        var amounts: [CGFloat: [Int]] = [:]
+        var joins: [CGFloat: [Int]] = [:]
         func write(_ text: String, _ kind: TabLayout.Techniques.Text.Kind, at x: CGFloat) {
             guard written.insert("\(text)@\(Int((x * 10).rounded()))").inserted else { return }
             if kind == .hit && style.boxedHits {
@@ -254,10 +273,12 @@ extension LayoutBuilder {
         for link in hammers.values.sorted(by: { $0.from < $1.from }) {
             guard let from = frames[link.from]?.fret else { continue }
             let toX = end(of: link)?.midX ?? staffRight
+            let known = marks.texts.count
             write(
                 link.toFret >= link.fromFret ? "H" : "P",
                 link.toFret >= link.fromFret ? .hammer : .pull,
                 at: (from.midX + toX) / 2)
+            if marks.texts.count > known { joins[from.midX, default: []].append(known) }
         }
 
         // The slide runs between the outer edges of the finger labels, when present.
@@ -285,7 +306,9 @@ extension LayoutBuilder {
                     kind: .between, string: link.from.string,
                     from: CGPoint(x: left + gap, y: y + rise),
                     to: CGPoint(x: right - gap, y: y - rise)))
+            let known = marks.texts.count
             write("sl.", .slide, at: (from.fret.midX + (target?.midX ?? staffRight)) / 2)
+            if marks.texts.count > known { joins[from.fret.midX, default: []].append(known) }
         }
 
         // Each note's own techniques.
@@ -386,7 +409,7 @@ extension LayoutBuilder {
                         waves[x] = wave
                     }
                 }
-                if let shape = Self.bendShape(effects?.bend) {
+                if let shape = effects?.bend?.shape {
                     let start =
                         shape.isPreBend
                         ? CGPoint(x: x, y: frame.minY - 1) : CGPoint(x: right + 0.5, y: y - 1)
@@ -395,8 +418,9 @@ extension LayoutBuilder {
                         .init(
                             string: played.string, start: start, tip: tip,
                             release: shape.isReleased ? CGPoint(x: tip.x + 8, y: y - 3.5) : nil))
-                    let quarterTones = Int((Double(shape.peak) / 12.5).rounded())
-                    write(Self.bendLabel(quarterTones: quarterTones), .bend, at: tip.x)
+                    let known = marks.texts.count
+                    write(Self.bendLabel(quarterTones: shape.quarterTones), .bend, at: tip.x)
+                    if marks.texts.count > known { amounts[x, default: []].append(known) }
                 }
                 var kinds: [TabLayout.Techniques.Articulation.Kind] = []
                 if note.isHeavyAccent {
@@ -417,8 +441,43 @@ extension LayoutBuilder {
             }
             graces.append(barGraces)
         }
+        for x in Set(amounts.keys).union(waves.keys) {
+            let hasAccent = marks.articulations.contains {
+                $0.center.x == x && $0.kind != .staccato
+            }
+            Self.spread(
+                amounts: amounts[x] ?? [], wave: &waves[x], joins: joins[x] ?? [],
+                after: amounts[x] != nil && hasAccent ? x + Self.accentHalfWidth : nil,
+                in: &marks.texts)
+        }
         marks.vibratos = waves.keys.sorted().compactMap { waves[$0] }
         return (marks, graces)
+    }
+
+    /// Keeps one note's marks apart, from left to right: its accent, the bend's amount, the wave,
+    /// then H, P or "sl.". Each stays where it was unless the one before it is in the way.
+    private static func spread(
+        amounts: [Int], wave: inout TabLayout.Techniques.Vibrato?, joins: [Int],
+        after accentEdge: CGFloat?, in texts: inout [TabLayout.Techniques.Text]
+    ) {
+        var edge = accentEdge
+        func place(_ index: Int) {
+            if let edge {
+                texts[index].frame.origin.x = max(texts[index].frame.minX, edge + markGap)
+            }
+            edge = texts[index].frame.maxX
+        }
+        amounts.forEach(place)
+        if let old = wave {
+            let from = edge.map { max(old.from, $0 + markGap) } ?? old.from
+            var to = max(old.to, from + shortestWave)
+            if let join = joins.map({ texts[$0].frame.minX }).min() {
+                to = max(min(to, join - markGap), from + shortestWave)
+            }
+            wave = .init(from: from, to: to, y: old.y, isWide: old.isWide)
+            edge = to
+        }
+        joins.forEach(place)
     }
 }
 
