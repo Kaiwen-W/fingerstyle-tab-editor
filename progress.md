@@ -1,9 +1,9 @@
 # Progress
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (saving) is built and checked, waiting for the user's OK to commit. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is at its design step. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -83,12 +83,17 @@ _Last updated: 2026-12-21_
 - App: `TabDocument` saves (`data(ofType:)`, GP5 errors become a readable reason), backs up before overwriting (`writeSafely`, `backUp`; a failed copy stops the save; encoding is checked before the backup), tracks changes against the last saved song (`songChanged(to:)`), has no document undo manager (Go to typing never counts), makes new songs (`init(type:)`), updates the subtitle after Save As. `TabDocumentController.autosavingDelay = 15`. File menu New/Save/Save As…; Recent window "New Song"; project.yml role Viewer → Editor; status bar `showMessage(_:seconds:)`; window title from the file's name for untitled songs; screenshot `--new`. Tests: `SaveTests` (14), `MainMenuTests`, `RecentTabsTests`, `LaunchOptionsTests`. Red logs `out/s33/app-red.log` (12 failing; 2 carried-over S3.2 behaviours passing), `out/s33/new-flag-red.log`.
 - Replaced S3.2's `EditingViewTests.editsAreNeverSavedAndClosingLeavesTheFileAlone` (its "never marked Edited" was the temporary S3.2 choice); its other parts live on in `SaveTests` (`typingInGoToIsNotAnEdit`, `closingWithoutSavingLeavesTheFileAlone`).
 - Kept the sidebar's existing "No sections in this song" (approved in S2.1, tested) instead of the mockup's "No sections yet".
+- Committed `83c6d37` (2026-12-22) after `scripts/check.sh` printed `ALL CHECKS PASSED` (220 engine tests in 25 suites, 7 files IDENTICAL + MATCH + MuseScore, app 110 passed / 0 failed / 0 skipped; `out/s33/check-commit3.log`). The two runs before it hung in font lookup (see Environment notes).
 - Checked: the app-saved file `out/s33/saved-by-app.gp5` MATCHes PyGuitarPro and MuseScore opens it; `gp5-examples/` untouched (sha prefixes 2f1a463f…, 8dfa3e84…). Screenshots (looked at): `out/s33/new-*.png`, `new-typed-*.png`, `recent-*.png`, `edited-*.png`, `backup-message-*.png` (written by `SaveTests` from a temporary copy).
 
+### Font-lookup hang fixed (2026-12-22)
+- Cause: every layout and every drawing asked macOS for about 14 fonts by name. With tests running in parallel, 19 threads asked at once and the answers never came. Reproduced in 2 of 10 engine test runs, and outside the project by a small probe with a 1.5 s limit: asking every time stalled in 20 of 20 launches, loading once in 0 of 20.
+- Fix: `TabFonts.Typefaces.shared` loads the seven typefaces once, one after another; every use is a resized copy. It is `@unchecked Sendable` because Core Text doesn't mark fonts Sendable; Apple's documentation says font objects can be used by several threads at once.
+- Test: `TabStyleTests.fontsAreLoadedOnlyOnce` counts loads (`TabFonts.loads`), so it can't hang itself. Logs in `out/fonthang/` (`red.log`, `green.log`, `after.log`, `check.log`). Afterwards six fresh runs of the layout suites and the full check had no stall; `scripts/check.sh` printed `ALL CHECKS PASSED` (221 engine tests, 7 files, 110 app passes). No snapshot changed.
+
 ## Next
-- Commit S3.3 when the user approves; then ask before S3.4 (durations and beats; a UI slice with mockups).
+- S3.4 (durations and beats): the design step is authorised and under way (`out/s34/duration-designs.html`, by Sonnet). No tests or code until the user picks an option.
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
-- AGENTS.md has an uncommitted change (model table: Opus 5.5 → 5.6) made outside this work on 2026-12-21 21:05; left as is, not committed by me.
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
 - The installed app (`~/Applications/Tab Editor.app`) is older than S2.6; `scripts/build-app.sh` needs the user's OK.
@@ -123,3 +128,4 @@ _Last updated: 2026-12-21_
 - App tests that change the rhythm style use their own `UserDefaults` suite (`RhythmSwitchTests`), so the test run never changes the user's real setting.
 - Before the window-picture fix, drawing through the L24i-10 profile clipped pure red to (244, 0, 5) even after sRGB conversion. The built-in screen preserved pure red. Set sRGB before drawing to avoid depending on the main display.
 - Twice during S2.6, `swift test` stalled at 0% CPU, once with output piped to `grep` and once with output sent to a file. On the second occasion a process sample showed test threads waiting in Core Text font lookup. Stopping the stalled `swiftpm-testing-helper` for that run and rerunning the unchanged full check worked.
+- It happened again in 2 of 3 full checks on 2026-12-22: 19 threads in `TabFonts.init` → `XTCopyFontWithName` → `_dispatch_mach_send_and_wait_for_reply`, fontd never replying (one run sat 11.5 h). A fresh process got the same fonts at once, so fontd itself was alive. Same workaround: if the log stops growing for 2 minutes, kill the `swiftpm-testing-helper` process and rerun. Fixed later that day (see "Font-lookup hang fixed").

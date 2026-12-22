@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import Synchronization
 import TabKit
 import Testing
 
@@ -54,6 +55,25 @@ import Testing
         #expect(CTFontGetSize(fonts.stringName) == 9)
         #expect(CTFontGetSize(fonts.label) == 10.5)
         #expect(CTFontGetSize(fonts.section) == 13.5)
+    }
+
+    /// Many threads asking macOS for fonts at the same moment can wait forever for the answer (the
+    /// engine tests hung this way), so fonts are loaded once and only resized after that.
+    @Test func fontsAreLoadedOnlyOnce() {
+        _ = TabFonts(style: style)
+        let loaded = TabFonts.loads.load(ordering: .relaxed)
+        #expect(loaded > 0)
+        var larger = style
+        larger.fretFontSize = 17
+        larger.labelFontSize = 15
+        larger.symbolSize = 31
+        for other in [style, larger] {
+            let fonts = TabFonts(style: other)
+            #expect(CTFontGetSize(fonts.fret) == other.fretFontSize)
+            #expect(CTFontGetSize(fonts.label) == other.labelFontSize)
+            #expect(CTFontGetSize(fonts.symbols) == other.symbolSize)
+        }
+        #expect(TabFonts.loads.load(ordering: .relaxed) == loaded)
     }
 
     @Test func linesAreThinAndBlack() throws {
