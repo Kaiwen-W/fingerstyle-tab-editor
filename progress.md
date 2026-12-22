@@ -3,7 +3,7 @@
 _Last updated: 2026-12-22_
 
 ## Current milestone
-**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is built and waiting for the user's OK to commit. See [HANDOFF.md](HANDOFF.md).
+**M3 — Edit the tab.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long. S3.5 is at the design step. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -96,10 +96,11 @@ _Last updated: 2026-12-22_
 - Engine: `Editing/DurationEditing.swift` (extension of `NoteEditor`), `Editing/BarCheck.swift` (exact counting, `Problem`, `Fill` for the ruler), `Model/NoteLength.swift`; `CursorMap.status` uses British names and adds "This bar: ½ beat too long"; `TabLayout(warningRows:)` leaves room above the rhythm (`Line.warningRow`); beams go on beat by beat past the end of an overfull bar. Tests: `DurationEditingTests`, `BarCheckTests`. No snapshot changed.
 - App: `NoteMenu.swift` (menu, actions, keys), `BarLengthSetting.swift`, `BarLengthDrawing.swift` (tint, words, marks, ruler), View › Bar Lengths, `--bar-lengths quiet|ruler`. Tests: `DurationViewTests`. The status bar wording in `CursorTests`, `CursorViewTests` and `EditingViewTests` changed to British names, and `MainMenuTests` expects the Note menu, both as the user chose.
 - Found by tests: a menu item with a plain letter as its key swallows that letter everywhere, even greyed out. The Note menu shows its keys but refuses them (`ShowsKeysOnly`); the tab handles them.
+- Save warning (after `b27b69b`): `BarCheck.tooLongWarning(for:)` covers every track; `TabDocument.saveReport` joins it to the backup notice. Tests in `BarCheckTests` and `SaveTests`; pictures `out/s34/save-warning-*.png`.
 - Red logs in `out/s34/red/`; screenshots `out/s34/quiet-*.png`, `ruler-*.png`.
 
 ## Next
-- Commit S3.4 when the user approves; then ask before S3.5 (bars and song structure).
+- S3.5 (bars and song structure): the user picks from Sonnet's design page `out/s35/structure-designs.html`; then failing tests.
 - Your checks for S3.4 in the real app (`scripts/run.sh`), on a copy of a song: ⌥1–⌥7, `[` `]` `.` ⌥T R I ⇧⌫ on the real keyboard, the Note menu, View › Bar Lengths, and typing r or i in the Go to box and a Save As name.
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.

@@ -19,8 +19,8 @@ final class TabDocument: NSDocument {
 
     // AppKit can read the file outside the main actor. Publish the values together.
     private nonisolated let content = Mutex<LoadedTab?>(nil)
-    /// The backup the save in progress made, if any.
-    private nonisolated let madeBackup = Mutex<URL?>(nil)
+    /// What the status bar says once the save in progress is done, if anything.
+    private nonisolated let saveReport = Mutex<String?>(nil)
 
     private var loadedTab: LoadedTab? { content.withLock { $0 } }
     var song: Song? { loadedTab?.song }
@@ -106,12 +106,15 @@ final class TabDocument: NSDocument {
     override func writeSafely(
         to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType
     ) throws {
-        madeBackup.withLock { $0 = nil }
+        saveReport.withLock { $0 = nil }
         let overwrites = saveOperation == .saveOperation || saveOperation == .saveAsOperation
         if overwrites {
             _ = try data(ofType: typeName)  // a song GP5 can't hold stops here, before the backup
             let backup = try Self.backUp(url)
-            madeBackup.withLock { $0 = backup }
+            let report = Self.report(
+                backup: backup,
+                warning: content.withLock({ $0?.song }).flatMap(BarCheck.tooLongWarning))
+            saveReport.withLock { $0 = report }
         }
         try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
         if overwrites {
@@ -137,19 +140,25 @@ final class TabDocument: NSDocument {
         completionHandler: @escaping @Sendable (Error?) -> Void
     ) {
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
-            if error == nil, let self, let backup = madeBackup.withLock({ $0 }) {
-                madeBackup.withLock { $0 = nil }
-                Self.onMain { self.reportBackup(backup) }
+            if error == nil, let self, let report = saveReport.withLock({ $0 }) {
+                saveReport.withLock { $0 = nil }
+                Self.onMain { self.show(report) }
             }
             completionHandler(error)
         }
     }
 
-    /// Option 3 from the S3.3 mockups: a few seconds in the status bar.
-    @MainActor private func reportBackup(_ backup: URL) {
+    /// The backup of the original (S3.3), then bars MuseScore would refuse (S3.4).
+    private nonisolated static func report(backup: URL?, warning: String?) -> String? {
+        let kept = backup.map { "Your original is kept as \($0.lastPathComponent)." }
+        let parts = [kept, warning].compactMap(\.self)
+        return parts.isEmpty ? nil : (["Saved."] + parts).joined(separator: " ")
+    }
+
+    /// Option 3 from the S3.3 mockups: a few seconds in the status bar, longer for a longer text.
+    @MainActor private func show(_ report: String) {
         for case let controller as DocumentWindowController in windowControllers {
-            controller.score.showMessage(
-                "Saved. Your original is kept as \(backup.lastPathComponent).", seconds: 5)
+            controller.score.showMessage(report, seconds: report.count > 80 ? 10 : 5)
         }
     }
 

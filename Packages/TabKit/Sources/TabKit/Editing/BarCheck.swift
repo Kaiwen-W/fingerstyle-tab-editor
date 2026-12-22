@@ -75,6 +75,34 @@ public struct BarCheck: Equatable, Sendable {
             problem: problem(beats, signature: signature, bar: bar, voice: voice))
     }
 
+    /// What to say after saving a song with bars that are too long, in any track; nil when there
+    /// are none. MuseScore refuses such a file, however small the excess.
+    public static func tooLongWarning(for song: Song) -> String? {
+        let byTrack = song.tracks.indices.map { track in
+            BarCheck(song: song, track: track).problems.filter {
+                $0.value.contains(where: \.isTooLong)
+            }
+            .keys.map { $0 + 1 }
+        }
+        let bars = Set(byTrack.joined()).sorted()
+        guard let first = bars.first else { return nil }
+        let tracks = byTrack.indices.filter { !byTrack[$0].isEmpty }
+        let subject: String
+        switch bars.count {
+        case 1 where tracks.count > 1:
+            subject = "Bar \(first) is too long in \(tracks.count) tracks"
+        case 1:
+            let name = song.tracks.count > 1 ? " of \(song.tracks[tracks[0]].name)" : ""
+            subject = "Bar \(first)\(name) is too long"
+        case 2, 3:
+            let others = bars.dropLast().map(String.init).joined(separator: ", ")
+            subject = "Bars \(others) and \(bars[bars.count - 1]) are too long"
+        default:
+            subject = "\(bars.count) bars are too long, starting with bar \(first)"
+        }
+        return subject + ", so MuseScore won't open this file."
+    }
+
     // MARK: Counting
 
     /// Parts per tick, divisible by every tuplet size (3, 5, 6, 7, 9–13).

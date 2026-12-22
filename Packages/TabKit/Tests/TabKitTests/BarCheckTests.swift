@@ -148,4 +148,55 @@ import Testing
         #expect(zip(bar.notes, bar.notes.dropFirst()).allSatisfy { $0.frame.maxX < $1.frame.minX })
         #expect(bar.notes.allSatisfy { $0.frame.maxX < bar.right })
     }
+
+    // MARK: The warning after saving
+
+    /// Soft Spot with the first note of these bars (0-based) made a semibreve.
+    private func tooLong(_ bars: [Int], voice: Int = 0) throws -> Song {
+        var song = try GP5.read(Array(RepoFiles.data("gp5-examples/soft-spot.gp5")))
+        for bar in bars { song.tracks[0].measures[bar].voices[voice].beats[0].duration = -2 }
+        return song
+    }
+
+    @Test func savingWarnsAboutBarsThatAreTooLong() throws {
+        #expect(BarCheck.tooLongWarning(for: try tooLong([])) == nil)
+        #expect(
+            BarCheck.tooLongWarning(for: try tooLong([1]))
+                == "Bar 2 is too long, so MuseScore won't open this file.")
+        #expect(
+            BarCheck.tooLongWarning(for: try tooLong([1], voice: 1))
+                == "Bar 2 is too long, so MuseScore won't open this file.")
+        #expect(
+            BarCheck.tooLongWarning(for: try tooLong([4, 1]))
+                == "Bars 2 and 5 are too long, so MuseScore won't open this file.")
+        #expect(
+            BarCheck.tooLongWarning(for: try tooLong([1, 4, 5]))
+                == "Bars 2, 5 and 6 are too long, so MuseScore won't open this file.")
+        #expect(
+            BarCheck.tooLongWarning(for: try tooLong([1, 4, 5, 6]))
+                == "4 bars are too long, starting with bar 2, so MuseScore won't open this file.")
+    }
+
+    @Test func savingSaysNothingAboutBarsThatAreTooShort() throws {
+        #expect(BarCheck.tooLongWarning(for: try song([rest(0)])) == nil)
+    }
+
+    /// The bar may be in a track that isn't on screen.
+    @Test func theSavingWarningNamesTheTrackWhenThereAreSeveral() throws {
+        var song = try tooLong([1])
+        var other = try tooLong([]).tracks[0]
+        other.name = "Second guitar"
+        song.tracks.append(other)
+        #expect(
+            BarCheck.tooLongWarning(for: song)
+                == "Bar 2 of Steel guitar is too long, so MuseScore won't open this file.")
+        song.tracks[1].measures[1].voices[0].beats[0].duration = -2
+        #expect(
+            BarCheck.tooLongWarning(for: song)
+                == "Bar 2 is too long in 2 tracks, so MuseScore won't open this file.")
+        song.tracks[1].measures[4].voices[0].beats[0].duration = -2
+        #expect(
+            BarCheck.tooLongWarning(for: song)
+                == "Bars 2 and 5 are too long, so MuseScore won't open this file.")
+    }
 }

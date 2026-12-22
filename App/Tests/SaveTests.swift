@@ -106,6 +106,44 @@ import Testing
         #expect(controller.score.statusBar.stringValue.hasPrefix("Bar 1 of 89"))
     }
 
+    @Test func savingWarnsAboutABarThatIsTooLongButStillSaves() async throws {
+        let (folder, file) = try copyOfSoftSpot()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (document, controller, window) = try open(file)
+        defer { document.close() }
+        let score = controller.score
+        let warning = "Bar 2 is too long, so MuseScore won't open this file."
+        score.cursor = TabCursor(bar: 1, tick: 0, string: 1, voice: 0, beat: 0)
+        press("opt+3", in: window)
+        // Keeping a recovery copy isn't saving, so it says nothing.
+        document.autosavedContentsFileURL = folder.appendingPathComponent("autosaved.gp5")
+        try await document.autosave(withImplicitCancellability: false)
+        #expect(!score.statusBar.stringValue.contains("MuseScore"))
+        // The first save has the backup to report as well.
+        try await document.save(to: file, ofType: type, for: .saveOperation)
+        #expect(
+            score.statusBar.stringValue
+                == "Saved. Your original is kept as soft-spot.gp5.bak. \(warning)")
+        #expect(try song(at: file) == score.song)
+        #expect(!document.isDocumentEdited)
+        // Pictures of the message for review (out/ is not in git).
+        for (name, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            window.appearance = NSAppearance(named: look)
+            score.scoreView.isActive = true
+            try WindowSnapshot.write(
+                window, to: TestFiles.url("out/s34/save-warning-\(name).png"))
+        }
+        try await document.save(to: file, ofType: type, for: .saveOperation)
+        #expect(score.statusBar.stringValue == "Saved. \(warning)")
+        let other = folder.appendingPathComponent("other.gp5")
+        try await document.save(to: other, ofType: type, for: .saveAsOperation)
+        #expect(score.statusBar.stringValue == "Saved. \(warning)")
+        // Once the bar adds up again, saving is quiet.
+        score.undoEdit(nil)
+        try await document.save(to: other, ofType: type, for: .saveOperation)
+        #expect(!score.statusBar.stringValue.contains("MuseScore"))
+    }
+
     @Test func anExistingBackupIsNeverReplaced() async throws {
         let (folder, file) = try copyOfSoftSpot()
         defer { try? FileManager.default.removeItem(at: folder) }
