@@ -1,3 +1,5 @@
+import Foundation
+
 /// Bars and song structure (S3.5): inserting and deleting bars, signatures, tempo, repeats,
 /// endings, directions and double bars. Tracks share their bars, so all of it applies to every
 /// track. Notes stay in their bars; `BarCheck` reports the bars that no longer add up.
@@ -12,6 +14,7 @@ extension NoteEditor {
         return BarSettings(
             bar: bar, barCount: song.measureHeaders.count,
             trackCount: song.tracks.count,
+            sectionName: header.marker.map(SongOverview.sectionName),
             beatsPerBar: Int(signature.numerator), beatUnit: Int(signature.denominator),
             timeSignatureChangesHere: bar > 0 && signature != song.timeSignature(ofBar: bar - 1),
             keySharps: Int(key.root), keyIsMinor: key.type == 1,
@@ -63,6 +66,37 @@ extension NoteEditor {
         return EditOutcome(
             song: song, cursor: after, changed: true,
             message: "Deleted bar \(index + 1)\(everyTrack). ⌘Z brings it back.")
+    }
+
+    // MARK: Section name
+
+    /// Names the section that starts at this bar (S4.2); an empty name takes it away. .gp5 calls
+    /// it a marker, and one that was there keeps its colour.
+    public mutating func setSectionName(_ name: String, at cursor: TabCursor) -> EditOutcome {
+        // One byte for each character, so an accent typed on its own joins its letter.
+        let name = name.precomposedStringWithCanonicalMapping.trimmed
+        if name.unicodeScalars.contains(
+            where: CharacterSet.newlines.union(.controlCharacters).contains)
+        {
+            return refuse("A section name is a single line.", at: cursor)
+        }
+        if let character = name.first(where: { (try? CP1252.encode(String($0))) == nil }) {
+            return refuse(
+                "“\(character)” can't be saved in a GP5 file. The name was not changed.", at: cursor
+            )
+        }
+        guard name.unicodeScalars.count <= Int(UInt8.max) else {
+            return refuse("A section name can have at most 255 characters.", at: cursor)
+        }
+        let old = barSettings(at: cursor.bar)?.sectionName
+        let action = old == nil ? "Add" : name.isEmpty ? "Remove" : "Change"
+        return change("\(action) Section Name", at: cursor) { song, bar in
+            guard name != old else { return }
+            // Guitar Pro's red for a new one.
+            let color = song.measureHeaders[bar].marker?.color ?? Color(red: 255, green: 0, blue: 0)
+            song.measureHeaders[bar].marker =
+                name.isEmpty ? nil : Marker(title: name, color: color)
+        }
     }
 
     // MARK: Signatures and tempo

@@ -5,11 +5,12 @@ import TabKit
 /// the field is left. Return and Esc go back to the tab.
 final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     enum Row: CaseIterable {
-        case timeSignature, key, tempo, repeats, endings, directions, barLine
+        case sectionName, timeSignature, key, tempo, repeats, endings, directions, barLine
     }
 
     /// What a control asks for.
     enum Edit {
+        case sectionName(String)
         case timeSignature(beats: Int, unit: Int)
         case key(sharps: Int, isMinor: Bool)
         case tempo(Int?)
@@ -31,6 +32,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
 
     let titleLabel = BarPanelRow.small("")
     let detailLabel = BarPanelRow.small("")
+    let nameField = NSTextField()
     let beatsField = NSTextField()
     let unitField = NSTextField()
     let signatureNote = BarPanelRow.small("")
@@ -93,6 +95,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         func note(_ changes: Bool) -> String {
             settings.bar == 0 ? "start of the song" : changes ? "changes here" : "no change"
         }
+        nameField.stringValue = settings.sectionName ?? ""
         beatsField.stringValue = "\(settings.beatsPerBar)"
         unitField.stringValue = "\(settings.beatUnit)"
         signatureNote.stringValue = note(settings.timeSignatureChangesHere)
@@ -128,6 +131,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         view.layoutSubtreeIfNeeded()
         let control: NSView
         switch row {
+        case .sectionName: control = nameField
         case .timeSignature: control = beatsField
         case .key: control = keyPopUp
         case .tempo: control = tempoField
@@ -157,6 +161,9 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
             Int(field.stringValue.trimmingCharacters(in: .whitespaces)) ?? 0
         }
         switch field {
+        case nameField:
+            guard field.stringValue != settings.sectionName ?? "" else { return true }
+            return onEdit(.sectionName(field.stringValue))
         case beatsField, unitField:
             var (beats, unit) = (number(beatsField), number(unitField))
             // "3/4" typed in one go.
@@ -184,7 +191,12 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     }
 
     private func row(of field: NSTextField) -> Row {
-        field === tempoField ? .tempo : field === timesField ? .repeats : .timeSignature
+        switch field {
+        case nameField: .sectionName
+        case tempoField: .tempo
+        case timesField: .repeats
+        default: .timeSignature
+        }
     }
 
     func controlTextDidBeginEditing(_ notification: Notification) {
@@ -229,7 +241,10 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
             focusedRow = .timeSignature
             return
         }
-        _ = apply(field, isReturn: false)
+        // A name is saved by Return or Tab; clicking elsewhere leaves it as it was.
+        let isTab =
+            movement == NSTextMovement.tab.rawValue || movement == NSTextMovement.backtab.rawValue
+        if field !== nameField || isTab { _ = apply(field, isReturn: false) }
         refresh()
     }
 
@@ -292,6 +307,11 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
             field.widthAnchor.constraint(equalToConstant: field === tempoField ? 48 : 36)
                 .isActive = true
         }
+        nameField.delegate = self
+        nameField.placeholderString = "None"
+        nameField.setAccessibilityLabel("Section name")
+        nameField.usesSingleLineMode = true
+        nameField.cell?.isScrollable = true
         for note in [signatureNote, tempoNote] {
             // The first to give way when the panel is made narrower.
             note.lineBreakMode = .byTruncatingTail
@@ -320,6 +340,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         typealias R = BarPanelRow
         let label = { (text: String) in NSTextField(labelWithString: text) }
         rows = [
+            .sectionName: R("Section name", keys: "⌥B", [nameField]),
             .timeSignature: R(
                 "Time signature", keys: "⌘T",
                 [R.line([beatsField, label("/"), unitField, signatureNote])]),
@@ -351,10 +372,13 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     private func setTabOrder() {
         let common = Self.commonDirections.joined().compactMap { directionButtons[$0] }
         let order: [NSView] =
-            [beatsField, unitField, keyPopUp, tempoField, repeatStartBox, repeatEndBox, timesField]
+            [
+                nameField, beatsField, unitField, keyPopUp, tempoField, repeatStartBox,
+                repeatEndBox, timesField,
+            ]
             + endingBoxes + [directionsButton] + common
             + [moreDirections, doubleBarBox, insertBeforeButton, insertAfterButton, deleteButton]
-        for (view, next) in zip(order, order.dropFirst() + [beatsField]) {
+        for (view, next) in zip(order, order.dropFirst() + [nameField]) {
             view.nextKeyView = next
         }
     }
@@ -460,7 +484,8 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
                 column.topAnchor.constraint(equalTo: clip.topAnchor),
                 column.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
                 column.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
-            ] + rows.map { $0.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -19) })
+            ] + rows.map { $0.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -19) }
+                + [nameField.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -35)])
         view = background
     }
 }

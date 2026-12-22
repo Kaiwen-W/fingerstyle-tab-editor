@@ -159,6 +159,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
         scoreView.onKey = { [weak self] key in self?.handle(key) ?? false }
         scoreView.onClick = { [weak self] target in self?.click(target) }
+        scoreView.onDoubleClickName = { [weak self] bar in self?.editSectionName(ofBar: bar) }
         scoreView.onSelect = { [weak self] target, isDragging in
             self?.isDragging = isDragging
             self?.extendSelection(to: target)

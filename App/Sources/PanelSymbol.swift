@@ -174,6 +174,7 @@ extension PanelSymbol {
 extension BarPanelViewController.Row {
     var title: String {
         switch self {
+        case .sectionName: "Section name"
         case .timeSignature: "Time signature"
         case .key: "Key signature"
         case .tempo: "Tempo"
@@ -186,6 +187,7 @@ extension BarPanelViewController.Row {
 
     var keyLabel: String {
         switch self {
+        case .sectionName: "⌥B"
         case .timeSignature: "⌘T"
         case .key: "⌘K"
         case .tempo: "⇧⌘T"
@@ -199,6 +201,7 @@ extension BarPanelViewController.Row {
     var symbol: PanelSymbol {
         let parts: [PanelSymbol.Part] =
             switch self {
+            case .sectionName: [.text("Abc", size: 10, x: 11, y: 11.500)]
             case .timeSignature:
                 [
                     .text("4", size: 9, x: 11, y: 7.500), .text("4", size: 9, x: 11, y: 15),

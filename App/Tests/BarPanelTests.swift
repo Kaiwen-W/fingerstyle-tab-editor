@@ -68,19 +68,20 @@ import Testing
         let menu = try barMenu()
         #expect(
             menu.items.map(\.title) == [
-                "Insert Bar After", "Insert Bar Before", "Delete Bar", "", "Time Signature…",
-                "Key Signature…", "Tempo…", "", "Repeat Start", "Repeat End",
+                "Insert Bar After", "Insert Bar Before", "Delete Bar", "", "Bar Text…",
+                "Time Signature…", "Key Signature…", "Tempo…", "", "Repeat Start", "Repeat End",
                 "Repeat End with Count…", "1st/2nd Ending…", "", "Directions…", "Double Bar", "",
                 "Show Bar Panel",
             ])
         let keys = menu.items.filter { !$0.keyEquivalent.isEmpty }.map { item in
-            (item.keyEquivalentModifierMask.contains(.shift) ? "⇧" : "")
+            (item.keyEquivalentModifierMask.contains(.option) ? "⌥" : "")
+                + (item.keyEquivalentModifierMask.contains(.shift) ? "⇧" : "")
                 + (item.keyEquivalentModifierMask.contains(.command) ? "⌘" : "")
                 + ["\r": "↩", "\u{8}": "⌫"][item.keyEquivalent, default: item.keyEquivalent]
         }
         #expect(
             keys == [
-                "⌘↩", "⇧⌘↩", "⌘⌫", "⌘t", "⌘k", "⇧⌘t", "⌘[", "⌘]", "⇧⌘]", "⌘e", "⌘d", "⇧⌘d",
+                "⌘↩", "⇧⌘↩", "⌘⌫", "⌥b", "⌘t", "⌘k", "⇧⌘t", "⌘[", "⌘]", "⇧⌘]", "⌘e", "⌘d", "⇧⌘d",
             ])
     }
 

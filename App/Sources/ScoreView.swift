@@ -70,6 +70,8 @@ final class ScoreView: NSView {
     var onKey: ((KeyStroke) -> Bool)?
     /// A click on the tab, as the bar, moment and string nearest to it.
     var onClick: ((TabLayout.Target) -> Void)?
+    /// A double click on the section name of a bar.
+    var onDoubleClickName: ((_ bar: Int) -> Void)?
     /// ⇧-click, or dragging to another moment: selects up to there.
     var onSelect: ((_ target: TabLayout.Target, _ isDragging: Bool) -> Void)?
     /// Where the button went down on the tab, until the pointer is dragged to another moment.
@@ -401,6 +403,10 @@ final class ScoreView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         // Clicks on the song's header above the tab don't move the cursor.
         guard point.y >= tabOrigin.y - 8, let target = target(at: point) else { return }
+        if event.clickCount == 2, let bar = layout.namedBar(at: tabPoint(point)) {
+            onDoubleClickName?(bar)
+            return
+        }
         pressed = target
         if event.modifierFlags.contains(.shift) {
             onSelect?(target, false)
@@ -422,8 +428,12 @@ final class ScoreView: NSView {
     }
 
     private func target(at point: CGPoint) -> TabLayout.Target? {
-        layout.target(
-            at: CGPoint(x: (point.x - tabOrigin.x) / zoom, y: (point.y - tabOrigin.y) / zoom))
+        layout.target(at: tabPoint(point))
+    }
+
+    /// A point on the page, in the tab's own measure.
+    private func tabPoint(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: (point.x - tabOrigin.x) / zoom, y: (point.y - tabOrigin.y) / zoom)
     }
 
     override func viewDidMoveToWindow() {

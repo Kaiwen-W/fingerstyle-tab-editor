@@ -122,7 +122,7 @@ public struct SongOverview: Equatable, Sendable {
 }
 
 extension String {
-    fileprivate var trimmed: String {
+    var trimmed: String {
         trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

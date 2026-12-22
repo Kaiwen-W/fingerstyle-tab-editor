@@ -517,10 +517,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh ThumpTests` · `scripts/musescore-check.sh out/saved.gp5`
 
 **S4.2 Bar text (section markers)**
-- Tests first (`MarkerTests`): add/edit/remove marker text on a bar; undoable; drawn above the bar (snapshot); round-trips.
-- [ ] Tests pass.
-- [ ] MuseScore's MusicXML contains the marker.
-- Prove: `scripts/test.sh MarkerTests` · `scripts/musescore-check.sh out/saved.gp5`
+- Your choices (2026-12-22) from `out/s42/bar-text-designs.html` (made by Sonnet): C plus 1a 2a 3a:
+  - C: "Section name" is the first field in the Bar panel; ⌥B, or Bar › Bar Text…, opens the panel with the keyboard there
+  - 1a: a named bar starts a new line, as before
+  - 2a: plain typing, no suggestions
+  - 3a: double-clicking a name above the tab opens it in the panel
+- Rules, as on the page: it names the cursor's bar; Return saves; Esc or clicking elsewhere changes nothing (the panel stays open); emptying it removes the name; one undo step; the sidebar and Go to follow; an existing marker keeps its colour; text the file can't hold is refused with a message.
+- Settled while building: Tab saves the name and goes to the next setting, as from the panel's other fields; a new marker is Guitar Pro's red in the file; spaces around a name are dropped. How names are drawn hasn't changed, so the existing snapshots cover it and there is no new one.
+- Tests first (`MarkerTests`; app `SectionNameTests`): add/edit/remove marker text on a bar; undoable; drawn above the bar; round-trips.
+- [x] Tests pass.
+- [x] MuseScore's MusicXML contains the marker (it garbles accented letters such as é; PyGuitarPro reads them correctly).
+- Prove: `scripts/test.sh MarkerTests` · `scripts/musescore-check.sh out/s42/written-soft-spot.gp5`
 
 **S4.3 Chord names**
 - Tests first (`ChordNameTests`):

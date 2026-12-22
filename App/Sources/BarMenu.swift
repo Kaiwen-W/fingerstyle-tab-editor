@@ -25,6 +25,7 @@ enum BarMenu {
         add("Insert Bar Before", #selector(Score.insertBarBefore(_:)), "\r", [.shift, .command])
         add("Delete Bar", #selector(Score.deleteBar(_:)), "\u{8}")
         menu.addItem(.separator())
+        add("Bar Text…", #selector(Score.editSectionName(_:)), "b", .option)
         add("Time Signature…", #selector(Score.editTimeSignature(_:)), "t")
         add("Key Signature…", #selector(Score.editKey(_:)), "k")
         add("Tempo…", #selector(Score.editTempo(_:)), "t", [.shift, .command])
@@ -62,6 +63,14 @@ extension ScoreViewController {
         edit(editor.setDoubleBar(bar?.hasDoubleBar != true, at: cursor))
     }
 
+    @objc func editSectionName(_ sender: Any?) { onEditBar?(.sectionName) }
+
+    /// A name above the tab was double-clicked.
+    func editSectionName(ofBar bar: Int) {
+        if cursor.bar != bar { cursor = cursorMap.moved(cursor, .firstMoment(ofBar: bar)) }
+        editSectionName(nil)
+    }
+
     @objc func editTimeSignature(_ sender: Any?) { onEditBar?(.timeSignature) }
     @objc func editKey(_ sender: Any?) { onEditBar?(.key) }
     @objc func editTempo(_ sender: Any?) { onEditBar?(.tempo) }
@@ -88,6 +97,7 @@ extension ScoreViewController {
     /// Those that open the bar panel at a setting; they work from inside the panel too.
     func handleBarPanelKey(_ key: KeyStroke) -> Bool {
         switch (key.key, key.modifiers) {
+        case (.character("b"), [.option]): editSectionName(nil)
         case (.character("t"), [.command]): editTimeSignature(nil)
         case (.character("k"), [.command]): editKey(nil)
         case (.character("t"), [.shift, .command]): editTempo(nil)
@@ -105,6 +115,7 @@ extension ScoreViewController {
     func edit(_ request: BarPanelViewController.Edit) -> Bool {
         let outcome =
             switch request {
+            case .sectionName(let name): editor.setSectionName(name, at: cursor)
             case .timeSignature(let beats, let unit):
                 editor.setTimeSignature(beats: beats, unit: unit, at: cursor)
             case .key(let sharps, let isMinor):
@@ -135,7 +146,8 @@ extension ScoreViewController {
         case #selector(toggleBarPanel(_:)):
             item.title = isBarPanelOpen?() == true ? "Hide Bar Panel" : "Show Bar Panel"
         case #selector(insertBarAfter(_:)), #selector(insertBarBefore(_:)),
-            #selector(editTimeSignature(_:)), #selector(editKey(_:)), #selector(editTempo(_:)),
+            #selector(editSectionName(_:)), #selector(editTimeSignature(_:)),
+            #selector(editKey(_:)), #selector(editTempo(_:)),
             #selector(editRepeatCount(_:)), #selector(editEndings(_:)),
             #selector(editDirections(_:)):
             break

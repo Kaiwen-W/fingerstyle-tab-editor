@@ -23,6 +23,8 @@ public struct BarSettings: Equatable, Sendable {
     public var bar: Int
     public var barCount: Int
     public var trackCount: Int
+    /// The section that starts here, as shown above the tab; nil when none does.
+    public var sectionName: String?
     public var beatsPerBar: Int
     public var beatUnit: Int
     public var timeSignatureChangesHere: Bool

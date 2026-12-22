@@ -130,6 +130,18 @@ public struct TabLayout: Sendable, Equatable {
 
     public var height: CGFloat { lines.last.map { $0.top + $0.height } ?? 0 }
 
+    /// The bar whose section name is drawn at a point.
+    public func namedBar(at point: CGPoint) -> Int? {
+        for line in lines {
+            for label in line.labels
+            where label.kind == .sectionName && label.frame.insetBy(dx: -3, dy: -4).contains(point)
+            {
+                return line.bars.last { $0.left <= label.frame.minX }?.index
+            }
+        }
+        return nil
+    }
+
     public func lineIndex(ofBar bar: Int) -> Int? {
         lines.firstIndex { line in line.bars.contains { $0.index == bar } }
     }
