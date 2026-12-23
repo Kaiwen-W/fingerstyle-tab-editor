@@ -134,6 +134,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             object: barLengths)
         // The tab has the keyboard from the start, so the arrow keys move the cursor.
         window.initialFirstResponder = score.scoreView
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(windowWillClose), name: NSWindow.willCloseNotification,
+            object: window)
         window.makeFirstResponder(score.scoreView)
     }
 
@@ -143,6 +146,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
         let name = document?.fileURL?.deletingPathExtension().lastPathComponent ?? displayName
         return SongOverview.windowTitle(of: header, fileName: name)
+    }
+
+    @objc private func windowWillClose(_ notification: Notification) {
+        score.playback.stop()
     }
 
     // MARK: The panel (S3.5, S3.7)

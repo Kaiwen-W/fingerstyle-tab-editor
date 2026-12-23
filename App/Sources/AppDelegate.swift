@@ -151,6 +151,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             KeyReplay.press(options.keys, in: window)
             window.layoutIfNeeded()
         }
+        if let seconds = options.playSeconds {
+            let player = StillPlayer()
+            player.position = seconds
+            controller.score.scoreView.isActive = true
+            controller.score.playback.player = player
+            controller.score.playback.toggle()
+        }
         try WindowSnapshot.write(window, to: url)
     }
 }

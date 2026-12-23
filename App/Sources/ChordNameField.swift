@@ -283,6 +283,7 @@ extension ScoreViewController {
 
     /// Where a name can go; the reason is in the status bar where it can't.
     func openChordField() {
+        playback.pauseToEdit()
         select(nil)
         editor.stopTyping()
         if let message = editor.chordNameRefusal(at: cursor) {

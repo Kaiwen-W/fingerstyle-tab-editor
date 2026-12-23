@@ -26,7 +26,7 @@ struct KeyStroke: Equatable {
 }
 
 extension KeyStroke {
-    /// Reads names like `right`, `opt+left`, `opt+cmd+right`, `tab`, `delete` (⌫),
+    /// Reads names like `right`, `opt+left`, `opt+cmd+right`, `tab`, `space`, `delete` (⌫),
     /// `forwarddelete` (⌦), `cmd+f` or `5`: modifiers
     /// (`cmd`, `opt`, `shift`, `ctrl`) joined by `+` to one key name or a single character.
     init?(name: String) {
@@ -57,6 +57,7 @@ extension KeyStroke {
         case "esc": key = .escape
         case "delete": key = .delete
         case "forwarddelete": key = .forwardDelete
+        case "space": key = .character(" ")
         default:
             guard last.count == 1, let character = last.first else { return nil }
             key = .character(character)

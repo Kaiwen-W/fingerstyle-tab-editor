@@ -664,8 +664,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh PlaybackTechniqueTests` · `scripts/tabtool events --played gp5-examples/soft-spot.gp5`
 
 **S5.4 Play/pause with a following cursor**
-- Tests first (`PlaybackCursorTests`): playback time maps to the right beat; start/stop/restart don't fail.
-- [ ] Tests pass.
+- **Your choices (2026-12-23)** from `out/s54/playback-designs.html` (made by Sonnet; https://claude.ai/artifact/5qmB5ir3rNi7RqQGnWpXQ6): **B plus 1c 2a 3a**.
+  - B: a slim play bar above the status bar, always there: back to start, play/pause, bar, time, and a line for the whole song with a tick where each section starts. S5.5's controls go at its right end.
+  - 1c: a thin blue line sweeps smoothly behind the numbers, and the sounding frets turn blue
+  - 2a: a new line of tab glides to the top, then the page holds still
+  - 3a: pausing leaves the cursor where the music stopped; ⇧Space goes back to where play was pressed
+- Rules: Space plays from the cursor. After the end it starts from the top. A clicked beat, an arrow to another beat, Go to and the song line go on from there; another string or voice lets it play on. Editing, selecting and boxes pause first. In a repeated bar it goes on from the time you are in, or the nearest one; the first beat of the song is always its start. Scrolling by hand stops the following until Space or a clicked beat. Reduce Motion steps from beat to beat. One window plays at a time; closing it or losing the headphones stops the sound. In a window under about 446 points high the play bar leaves its room to the tab.
+- Built from: `Sound/` in the engine (`GuitarRecordings`, `SoundCues`, `GuitarMixer`), `PlaybackPlaces`, `SweepLayout`; in the app `GuitarPlayer`, `PlaybackController`, `PlayBarView`, `PlayingMarker`, `PlayMenu`.
+- The recordings are read from the project's `SoundBanks/` (path set in project.yml) until S5.6 puts them in the app. Without them, playing says which one is missing.
+- Tests first (`PlaybackCursorTests`, `GuitarPlayerTests`, `GuitarMixerTests`, `PlaybackPlaceTests`, `SweepTests`): playback time maps to the right beat; start/stop/restart don't fail.
+- Measured (2026-12-23): mixing takes at most 0.2 ms of the 10.7 ms allowed (unoptimised build); following takes about 1.5 ms for each picture; against the approved clip of Soft Spot, loudness within 1.4 dB in every band.
+- [x] Tests pass (2026-12-23).
 - [ ] You confirm by ear and eye that it plays from the cursor and the view follows (manual check).
 - Prove: `scripts/test-app.sh`
 
@@ -771,6 +780,6 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 | S3.8 Right hand and track | M palm mute · L let ring · ⇧T tap · ⌥S slap · P pop · D brush down · U brush up · ⇧D rolled down · ⇧U rolled up · ⌥R rasgueado · F then 1–4 or T fretting-hand finger · ⇧F then P, I, M or A picking-hand finger (Esc cancels) · tuning… and capo…: menu |
 | S3.9 Select, copy, paste | ⇧← ⇧→ by beat · ⇧↑ ⇧↓ by string · ⇧⌥← ⇧⌥→ by bar · ⇧⌘← ⇧⌘→ to the line's start/end · ⇧⌘↑ ⇧⌘↓ to the song's start/end · ⌘B select the bar · ⌘A select all · ⌘C copy · ⌘X cut · ⌘V paste |
 | M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (⌘Return done · Esc cancel) |
-| M5 Playback | Space play/pause from the cursor · ⇧Space play from the start · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo · ⌘, settings (sound) |
+| M5 Playback | Space play/pause from the cursor · ⇧Space pause and go back to where play was pressed (S5.4) · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo · ⌘, settings (sound) |
 | M7 | ⇧⌘E export PDF |
 | M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe, T thumb slap or N nail snare |

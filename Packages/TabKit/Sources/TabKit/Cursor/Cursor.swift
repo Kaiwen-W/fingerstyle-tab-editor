@@ -173,6 +173,12 @@ public struct CursorMap: Sendable {
             bar: bar, tick: tick, string: string, voice: bars[bar].drawn[tick]?[string] ?? voice)
     }
 
+    /// The cursor at another moment, keeping its string and voice whatever is there: it follows
+    /// the music this way (S5.4).
+    public func following(_ cursor: TabCursor, bar: Int, tick: Int) -> TabCursor {
+        bars.indices.contains(bar) ? stay(cursor, bar: bar, tick: tick) : cursor
+    }
+
     /// Where `move` takes the cursor; the cursor itself when it can go no further.
     public func moved(_ cursor: TabCursor, _ move: CursorMove) -> TabCursor {
         guard bars.indices.contains(cursor.bar) else { return cursor }

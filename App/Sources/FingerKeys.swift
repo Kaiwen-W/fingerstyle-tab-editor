@@ -33,6 +33,7 @@ extension Finger {
 extension ScoreViewController {
     /// The next key is a finger of this hand; asking again for the same hand cancels.
     func askForFinger(of hand: Technique.Hand) {
+        playback.pauseToEdit()
         if view.window?.firstResponder !== scoreView {
             view.window?.makeFirstResponder(scoreView)
         }

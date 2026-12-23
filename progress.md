@@ -3,7 +3,7 @@
 _Last updated: 2026-12-23_
 
 ## Current milestone
-**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is decided (our own player) and S5.1 is committed (`aabd2f0`), S5.2 is committed (`87894d7`), S5.3 is committed; S5.4 has started (designs first).** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
+**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is decided (our own player) and S5.1 is committed (`aabd2f0`), S5.2 is committed (`87894d7`), S5.3 is committed (`a279a82`); S5.4 (play and pause with a following cursor) is committed; the user tried it and it all works.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -201,9 +201,16 @@ _Last updated: 2026-12-23_
 - Red first: `out/s53/red/`. Join check: `out/s53/referee.py`. Listening samples `out/s53/1-…8-….wav` (throwaway `out/s53/demo/`, `play.py`), approved by the user.
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 515 engine tests, 227 app passes (`out/s53/check.log`).
 
+### S5.4 — Play and pause with a following cursor (2026-12-23)
+- The user chose B, 1c 2a 3a (plan.md S5.4 has the rules, the parts and the measurements). Red first: `out/s54/red/`. Pictures: `out/s54/play-light.png`, `play-dark.png`, `paused-light.png`, `play-panel-dark.png`. The app's sound as a file: `out/s54/soft-spot.wav` (`tabtool sound`, without the room).
+- One older test changed because the feature now exists: the menu list in `MainMenuTests` has Play.
+- `swift format lint` crashes (exit 133) on `var (a, b): (T, T)` in a type that has its own `init`: write such variables out.
+- `scripts/check.sh`: `ALL CHECKS PASSED`, 539 engine tests, 260 app passes (`out/s54/check.log`).
+
 ## Next
 - Open from S5.3: does a slap also silence the ringing strings? They ring on for now.
-- S5.4, play and pause with a following cursor: started; the user picks a design first.
+- S5.4, play and pause with a following cursor: done; the user tried it in the real app and it all works (2026-12-23).
+- Unanswered: should a slap silence strings that are ringing? They ring on for now.
 - Optional later: MDM Acoustic Guitar (needs the user's Pianobook login) for real palm mutes and harmonics.
 - Your check for S5.0: listen to `out/s50/listen-1-built-in.wav` and `out/s50/listen-2-GeneralUser.wav`.
 - Your checks for S4.4 in the real app, on a copy of a song: ⌥L on the real keyboard, typing, ⌘Z in the box, pasting words from a web page, clicking notes while the box is open, ⌘Return, Esc, and ⌘F ⌘L.

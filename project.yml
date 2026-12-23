@@ -36,6 +36,8 @@ targets:
         CFBundleVersion: "1"
         LSMinimumSystemVersion: "27.0"
         NSPrincipalClass: NSApplication
+        # The guitar's recordings, which aren't in git (S5.6 puts them in the app).
+        TabEditorSoundBanks: $(SRCROOT)/SoundBanks
         # .gp5 files open as TabDocument. Viewer until editing arrives (M3).
         CFBundleDocumentTypes:
           - CFBundleTypeName: Guitar Pro 5 tab

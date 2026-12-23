@@ -62,6 +62,9 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// Positions are counted in whole parts of a tick, so tuplets never drift.
     private static let crotchet = 960 * BarCheck.parts
 
+    /// Nothing to play.
+    public init() {}
+
     public init(song: Song, track: Int) {
         guard song.tracks.indices.contains(track) else { return }
         order = PlaybackOrder.bars(of: song)
@@ -86,13 +89,15 @@ public struct PlaybackEvents: Equatable, Sendable {
 
     /// Seconds from the start of the song to a place in it (in crotchets).
     public func seconds(at place: Double) -> Double {
-        // The last tempo that starts by then.
-        var (low, high) = (0, tempos.count)
-        while low < high {
-            let middle = (low + high) / 2
-            if tempos[middle].start <= place { low = middle + 1 } else { high = middle }
-        }
-        return low == 0 ? 0 : tempoTimes[low - 1] + tempos[low - 1].seconds(to: place)
+        let last = tempos.partition { $0.start > place } - 1
+        return last < 0 ? 0 : tempoTimes[last] + tempos[last].seconds(to: place)
+    }
+
+    /// The place in the song at a moment, in crotchets.
+    func crotchets(at seconds: Double) -> Double {
+        let last = tempoTimes.partition { $0 > seconds } - 1
+        guard last >= 0 else { return 0 }
+        return tempos[last].start + (seconds - tempoTimes[last]) * Double(tempos[last].bpm) / 60
     }
 
     // MARK: Building the list
@@ -121,7 +126,7 @@ public struct PlaybackEvents: Equatable, Sendable {
         var isHeld = false
     }
 
-    private struct Place: Hashable {
+    private struct VoiceString: Hashable {
         var voice: Int
         var string: Int
     }
@@ -131,10 +136,10 @@ public struct PlaybackEvents: Equatable, Sendable {
     ) -> [Note] {
         let written = writtenNotes(of: track, lengths: lengths)
         var notes: [(start: Int, note: Note)] = []
-        var ringing: [Place: (index: Int, end: Int)] = [:]
+        var ringing: [VoiceString: (index: Int, end: Int)] = [:]
         for (bar, barStart) in zip(order, barStarts) {
             for item in written[bar] {
-                let place = Place(voice: item.note.voice, string: item.note.string)
+                let place = VoiceString(voice: item.note.voice, string: item.note.string)
                 let (start, end) = (barStart + item.start, barStart + item.end)
                 let part = Part(
                     source: item.source, start: crotchets(start), end: crotchets(end))
@@ -165,8 +170,8 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// Every bar's notes, timed from its start. A held note with nothing before it to hold, or on
     /// a string the guitar doesn't have, is left out.
     private static func writtenNotes(of track: Track, lengths: [Int]) -> [[Written]] {
-        var ringing: [Place: Written] = [:]
-        var joins: [Place: Source] = [:]
+        var ringing: [VoiceString: Written] = [:]
+        var joins: [VoiceString: Source] = [:]
         return lengths.enumerated().map { bar, length in
             guard track.measures.indices.contains(bar) else {
                 ringing = [:]
@@ -182,7 +187,7 @@ public struct PlaybackEvents: Equatable, Sendable {
                     let played = beat.status == 2 || end == start ? [] : beat.notes
                     for (position, stored) in played.enumerated() {
                         guard let value = stored.value else { continue }
-                        let place = Place(voice: voice, string: stored.string)
+                        let place = VoiceString(voice: voice, string: stored.string)
                         let source = Source(bar: bar, voice: voice, beat: index, note: position)
                         // As drawn: to the next note on its string, in the same bar or the next.
                         var joinedFrom = joins.removeValue(forKey: place)
@@ -283,5 +288,17 @@ extension Track {
         else { return nil }
         let pitch = Int(tuning[string - 1]) + Int(capo) + fret
         return (0...127).contains(pitch) ? pitch : nil
+    }
+}
+
+extension Array {
+    /// How many come before the first that `isAfter`, when all of those come last.
+    fileprivate func partition(_ isAfter: (Element) -> Bool) -> Int {
+        var (low, high) = (0, count)
+        while low < high {
+            let middle = (low + high) / 2
+            if isAfter(self[middle]) { high = middle } else { low = middle + 1 }
+        }
+        return low
     }
 }

@@ -8,6 +8,9 @@ let usage = """
            tabtool events <file.gp5>                        what playback plays, note by note
            tabtool events --bars <file.gp5>                 the bars in the order they are played
            tabtool events --played <file.gp5>               how the hands play them, with thumps and slaps
+           tabtool sound <file.gp5> --out <out.wav> [--from <seconds>] [--seconds <n>]
+                                                            what the app's guitar plays, without the
+                                                            room (needs the SoundBanks folder)
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -72,6 +75,13 @@ case "events":
             asPlayed
                 ? PlaybackPerformance.text(song, track: track)
                 : PlaybackEvents.text(song, track: track))
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+case "sound":
+    do {
+        try SoundCommand.run(Array(arguments.dropFirst(1)))
     } catch {
         fail("error: \(path): \(error)", code: 1)
     }

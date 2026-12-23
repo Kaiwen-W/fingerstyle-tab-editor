@@ -12,6 +12,9 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Melody | Thumb, at the left end of the status bar (S3.6).
     let voiceSwitch = VoiceSwitch()
     private let statusStrip = StatusStripView()
+    /// Play, pause and where the music is, above the status bar (S5.4).
+    let playBar = PlayBarView()
+    let playback = PlaybackController()
     /// The Go to box (⌘F), over the page.
     let goTo = GoToPanel()
     /// Asks for a grace note's fret (⇧G).
@@ -52,7 +55,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             }
             chordField.close(returningKeyboard: true)  // it belonged to the old place
             showCursor()
-            keepCursorInView()
+            if isMovingWithMusic {
+                onCursorBarChange?(cursor.bar)  // the page follows line by line
+            } else {
+                keepCursorInView()
+            }
         }
     }
     /// Seconds, to tell a quick second digit from a slow one (tests use their own).
@@ -60,6 +67,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Why the last edit couldn't be made; shown instead of the description until the cursor moves.
     private var statusMessage: String?
     private var isEditing = false
+    private var isMovingWithMusic = false
 
     /// Called with the song after every edit, undo and redo.
     var onSongChange: ((Song) -> Void)?
@@ -99,6 +107,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         cursorMap = CursorMap(song: song, track: track)
         cursor = cursorMap.start
         super.init(nibName: nil, bundle: nil)
+        playback.score = self
         goTo.search = GoTo(song: song, title: overview.title)
     }
 
@@ -131,10 +140,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         statusBar.allowsExpansionToolTips = true  // all of it, when the pointer rests on it
         voiceSwitch.target = self
         voiceSwitch.action = #selector(switchVoice(_:))
-        for view in [scrollView, statusStrip, voiceSwitch, statusBar, goTo] as [NSView] {
+        for view in [scrollView, playBar, statusStrip, voiceSwitch, statusBar, goTo] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         page.addSubview(scrollView)
+        page.addSubview(playBar)
         page.addSubview(statusStrip)
         statusStrip.addSubview(voiceSwitch)
         statusStrip.addSubview(statusBar)
@@ -146,7 +156,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             scrollView.topAnchor.constraint(equalTo: page.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: page.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: statusStrip.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: playBar.topAnchor),
+            playBar.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            playBar.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            playBar.bottomAnchor.constraint(equalTo: statusStrip.topAnchor),
+            playBarHeight,
             statusStrip.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             statusStrip.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             statusStrip.bottomAnchor.constraint(equalTo: page.bottomAnchor),
@@ -201,13 +215,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         }
         connectTuningBox()
         connectChordField()
+        connectPlayBar()
         showCursor()
     }
 
     // MARK: The cursor
 
     private func showCursor() {
-        scoreView.cursor = cursor
+        scoreView.cursor = playback.isPlaying ? nil : cursor
         scoreView.selected = selection.map {
             ScoreView.Selected(
                 spans: cursorMap.spans(of: $0), numbers: cursorMap.numbers(in: $0),
@@ -217,12 +232,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
-            statusMessage ?? lyricsPrompt ?? chordPrompt ?? waitingHand?.fingerPrompt
+            statusMessage ?? playback.status ?? lyricsPrompt ?? chordPrompt ?? waitingHand?
+            .fingerPrompt
             ?? selection.map(
                 cursorMap.status)
             ?? cursorMap.status(cursor)
             + (hint.map { " · type another digit within a moment for \($0)" } ?? "")
         statusBar.textColor = scoreView.isActive ? .labelColor : .secondaryLabelColor
+        playback.showPlace()
         onCursorShown?()
     }
 
@@ -254,7 +271,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         default:
             break
         }
-        if handleNoteKey(key) || handleTechniqueKey(key) || handleThumpKey(key)
+        if handlePlayKey(key) || handleNoteKey(key) || handleTechniqueKey(key)
+            || handleThumpKey(key)
             || handleChordKey(key) || handleLyricsKey(key) || handleBarKey(key)
         {
             return true
@@ -294,6 +312,10 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         guard let move else { return false }
         select(nil)  // even where the cursor can go no further
         cursor = cursorMap.moved(cursor, move)
+        switch move {
+        case .stringUp, .stringDown, .otherVoice, .voice: break  // the music plays on
+        default: playback.cursorWasPlaced()
+        }
         return true
     }
 
@@ -301,6 +323,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Selects this, or nothing, and moves the cursor there if it should go along.
     func select(_ new: TabSelection?, cursor place: TabCursor? = nil) {
+        if new != nil { playback.pauseToEdit() }
         guard new != nil || selection != nil else { return }
         editor.stopTyping()
         statusMessage = nil
@@ -356,6 +379,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     }
 
     func edit(_ outcome: EditOutcome) {
+        playback.pauseToEdit()
         waitingHand = nil
         statusMessage = outcome.message
         if outcome.changed { songChanged() }
@@ -367,6 +391,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         chordField.close(returningKeyboard: true)
         selection = nil
         cursorMap = CursorMap(song: editor.song, track: editor.track)
+        playback.songChanged()
         let structureChanged =
             scoreView.song.measureHeaders != editor.song.measureHeaders
             || scoreView.song.header != editor.song.header
@@ -422,6 +447,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         if chordField.restore() { return }  // first what is being typed
         chordField.close(returningKeyboard: true)
         guard let cursor = editor.undo() else { return }
+        playback.pauseToEdit()
         statusMessage = nil
         waitingHand = nil
         songChanged()
@@ -432,6 +458,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     @objc func redoEdit(_ sender: Any?) {
         if lyricsBox.isOpen { return lyricsBox.redo() }
         guard let cursor = editor.redo() else { return }
+        playback.pauseToEdit()
         statusMessage = nil
         waitingHand = nil
         songChanged()
@@ -460,7 +487,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             menuItem.title = editor.redoName.map { "Redo \($0)" } ?? "Redo"
             return editor.redoName != nil
         default:
-            return validateSelectionItem(menuItem) ?? validateNoteItem(menuItem)
+            return validatePlayItem(menuItem) ?? validateSelectionItem(menuItem)
+                ?? validateNoteItem(menuItem)
                 ?? validateVoiceItem(menuItem)
                 ?? validateThumpItem(menuItem) ?? validateChordItem(menuItem)
                 ?? validateLyricsItem(menuItem)
@@ -492,6 +520,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             cursor = cursorMap.cursor(
                 bar: target.bar, tick: target.tick, string: target.string, voice: cursor.voice)
         }
+        playback.cursorWasPlaced()
     }
 
     /// Go to: the bar's first moment, keeping the string, scrolled to and highlighted.
@@ -501,6 +530,29 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         cursor = cursorMap.moved(cursor, .firstMoment(ofBar: index))
         jump(toBar: index)
         onCursorBarChange?(index)
+        playback.cursorWasPlaced()
+    }
+
+    // MARK: Playing (S5.4; see PlaybackController)
+
+    /// What belongs to editing is put away.
+    func prepareToPlay() {
+        select(nil)
+        editor.stopTyping()
+        chordField.close(returningKeyboard: true)
+        stopAskingForFinger()
+    }
+
+    /// The cursor goes along with the music, on its string and in its voice.
+    func moveWithMusic(to place: TabCursor) {
+        isMovingWithMusic = true
+        cursor = place
+        isMovingWithMusic = false
+    }
+
+    /// The line being played goes to the top of the page.
+    func glide(toLineOf bar: Int) {
+        scroll(toBar: bar, animated: animatesScrolling, seconds: 0.35)
     }
 
     /// Scrolls just enough to show the cursor's whole line (the first line scrolls to the very
@@ -538,7 +590,23 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     private func scrollPage(down: Bool) {
         let visible = scrollView.documentVisibleRect
         let step = max(40, visible.height - 40)
+        playback.pageWasScrolledByHand()
         scroll(toPageY: visible.minY + (down ? step : -step), animated: false)
+    }
+
+    /// The least the page keeps: the tuning box has to fit on it.
+    private static let leastPage = TuningBox.size.height + 16
+    private lazy var playBarHeight = playBar.heightAnchor.constraint(
+        equalToConstant: PlayBarView.height)
+
+    /// In a very short window the play bar leaves its room to the page (Space still plays).
+    override func viewWillLayout() {
+        super.viewWillLayout()
+        let room = view.bounds.height - view.safeAreaInsets.top - 28
+        let fits = room - PlayBarView.height >= Self.leastPage
+        guard fits == playBar.isHidden else { return }
+        playBar.isHidden = !fits
+        playBarHeight.constant = fits ? PlayBarView.height : 0
     }
 
     private var hasScrolledToTop = false
@@ -556,6 +624,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Shows another guitar track.
     func show(_ track: SongOverview.GuitarTrack) {
+        playback.stop()
         tuningBox.close(returningKeyboard: true)
         chordField.close(returningKeyboard: true)
         waitingHand = nil
@@ -564,6 +633,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         editor = NoteEditor(song: editor.song, track: track.trackIndex)
         cursorMap = CursorMap(song: editor.song, track: track.trackIndex)
         statusMessage = nil
+        playback.songChanged()
         scoreView.show(track)
         cursor = cursorMap.start
         showCursor()
@@ -642,6 +712,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Scrolls the line holding `bar` (0-based) to the top and highlights the bar. The first line
     /// scrolls all the way up, so the song's title shows too.
     func jump(toBar bar: Int) {
+        playback.pageWasScrolledByHand()
         scroll(toBar: bar, animated: animatesScrolling)
         scoreView.flash(bar: bar)
     }
@@ -655,21 +726,21 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         scrollView.contentView.bounds.minY + scrollView.contentView.contentInsets.top
     }
 
-    private func scroll(toBar bar: Int, animated: Bool) {
+    private func scroll(toBar bar: Int, animated: Bool, seconds: Double = 0.25) {
         guard let lineTop = scoreView.lineTop(ofBar: bar) else { return }
         let isFirstLine = scoreView.layout.lineIndex(ofBar: bar) == 0
-        scroll(toPageY: isFirstLine ? 0 : lineTop - 8, animated: animated)
+        scroll(toPageY: isFirstLine ? 0 : lineTop - 8, animated: animated, seconds: seconds)
     }
 
     /// Puts page height `y` just below the toolbar (or as close as the page allows).
-    private func scroll(toPageY y: CGFloat, animated: Bool) {
+    private func scroll(toPageY y: CGFloat, animated: Bool, seconds: Double = 0.25) {
         let clip = scrollView.contentView
         let wanted = NSRect(
             origin: NSPoint(x: 0, y: y - clip.contentInsets.top), size: clip.bounds.size)
         let origin = clip.constrainBoundsRect(wanted).origin
         if animated {
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.25
+                context.duration = seconds
                 clip.animator().setBoundsOrigin(origin)
             }
         } else {

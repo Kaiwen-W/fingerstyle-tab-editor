@@ -266,6 +266,7 @@ extension ScoreViewController {
 
     /// Note › Lyrics (⌥L).
     @objc func editLyrics(_ sender: Any?) {
+        playback.pauseToEdit()
         select(nil)
         editor.stopTyping()
         if let message = editor.lyricsRefusal() {
@@ -397,6 +398,7 @@ extension ScoreViewController {
         cursor = place(of: note)
         jump(toBar: note.bar)
         onCursorBarChange?(note.bar)
+        playback.cursorWasPlaced()
     }
 }
 

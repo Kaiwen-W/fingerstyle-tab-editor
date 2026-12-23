@@ -30,12 +30,16 @@ public struct PlaybackPerformance: Equatable, Sendable {
     public struct Sound: Equatable, Sendable {
         /// 0-based.
         public var bar: Int
+        /// The beat it is written in, in ticks from its bar's start.
+        public var tick = 0
         public var voice: Int
         /// 1 = highest.
         public var string: Int
         public var fret: Int
         /// The MIDI note heard; not a whole number for some harmonics.
         public var pitch: Double
+        /// A harmonic is this overtone of its string (2 = an octave up); 1 for any other note.
+        public var overtone = 1
         /// 1–127, accents and ghost notes included.
         public var velocity: Int
         public var attack: Attack
@@ -73,10 +77,19 @@ public struct PlaybackPerformance: Equatable, Sendable {
 
     public private(set) var sounds: [Sound] = []
     public private(set) var hits: [Hit] = []
+    /// The notes as written, which this was made from.
+    public private(set) var events = PlaybackEvents()
+
+    /// Nothing to play.
+    public init() {}
+
+    /// For tests.
+    init(sounds: [Sound], hits: [Hit]) { (self.sounds, self.hits) = (sounds, hits) }
 
     public init(song: Song, track: Int) {
         guard song.tracks.indices.contains(track) else { return }
-        let events = PlaybackEvents(song: song, track: track)
+        events = PlaybackEvents(song: song, track: track)
+        let events = events
         let guitar = song.tracks[track]
         hits = Self.hits(in: guitar, events: events)
         let strings = Dictionary(
@@ -113,6 +126,8 @@ public struct PlaybackPerformance: Equatable, Sendable {
 
         var note: PlaybackEvents.Note
         var beat: Beat
+        /// Where the beat starts in its bar.
+        var tick: Int
         var parts: [Part]
         /// When its string is struck: later than written in a strum.
         var start: Double
@@ -127,6 +142,8 @@ public struct PlaybackPerformance: Equatable, Sendable {
             guard let first = note.parts.first else { return nil }
             self.note = note
             self.beat = beat(first.source)
+            tick = track.measures[first.source.bar].voices[first.source.voice]
+                .beats[..<first.source.beat].reduce(0) { $0 + $1.ticks }
             if note.isDead, self.beat.effects?.slap == 2 { return nil }
             parts = note.parts.map { part in
                 let beat = beat(part.source)
@@ -242,9 +259,11 @@ public struct PlaybackPerformance: Equatable, Sendable {
             case 3: .popped
             default: .plucked
             }
+        let (pitch, overtone) = pitch(of: played.note, effects?.harmonic, on: track)
         var sound = Sound(
-            bar: played.note.bar, voice: played.note.voice, string: played.note.string,
-            fret: played.note.fret, pitch: pitch(of: played.note, effects?.harmonic, on: track),
+            bar: played.note.bar, tick: played.tick, voice: played.note.voice,
+            string: played.note.string,
+            fret: played.note.fret, pitch: pitch, overtone: overtone,
             velocity: loudness(played.note.velocity, stored), attack: attack, tone: tone,
             isGrace: false, start: played.start, stop: played.end, isReplayed: false, bend: [])
         guard tone != .dead else { return sound }
@@ -342,7 +361,8 @@ public struct PlaybackPerformance: Equatable, Sendable {
         let isDead = grace.flags & 0x01 != 0
         let fret = min(99, Int(grace.fret))
         var sound = Sound(
-            bar: played.note.bar, voice: played.note.voice, string: played.note.string,
+            bar: played.note.bar, tick: played.tick, voice: played.note.voice,
+            string: played.note.string,
             fret: fret, pitch: Double(played.note.pitch + fret - played.note.fret),
             velocity: PlaybackEvents.velocity(Int8(clamping: grace.dynamic)), attack: .plucked,
             tone: isDead ? .dead : .normal, isGrace: true, start: start, stop: start + length,
@@ -366,37 +386,40 @@ public struct PlaybackPerformance: Equatable, Sendable {
 
     // MARK: Harmonics
 
+    /// What is heard, and which overtone of its string that is.
     private static func pitch(
         of note: PlaybackEvents.Note, _ harmonic: Harmonic?, on track: Track
-    ) -> Double {
-        let fretted = Double(note.pitch)
+    ) -> (pitch: Double, overtone: Int) {
+        var base = Double(note.pitch)
+        let overtone: Int
         switch harmonic {
         case .natural:
+            overtone = harmonicPart(fretsAbove: note.fret) ?? 1
             // Counted from the open string, or the capo.
-            guard let rise = harmonicRise(fretsAbove: note.fret) else { return fretted }
-            return fretted - Double(note.fret) + rise
+            if overtone > 1 { base -= Double(note.fret) }
         case .artificial(let semitone, let accidental, let octave):
             let open =
                 track.tuning.indices.contains(note.string - 1) ? track.tuning[note.string - 1] : 0
             let above = Harmonic.artificialFretsAbove(
                 semitone: semitone, accidental: accidental, octave: octave,
                 playedPitch: Int(open) + note.fret)
-            return fretted + (harmonicRise(fretsAbove: above) ?? 12)
+            overtone = harmonicPart(fretsAbove: above) ?? 2
         case .tapped(let touched):
-            return fretted + (harmonicRise(fretsAbove: Int(touched) - note.fret) ?? 12)
-        case .pinch: return fretted + 12
-        case .semi, nil: return fretted
+            overtone = harmonicPart(fretsAbove: Int(touched) - note.fret) ?? 2
+        case .pinch: overtone = 2
+        case .semi, nil: overtone = 1
         }
+        return (base + 12 * log2(Double(overtone)), overtone)
     }
 
     /// Touched where the string divides into 2 to 8 equal parts, each part sounds; nil when the
     /// fret isn't near such a point.
-    private static func harmonicRise(fretsAbove fret: Int) -> Double? {
+    private static func harmonicPart(fretsAbove fret: Int) -> Int? {
         guard fret > 0 else { return nil }
         for parts in 2...8 {
             for point in 1..<parts {
                 let place = -12 * log2(1 - Double(point) / Double(parts))
-                if abs(place - Double(fret)) < 0.35 { return 12 * log2(Double(parts)) }
+                if abs(place - Double(fret)) < 0.35 { return parts }
             }
         }
         return nil

@@ -63,7 +63,12 @@ extension ScoreViewController {
         edit(editor.setDoubleBar(bar?.hasDoubleBar != true, at: cursor))
     }
 
-    @objc func editSectionName(_ sender: Any?) { onEditBar?(.sectionName) }
+    @objc func editSectionName(_ sender: Any?) { openBarSetting(.sectionName) }
+
+    private func openBarSetting(_ row: BarPanelViewController.Row) {
+        playback.pauseToEdit()
+        onEditBar?(row)
+    }
 
     /// A name above the tab was double-clicked.
     func editSectionName(ofBar bar: Int) {
@@ -71,12 +76,12 @@ extension ScoreViewController {
         editSectionName(nil)
     }
 
-    @objc func editTimeSignature(_ sender: Any?) { onEditBar?(.timeSignature) }
-    @objc func editKey(_ sender: Any?) { onEditBar?(.key) }
-    @objc func editTempo(_ sender: Any?) { onEditBar?(.tempo) }
-    @objc func editRepeatCount(_ sender: Any?) { onEditBar?(.repeats) }
-    @objc func editEndings(_ sender: Any?) { onEditBar?(.endings) }
-    @objc func editDirections(_ sender: Any?) { onEditBar?(.directions) }
+    @objc func editTimeSignature(_ sender: Any?) { openBarSetting(.timeSignature) }
+    @objc func editKey(_ sender: Any?) { openBarSetting(.key) }
+    @objc func editTempo(_ sender: Any?) { openBarSetting(.tempo) }
+    @objc func editRepeatCount(_ sender: Any?) { openBarSetting(.repeats) }
+    @objc func editEndings(_ sender: Any?) { openBarSetting(.endings) }
+    @objc func editDirections(_ sender: Any?) { openBarSetting(.directions) }
     @objc func toggleBarPanel(_ sender: Any?) { onToggleBarPanel?() }
 
     /// The keys of the Bar menu (plan.md §5, S3.5). Returns false for any other key.

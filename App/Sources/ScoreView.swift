@@ -51,6 +51,10 @@ final class ScoreView: NSView {
             }
         }
     }
+    /// What is being played; nil when nothing is.
+    var playing: Playing? {
+        didSet { if playing != oldValue { redrawPlaying(from: oldValue) } }
+    }
     /// One block for each line of tab the selection reaches (page coordinates).
     var selectionFrames: [CGRect] { selectionBlocks.map(pageRect) }
     /// The word being written (S4.4).
@@ -286,7 +290,7 @@ final class ScoreView: NSView {
         return (left, right)
     }
 
-    private func pageRect(_ rect: CGRect) -> CGRect {
+    func pageRect(_ rect: CGRect) -> CGRect {
         CGRect(
             x: tabOrigin.x + rect.minX * zoom, y: tabOrigin.y + rect.minY * zoom,
             width: rect.width * zoom, height: rect.height * zoom)
@@ -416,6 +420,8 @@ final class ScoreView: NSView {
     override var acceptsFirstResponder: Bool { true }
 
     override func keyDown(with event: NSEvent) {
+        // Held down, Space doesn't play and pause again and again.
+        if event.isARepeat, event.charactersIgnoringModifiers == " " { return }
         if let key = KeyStroke(event: event), onKey?(key) == true { return }
         super.keyDown(with: event)
     }
@@ -497,9 +503,10 @@ final class ScoreView: NSView {
         drawBarTints()
         drawSelection(in: context)
         drawWrittenWord(in: context)
+        drawMarker(in: context)
         TabDrawing.draw(
             layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible,
-            highlight: selectedNumbers)
+            highlight: soundingNumbers ?? selectedNumbers)
         drawCursor(in: context)
         drawBarFlags()
         context.restoreGState()

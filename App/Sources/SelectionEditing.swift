@@ -159,10 +159,20 @@ extension ScoreView {
 
     private var selectionColor: NSColor { isActive ? .controlAccentColor : .secondaryLabelColor }
 
-    /// The selected numbers' colour: the accent, lightened in dark mode so it reads as text.
-    /// In the background they are drawn like the others.
+    /// The selected numbers in the accent colour. In the background they are drawn like the
+    /// others.
     var selectedNumbers: TabDrawing.Highlight? {
         guard let selected, !selected.numbers.isEmpty, isActive else { return nil }
+        let places = Dictionary(grouping: selected.numbers, by: \.bar)
+        return TabDrawing.Highlight(color: accentTextColor) { bar, note in
+            places[bar.index]?.contains {
+                $0.string == note.string && abs(bar.x(atTick: $0.tick) - note.frame.midX) < 0.5
+            } == true
+        }
+    }
+
+    /// The accent, lightened in dark mode so it reads as text.
+    var accentTextColor: CGColor {
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         var color = NSColor.controlAccentColor.cgColor
         effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -171,11 +181,6 @@ extension ScoreView {
                 (accent.blended(withFraction: isDark ? 0.3 : 0.15, of: isDark ? .white : .black)
                 ?? accent).cgColor
         }
-        let places = Dictionary(grouping: selected.numbers, by: \.bar)
-        return TabDrawing.Highlight(color: color) { bar, note in
-            places[bar.index]?.contains {
-                $0.string == note.string && abs(bar.x(atTick: $0.tick) - note.frame.midX) < 0.5
-            } == true
-        }
+        return color
     }
 }

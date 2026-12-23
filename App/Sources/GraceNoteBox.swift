@@ -122,6 +122,7 @@ final class GraceNoteBox: NSView, NSTextFieldDelegate {
 
 extension ScoreViewController {
     func openGraceBox() {
+        playback.pauseToEdit()
         placeGraceBox()
         graceBox.open()
     }

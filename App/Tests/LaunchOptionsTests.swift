@@ -84,6 +84,14 @@ import Testing
         }
     }
 
+    @Test func playingForScreenshots() throws {
+        #expect(try LaunchOptions.parse(["--play", "12.5"]).playSeconds == 12.5)
+        #expect(throws: LaunchOptions.ParseError.badTime("soon")) {
+            try LaunchOptions.parse(["--play", "soon"])
+        }
+        #expect(KeyStroke(name: "shift+space") == KeyStroke(.character(" "), .shift))
+    }
+
     @Test func rhythmStyleForScreenshots() throws {
         let options = try LaunchOptions.parse(["TabEditor", "--rhythm", "numbers"])
         #expect(options.rhythm == .onNumbers)

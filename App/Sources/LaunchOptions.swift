@@ -17,6 +17,8 @@ import TabRender
 ///     --new                     with --screenshot: a new song's window (as File › New makes)
 ///     --keys "right opt+right"  with --open or --new: press these keys in the song's window (after
 ///                               --zoom and --jump), then take the picture
+///     --play <seconds>          with --open or --new: after the keys, as it looks while playing at
+///                               this moment of the song (silently)
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -29,6 +31,7 @@ struct LaunchOptions: Equatable {
         case badRhythm(String)
         case badBarLengths(String)
         case badKey(String)
+        case badTime(String)
 
         var description: String {
             switch self {
@@ -40,6 +43,7 @@ struct LaunchOptions: Equatable {
                 "unknown rhythm style '\(value)' (use under, split or numbers)"
             case .badBarLengths(let value):
                 "unknown bar length style '\(value)' (use quiet or ruler)"
+            case .badTime(let value): "--play needs a number of seconds, not '\(value)'"
             case .badKey(let name):
                 "unknown key '\(name)' (use names like right, opt+left, cmd+down, tab or a "
                     + "single character)"
@@ -57,6 +61,7 @@ struct LaunchOptions: Equatable {
     var barLengths: BarLengthStyle?
     var keys: [KeyStroke] = []
     var newSong = false
+    var playSeconds: Double?
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -103,6 +108,13 @@ struct LaunchOptions: Equatable {
                 index += 1
             case "--new":
                 options.newSong = true
+            case "--play":
+                let text = try value(after: index, in: arguments, for: argument)
+                guard let seconds = Double(text), seconds >= 0, seconds.isFinite else {
+                    throw .badTime(text)
+                }
+                options.playSeconds = seconds
+                index += 1
             case "--keys":
                 let text = try value(after: index, in: arguments, for: argument)
                 let names = text.split(separator: " ").map(String.init)
