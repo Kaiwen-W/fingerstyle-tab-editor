@@ -59,13 +59,14 @@ final class GuitarPlayer: SoundPlaying {
     private let volume: Float
 
     init(folder: URL? = nil, volume: Float = 1) {
-        let set = Bundle.main.object(forInfoDictionaryKey: Self.folderKey) as? String ?? ""
-        self.folder = folder ?? URL(fileURLWithPath: set)
+        self.folder = folder ?? Self.recordingsFolder
         self.volume = volume
     }
 
-    /// Where the recordings are, set in project.yml (until S5.6 puts them in the app).
-    static let folderKey = "TabEditorSoundBanks"
+    /// The recordings in the app, put there when it is built (project.yml).
+    static var recordingsFolder: URL {
+        (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appendingPathComponent("Sounds")
+    }
 
     private struct Output {
         var engine: AVAudioEngine

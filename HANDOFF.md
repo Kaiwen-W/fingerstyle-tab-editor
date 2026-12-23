@@ -1,6 +1,6 @@
 # Tab Editor handoff · 22 December 2026 (M4 complete; next is S5.0)
 
-> **Update, later on 22 December:** S4.1–S4.4 are installed. The S5.0 spikes are done: our own player, with the Martin HD-28 and the user's thumps and slaps (plan.md S5.0b, S5.0c). S5.1–S5.3 are committed. S5.4 (B, 1c 2a 3a) is committed and the user has tried it; S5.5 (C, 1a + 1b, 2a, 3a + 3b) is committed. S5.6 is started. Sounds are in the git-ignored `SoundBanks/`. Sections 1, 2, 9 and 10 below are older than this.
+> **Update, later on 22 December:** S4.1–S4.4 are installed. The S5.0 spikes are done: our own player, with the Martin HD-28 and the user's thumps and slaps (plan.md S5.0b, S5.0c). S5.1–S5.3 are committed. S5.4 (B, 1c 2a 3a) is committed and the user has tried it; S5.5 (C, 1a + 1b, 2a, 3a + 3b) is committed. S5.6 (the recordings go into the app when it is built) is committed. It completes M5; next is S6.0, after asking. Sounds are in the git-ignored `SoundBanks/`. Sections 1, 2, 9 and 10 below are older than this.
 
 ## 1. Goal
 Start M5 Playback with **S5.0 Spike: audio scheduling** (plan.md §3, timebox half a day): play a hard-coded 4-bar event list through `AVAudioUnitSampler` with the built-in bank and GeneralUser GS, comparing `AVAudioSequencer` with our own scheduler on gapless looping, tempo change while playing and position for the cursor.

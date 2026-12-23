@@ -605,7 +605,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - **Your choice (2026-12-22): the Martin HD-28 with the playing rules, and your own thumps and slaps** (`references/thump-and-slap.m4a`, 4 of each, cut into `SoundBanks/My-guitar-hits/`; the same take never plays twice running). Heard together in `out/s50b/5-Martin-with-your-hits.wav`: your OK on the balance is still to come.
 - The playing rules to build in S5.3 (tried in `out/s50b/perform.py`): hammer-ons and pull-offs skip the pluck, slides glide over about 90 ms, let-ring and open strings ring until the string is played again, strums are spread across the strings, small variations in timing, loudness and tuning, neighbouring recordings alternate, softer notes are duller, and a little room sound. Not tried yet: bends, palm mute, dead notes, harmonics.
 - [x] You approved the balance (2026-12-22).
-- Still to settle before S5.6: how the sounds get into the installed app, since `SoundBanks/` isn't in git.
+- How the sounds get into the installed app: settled in S5.6.
 
 **S5.0c Spike: can the chosen sound be played live?** — measured 2026-12-22
 - Apple's sampler: sliding one note bends every note on that sampler (asked for E4 up 5 semitones; the E3 ringing with it moved about 5 too). It would need a sampler for each string, and more for joined notes and alternating takes.
@@ -692,10 +692,12 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh PracticeTests` · `scripts/test-app.sh`
 
 **S5.6 Sounds in the app** (was: choosing an .sf2, dropped 2026-12-22)
-- Decide how the recordings get into the installed app, since `SoundBanks/` isn't in git.
+- Decided (2026-12-23): building copies the 23 recordings from `SoundBanks/` into the app (3 MB, `Contents/Resources/Sounds`), which then no longer needs this project. They stay out of git (the repository is public). A clone without them still builds; pressing play says which recording is missing. `scripts/build-app.sh` refuses to install an app that lacks one; `--check` builds and checks without installing.
+- All files are checked before any is worked on, so a missing one is reported at once.
+- No design page: nothing on screen changes.
 - Tests first (`SoundLoadingTests`): the recordings load; if one is missing or damaged, the app says so and doesn't crash.
-- [ ] Tests pass; you confirm by ear in the installed app.
-- Prove: `scripts/test-app.sh`
+- [x] Tests pass (2026-12-23). [ ] You confirm by ear in the installed app.
+- Prove: `scripts/test-app.sh` · `scripts/build-app.sh --check`
 
 ### M6 — Standard notation (display-only)
 

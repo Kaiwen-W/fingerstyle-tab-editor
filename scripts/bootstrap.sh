@@ -21,4 +21,7 @@ if [[ ! -x tools/pygp/.venv/bin/python ]]; then
     python3 -m venv tools/pygp/.venv
 fi
 tools/pygp/.venv/bin/pip install --disable-pip-version-check -q -r tools/pygp/requirements.txt
+if [[ ! -d SoundBanks/Martin-HD28 || ! -d SoundBanks/My-guitar-hits ]]; then
+    echo "note: SoundBanks/ isn't here (it isn't in git), so the app will build but not play"
+fi
 echo "bootstrap OK"

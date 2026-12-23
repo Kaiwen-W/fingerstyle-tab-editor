@@ -27,7 +27,8 @@ public struct GuitarRecordings: Sendable {
         self.slaps = slaps
     }
 
-    /// Reads them from the project's `SoundBanks` folder.
+    /// Reads them from the project's `SoundBanks` folder or the app's copy. All files are checked
+    /// before the slow work begins.
     public init(folder: URL) throws(Failure) {
         let rate = Self.sampleRate
         func read(_ name: String) throws(Failure) -> WaveFile {
@@ -36,25 +37,29 @@ public struct GuitarRecordings: Sendable {
             else { throw Failure(file: name) }
             return file
         }
-        var notes: [Recording] = []
+        func hits(_ name: String) throws(Failure) -> [WaveFile] {
+            var files: [WaveFile] = []
+            for take in 1...4 { files.append(try read("My-guitar-hits/\(name)\(take).wav")) }
+            return files
+        }
+        var files: [WaveFile] = []
         for note in Self.martin {
-            let file = try read("Martin-HD28/MartinGM2_\(note.file)_1.wav")
+            files.append(try read("Martin-HD28/MartinGM2_\(note.file)_1.wav"))
+        }
+        let (thumps, slaps) = (try hits("thump"), try hits("slap"))
+        var notes: [Recording] = []
+        for (note, file) in zip(Self.martin, files) {
             let samples = Self.lasting(file, hold: note.hold, decay: note.decay)
             notes.append(
                 Recording(
                     pitch: Double(note.key) - Double(note.centsFlat) / 100, samples: samples,
                     level: Self.level(samples[...])))
         }
-        func hits(_ name: String) throws(Failure) -> [Recording] {
-            var hits: [Recording] = []
-            for take in 1...4 {
-                let file = try read("My-guitar-hits/\(name)\(take).wav")
-                hits.append(Recording(samples: file.samples, level: Self.loudest(file.samples)))
-            }
-            return hits
+        let hit = { (file: WaveFile) in
+            Recording(samples: file.samples, level: Self.loudest(file.samples))
         }
         self.init(
-            sampleRate: rate, notes: notes, thumps: try hits("thump"), slaps: try hits("slap"))
+            sampleRate: rate, notes: notes, thumps: thumps.map(hit), slaps: slaps.map(hit))
     }
 
     private static let sampleRate = 44_100.0

@@ -21,7 +21,24 @@ targets:
   TabEditor:
     type: application
     platform: macOS
-    sources: [App/Sources]
+    sources:
+      - App/Sources
+      # The guitar's recordings, copied into the app (S5.6). They aren't in git: without them the
+      # app still builds, and says which one is missing when it should play.
+      - path: SoundBanks/Martin-HD28
+        includes: ["*.wav"]
+        optional: true
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Sounds/Martin-HD28
+      - path: SoundBanks/My-guitar-hits
+        includes: ["*.wav"]
+        optional: true
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Sounds/My-guitar-hits
     dependencies:
       - package: TabKit
         product: TabKit
@@ -36,8 +53,6 @@ targets:
         CFBundleVersion: "1"
         LSMinimumSystemVersion: "27.0"
         NSPrincipalClass: NSApplication
-        # The guitar's recordings, which aren't in git (S5.6 puts them in the app).
-        TabEditorSoundBanks: $(SRCROOT)/SoundBanks
         # .gp5 files open as TabDocument. Viewer until editing arrives (M3).
         CFBundleDocumentTypes:
           - CFBundleTypeName: Guitar Pro 5 tab
