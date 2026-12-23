@@ -29,7 +29,10 @@ import Testing
         let file = try #require(menu.items.first { $0.title == "File" }?.submenu)
         #expect(
             file.items.map(\.title)
-                == ["New", "Open…", "Open Recent", "", "Close", "", "Save", "Save As…"])
+                == [
+                    "New", "Open…", "Open Recent", "", "Close", "", "Save", "Save As…", "",
+                    "Export as PDF…",
+                ])
         let new = try item("File", "New")
         #expect(new.action == #selector(NSDocumentController.newDocument(_:)))
         #expect(new.keyEquivalent == "n")
@@ -42,6 +45,10 @@ import Testing
         #expect(saveAs.action == #selector(NSDocument.saveAs(_:)))
         #expect(saveAs.keyEquivalent == "s")
         #expect(saveAs.keyEquivalentModifierMask == [.shift, .command])
+        let export = try item("File", "Export as PDF…")
+        #expect(export.action == #selector(DocumentWindowController.exportPDF(_:)))
+        #expect(export.keyEquivalent == "e")
+        #expect(export.keyEquivalentModifierMask == [.shift, .command])
     }
 
     @Test func editMenuUndoesAndRedoes() throws {

@@ -59,6 +59,11 @@ enum MainMenu {
         menu.addItem(
             withTitle: "Save As…", action: #selector(NSDocument.saveAs(_:)), keyEquivalent: "s"
         ).keyEquivalentModifierMask = [.shift, .command]
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Export as PDF…",
+            action: #selector(DocumentWindowController.exportPDF(_:)), keyEquivalent: "e"
+        ).keyEquivalentModifierMask = [.shift, .command]
         return menu
     }
 

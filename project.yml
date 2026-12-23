@@ -53,6 +53,10 @@ targets:
         CFBundleVersion: "1"
         LSMinimumSystemVersion: "27.0"
         NSPrincipalClass: NSApplication
+        # What the Mac says if it asks whether the app may use these folders.
+        NSDownloadsFolderUsageDescription: Tab Editor saves the PDFs you export there.
+        NSDesktopFolderUsageDescription: Tab Editor saves PDFs there when you choose it.
+        NSDocumentsFolderUsageDescription: Tab Editor saves PDFs there when you choose it.
         # .gp5 files open as TabDocument. Viewer until editing arrives (M3).
         CFBundleDocumentTypes:
           - CFBundleTypeName: Guitar Pro 5 tab

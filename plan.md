@@ -783,8 +783,18 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh PaginationTests` · `scripts/tabtool pdf gp5-examples/soft-spot.gp5 --out out/soft-spot.pdf`
 
 **S7.2 Export command**
+- Your choices (2026-12-23) from `out/s72/export-designs.html` (made by Sonnet; https://claude.ai/artifact/9MCjqiW5UqFNJAFk4rTWmg): **A plus 1a 2a 3b**:
+  - A: File › Export as PDF… (⇧⌘E) opens a box with the real pages (‹ Page 1 of 8 ›), the choices, the file's name and Cancel / Export; Return exports, Esc cancels
+  - 1a: afterwards a small message at the bottom of the window, "Saved No Punctuation.pdf to Downloads", with Show in Finder and Open; it goes away after a few seconds
+  - 2a: the choice "New sections: start on a new line / run on in the same line" is remembered, for all songs
+  - 3b: the box also lets you pick Tab or Staff + Tab for this PDF; it starts as the window is, and never changes the window
+- Always: the file goes to Downloads and never replaces one; changes not saved yet are in the PDF; exporting never changes the song; if it can't be saved, a message says why.
 - Tests first (`PDFExportTests`): Export PDF writes `~/Downloads/<title>.pdf`, then `<title> 2.pdf`…; never overwrites (tests use a temporary folder in place of Downloads); the choice between new sections on a new line or running on (design options first).
-- [ ] Tests pass; the exported file opens in Preview.
+- Built as chosen, plus: the choices for new sections are remembered when you export, not when you cancel; if the PDF can't be saved the box stays open and says why in red; letters a file name can't have (/ and :) become -, and very long titles are cut; the message stays 8 seconds or until you move on; ⇧⌘E waits while a box is open. A half-typed chord name isn't in the PDF.
+- [x] Tests pass (`PDFExportTests` 7, `ExportBoxTests` 21).
+- Your addition (2026-12-23), chosen from `out/s72b/save-designs.html` (made by Sonnet; https://claude.ai/artifact/P17zNeGxK8PG2ciQrbduR6): **A, 1b**. A "Save to" menu in the box: Downloads, Desktop, Documents, Other Folder…, with the file's name under it. It starts on Downloads the first time, then on the last folder you exported to, for all songs; if that folder is gone, Downloads.
+- [x] You approved the pictures (2026-12-23; `out/s72/`, `out/s72b/`).
+- [ ] Your check in the installed app: a real export opens in Preview, and Other Folder… works.
 - Prove: `scripts/test.sh PDFExportTests` · `scripts/test-app.sh`
 
 ### M8 — Dynamics, swing, more hits

@@ -22,6 +22,8 @@ import TabRender
 ///     --play <seconds>          with --open or --new: after the keys, as it looks while playing at
 ///                               this moment of the song, or of the loop (silently)
 ///     --practice                with --open or --new: with the practice controls open
+///     --export                  with --open or --new: the Export as PDF box instead of the window
+///                               (nothing is exported)
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -67,6 +69,7 @@ struct LaunchOptions: Equatable {
     var newSong = false
     var playSeconds: Double?
     var showsPracticeStrip = false
+    var showsExportBox = false
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -117,6 +120,8 @@ struct LaunchOptions: Equatable {
                 options.showsStaff = true
             case "--practice":
                 options.showsPracticeStrip = true
+            case "--export":
+                options.showsExportBox = true
             case "--play":
                 let text = try value(after: index, in: arguments, for: argument)
                 guard let seconds = Double(text), seconds >= 0, seconds.isFinite else {

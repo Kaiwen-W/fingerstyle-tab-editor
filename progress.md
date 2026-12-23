@@ -229,6 +229,7 @@ _Last updated: 2026-12-23_
 - Tests: `NotationRhythmTests`, plus a time limit with the staff in `PerformanceTests`. `scripts/check.sh`: `ALL CHECKS PASSED`, 617 engine tests in 46 suites, 292 app passes. Red first: `out/s62/red.log`.
 - The user approved three new pictures and three from S6.1 that now include rhythm.
 
+- S7.2 (approved by the user 2026-12-23; their check in the installed app is still open): File › Export as PDF… (⇧⌘E). A "Save to" menu picks the folder; the last one is remembered. Engine `PDFExport`; app `ExportBox`, `ExportPDF`, `ExportSetting`; `--export` for screenshots.
 ## Next
 - S6.3, techniques on the staff and the View switch (started 2026-12-23 with the user's yes): design options before any tests or code.
 - S5.6, sounds in the app: committed (plan.md S5.6). Red first: `out/s56/red/app.log`. The user's check: play in the installed app.

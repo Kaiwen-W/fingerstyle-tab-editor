@@ -20,10 +20,15 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     var isBarPanelOpen: Bool { isPanelOpen && sidePanel.tab == .bar }
     var isTechniquePanelOpen: Bool { isPanelOpen && sidePanel.tab != .bar }
     /// For the window title (note edits don't change it).
-    private let header: SongHeader
+    let header: SongHeader
     private let rhythmSetting: RhythmSetting
     private let techniqueSetting: TechniqueSetting
     private let barLengthSetting: BarLengthSetting
+    let exportSetting: ExportSetting
+    /// Where Export as PDF saves (tests use their own folder).
+    var exportPlace = ExportPlace.downloads
+    /// Open while a PDF is being made.
+    var exportBox: ExportBox?
 
     let zoomControl = NSSegmentedControl()
     /// Toolbar: Tab, or Staff + Tab.
@@ -36,8 +41,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     init(
         song: Song, overview: SongOverview, fileName: String,
         rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared,
-        barLengths: BarLengthSetting = .shared
+        barLengths: BarLengthSetting = .shared, exports: ExportSetting = .shared
     ) {
+        exportSetting = exports
         header = song.header
         rhythmSetting = rhythm
         techniqueSetting = techniques
@@ -158,6 +164,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     @objc private func windowWillClose(_ notification: Notification) {
         score.playback.stop()
+        closeExportBox()
     }
 
     // MARK: The panel (S3.5, S3.7)
@@ -254,7 +261,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         }
     }
 
-    private func focusTab() {
+    func focusTab() {
         window?.makeFirstResponder(score.scoreView)
     }
 
@@ -376,7 +383,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     /// Check the current display choices in View.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if menuItem.action == #selector(setRhythmStyle(_:)) {
+        if menuItem.action == #selector(exportPDF(_:)) {
+            return exportBox == nil && window?.attachedSheet == nil
+        } else if menuItem.action == #selector(setRhythmStyle(_:)) {
             let current = RhythmStyle.allCases.firstIndex(of: rhythmSetting.style)
             menuItem.state = menuItem.tag == current ? .on : .off
             return !techniqueSetting.showStaff

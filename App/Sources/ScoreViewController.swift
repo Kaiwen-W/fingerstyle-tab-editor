@@ -73,7 +73,12 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Seconds, to tell a quick second digit from a slow one (tests use their own).
     var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
     /// Why the last edit couldn't be made; shown instead of the description until the cursor moves.
-    private var statusMessage: String?
+    private var statusMessage: String? {
+        didSet { if statusMessage != oldValue { offer([]) } }
+    }
+    /// Beside a message that offers something to do, at the right end of the status bar.
+    let messageButtons = NSStackView()
+    private var messageActions: [MessageButton] = []
     private var isEditing = false
     private var isMovingWithMusic = false
 
@@ -149,7 +154,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         voiceSwitch.target = self
         voiceSwitch.action = #selector(switchVoice(_:))
         for view in [
-            scrollView, practiceStrip, playBar, statusStrip, voiceSwitch, statusBar, goTo,
+            scrollView, practiceStrip, playBar, statusStrip, voiceSwitch, statusBar, messageButtons,
+            goTo,
         ] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
@@ -160,6 +166,9 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         page.addSubview(statusStrip)
         statusStrip.addSubview(voiceSwitch)
         statusStrip.addSubview(statusBar)
+        messageButtons.spacing = 6
+        messageButtons.isHidden = true
+        statusStrip.addSubview(messageButtons)
         connectLyricsBox(in: page)
         page.addSubview(goTo)
         page.addSubview(graceBox)
@@ -185,7 +194,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             voiceSwitch.centerYAnchor.constraint(equalTo: statusStrip.centerYAnchor),
             statusBar.leadingAnchor.constraint(equalTo: voiceSwitch.trailingAnchor, constant: 10),
             statusBar.trailingAnchor.constraint(
-                lessThanOrEqualTo: statusStrip.trailingAnchor, constant: -14),
+                lessThanOrEqualTo: messageButtons.leadingAnchor, constant: -4),
+            messageButtons.trailingAnchor.constraint(
+                equalTo: statusStrip.trailingAnchor, constant: -10),
+            messageButtons.centerYAnchor.constraint(equalTo: statusStrip.centerYAnchor),
+
             statusBar.centerYAnchor.constraint(equalTo: statusStrip.centerYAnchor, constant: 0.5),
             goTo.topAnchor.constraint(equalTo: scrollView.topAnchor),
             goTo.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
@@ -433,8 +446,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     }
 
     /// Shows `text` in the status bar for `seconds`, or until the cursor moves.
-    func showMessage(_ text: String, seconds: Double) {
+    struct MessageButton {
+        var title: String
+        var action: () -> Void
+    }
+
+    func showMessage(_ text: String, seconds: Double, buttons: [MessageButton] = []) {
         statusMessage = text
+        offer(buttons)
         showCursor()
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
@@ -442,6 +461,27 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             statusMessage = nil
             showCursor()
         }
+    }
+
+    /// The buttons beside the message; they go when it goes.
+    private func offer(_ buttons: [MessageButton]) {
+        messageActions = buttons
+        for view in messageButtons.arrangedSubviews { view.removeFromSuperview() }
+        for (index, button) in buttons.enumerated() {
+            let view = NSButton(
+                title: button.title, target: self, action: #selector(messageButtonPressed))
+            view.controlSize = .small
+            view.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            view.refusesFirstResponder = true  // the tab keeps the keyboard
+            view.tag = index
+            messageButtons.addArrangedSubview(view)
+        }
+        messageButtons.isHidden = buttons.isEmpty
+    }
+
+    @objc private func messageButtonPressed(_ sender: NSButton) {
+        guard messageActions.indices.contains(sender.tag) else { return }
+        messageActions[sender.tag].action()
     }
 
     /// Moves the cursor for an edit, without ending a half-typed fret.

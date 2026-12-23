@@ -164,6 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.score.playback.player = player
             controller.score.playback.toggle()
         }
+        if options.showsExportBox {
+            controller.exportPDF(nil)
+            guard let box = controller.exportBox?.window else { throw ScreenshotError.noWindow }
+            try WindowSnapshot.write(box, to: url, backdrop: .windowBackgroundColor)
+            return
+        }
         try WindowSnapshot.write(window, to: url)
     }
 }

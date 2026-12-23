@@ -94,6 +94,11 @@ import Testing
         #expect(KeyStroke(name: "shift+space") == KeyStroke(.character(" "), .shift))
     }
 
+    @Test func exportBoxForScreenshots() throws {
+        #expect(try LaunchOptions.parse(["TabEditor", "--export"]).showsExportBox)
+        #expect(try !LaunchOptions.parse(["TabEditor"]).showsExportBox)
+    }
+
     @Test func staffForScreenshots() throws {
         #expect(try LaunchOptions.parse(["TabEditor", "--staff"]).showsStaff)
         #expect(try !LaunchOptions.parse(["TabEditor"]).showsStaff)
