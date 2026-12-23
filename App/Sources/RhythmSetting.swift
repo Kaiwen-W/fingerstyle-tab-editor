@@ -5,7 +5,7 @@ import TabRender
 /// between launches (never written into .gp5 files). Melody above, thumb below until changed.
 @MainActor
 final class RhythmSetting {
-    static let shared = RhythmSetting(defaults: .standard)
+    static let shared = RhythmSetting(defaults: AppSettings.store)
     /// Posted (object: the setting) when the style changes, so every open window follows.
     static let didChange = Notification.Name("RhythmSettingDidChange")
 

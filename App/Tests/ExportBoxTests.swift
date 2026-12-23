@@ -160,24 +160,31 @@ import Testing
         #expect(try self.box(controller).staffSwitch.selectedSegment == 0)
     }
 
-    /// 2a: the last one used, for all songs.
-    @Test func theSectionChoiceIsRememberedOnceUsed() throws {
+    /// S7.3, 1a: it starts as the window is, and a change is for this PDF only.
+    @Test func theSectionChoiceStartsAsTheWindowIsAndLeavesItAlone() throws {
         defer { tidy() }
         let controller = try open(staff: true)
         var box = try box(controller)
-        box.runOnButton.performClick(nil)
-        #expect(box.newLineButton.state == .off && box.runOnButton.state == .on)
-        box.cancelButton.performClick(nil)
-        #expect(!ExportSetting(defaults: defaults).sectionsRunOn)
-        box = try self.box(controller)
         #expect(box.newLineButton.state == .on)
         box.runOnButton.performClick(nil)
+        #expect(box.newLineButton.state == .off && box.runOnButton.state == .on)
         box.exportButton.performClick(nil)
-        #expect(ExportSetting(defaults: defaults).sectionsRunOn)
         #expect(try pdf("No Punctuation.pdf").pageCount == 6)
-        let other = try self.box(try open(TestFiles.softSpot))
-        #expect(other.runOnButton.state == .on && other.newLineButton.state == .off)
-        #expect(other.pageLabel.stringValue == "Page 1 of 4")
+        #expect(!TechniqueSetting(defaults: defaults).sectionsRunOn)
+        #expect(controller.score.tabStyle.sectionsStartLines)
+        box = try self.box(controller)
+        #expect(box.newLineButton.state == .on)
+        #expect(box.pageLabel.stringValue == "Page 1 of 8")
+        box.cancelButton.performClick(nil)
+        // The window running on, the box starts so too.
+        controller.score.tabStyle.sectionsStartLines = false
+        box = try self.box(controller)
+        #expect(box.newLineButton.state == .off && box.runOnButton.state == .on)
+        #expect(box.pageLabel.stringValue == "Page 1 of 6")
+        box.newLineButton.performClick(nil)
+        box.exportButton.performClick(nil)
+        #expect(try pdf("No Punctuation 2.pdf").pageCount == 8)
+        #expect(!controller.score.tabStyle.sectionsStartLines)
     }
 
     @Test func cancelAndEscSaveNothing() throws {
@@ -341,7 +348,7 @@ import Testing
         #expect(
             box.errorLabel.stringValue
                 == "The PDF wasn’t saved: the Downloads folder can’t be found.")
-        #expect(!ExportSetting(defaults: defaults).sectionsRunOn)
+        #expect(ExportSetting(defaults: defaults).folder == nil)
         for (name, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             box.window.appearance = NSAppearance(named: look)
             try WindowSnapshot.write(box.window, to: TestFiles.url("out/s72/error-\(name).png"))

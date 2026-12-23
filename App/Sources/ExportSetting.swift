@@ -1,10 +1,13 @@
 import Foundation
 
-/// How the last PDF started its new sections and where it went, remembered for all songs (S7.2).
-/// Set only when a PDF has been exported.
+/// Where PDFs go, remembered for all songs (S7.2): the folder last exported to, or chosen in the
+/// settings.
 @MainActor
 final class ExportSetting {
-    static let shared = ExportSetting(defaults: .standard)
+    static let shared = ExportSetting(defaults: AppSettings.store)
+
+    /// Posted (object: the setting) when it changes.
+    static let didChange = Notification.Name("ExportSettingDidChange")
 
     private let defaults: UserDefaults
 
@@ -12,15 +15,12 @@ final class ExportSetting {
         self.defaults = defaults
     }
 
-    /// The folder last exported to.
     var folder: URL? {
         get { defaults.string(forKey: "pdfFolder").map { URL(filePath: $0) } }
-        set { defaults.set(newValue?.path, forKey: "pdfFolder") }
-    }
-
-    /// New sections run on in the same line instead of starting on a new one.
-    var sectionsRunOn: Bool {
-        get { defaults.bool(forKey: "pdfSectionsRunOn") }
-        set { defaults.set(newValue, forKey: "pdfSectionsRunOn") }
+        set {
+            guard newValue?.path != folder?.path else { return }
+            defaults.set(newValue?.path, forKey: "pdfFolder")
+            NotificationCenter.default.post(name: Self.didChange, object: self)
+        }
     }
 }

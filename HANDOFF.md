@@ -51,7 +51,7 @@ M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab shar
 - zsh: unmatched globs abort; `ls` is aliased (`command ls`); the zoxide notice is harmless.
 
 ## 9. Next steps
-1. S7.1 and S7.2 are done, pushed and installed: ask before M8. The user still has to try a real export and Other Folder…. 
+1. S7.3 (View › New Sections), S7.4 (View › Appearance) and S7.5 (Settings…, ⌘,) are approved and committed. S7.1 and S7.2 are done, pushed and installed: ask before M8. The user still has to try a real export and Other Folder…. 
 2. Fix anything the user reports by ear about S5.5 or S5.6 first, starting with a failing test.
 
 ## 10. Questions for the user

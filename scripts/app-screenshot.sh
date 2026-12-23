@@ -14,6 +14,7 @@
 #   --keys:      then press these keys in the window (names as in plan.md §5: right, opt+left,
 #                cmd+down, tab, cmd+f, return, esc, or a single character), e.g. "cmd+f 2 5"
 #   --play:      as it looks while playing at this second of the song (silently)
+#   --sections:  new sections on a new line ("newline", as without it) or running on ("flow")
 #   --staff:     with the staff above the tab (without it, the tab alone)
 #   --practice:  with the practice controls open (loop with --keys "cmd+l")
 #   --export:    the Export as PDF box instead of the window (nothing is exported)
@@ -45,7 +46,7 @@ elif [[ $# -ge 1 ]]; then
         extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
     fi
     shift
-    while [[ ${1:-} == --practice || ${1:-} == --export || ${1:-} == --staff || ( $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --bar-lengths || $1 == --keys || $1 == --play ) ) ]]; do
+    while [[ ${1:-} == --practice || ${1:-} == --export || ${1:-} == --staff || ( $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --sections || $1 == --bar-lengths || $1 == --keys || $1 == --play ) ) ]]; do
         if [[ $1 == --practice || $1 == --staff || $1 == --export ]]; then
             extra+=("$1")
             shift

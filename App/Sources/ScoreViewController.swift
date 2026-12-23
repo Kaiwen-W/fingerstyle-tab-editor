@@ -80,6 +80,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let messageButtons = NSStackView()
     private var messageActions: [MessageButton] = []
     private var isEditing = false
+    /// The bar the page last scrolled to by itself, until it is scrolled on.
+    private var sentTo: (bar: Int, hasArrived: Bool)?
     private var isMovingWithMusic = false
 
     /// Called with the song after every edit, undo and redo.
@@ -785,9 +787,16 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         scoreView.flash(bar: bar)
     }
 
-    /// The first bar of the line at the top of the visible page.
+    /// The bar at the top of the visible page: the one the page was sent to while its line is
+    /// there (a section can start in the middle of a line), otherwise the line's first.
     var topBar: Int? {
-        scoreView.firstBar(atY: visibleTop + 12)
+        let first = scoreView.firstBar(atY: visibleTop + 12)
+        guard let first, let sentTo, isSameLine(first, sentTo.bar) else { return first }
+        return sentTo.bar
+    }
+
+    private func isSameLine(_ one: Int, _ other: Int) -> Bool {
+        scoreView.layout.lineIndex(ofBar: one) == scoreView.layout.lineIndex(ofBar: other)
     }
 
     private var visibleTop: CGFloat {
@@ -796,6 +805,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     private func scroll(toBar bar: Int, animated: Bool, seconds: Double = 0.25) {
         guard let lineTop = scoreView.lineTop(ofBar: bar) else { return }
+        sentTo = (bar, false)
         let isFirstLine = scoreView.layout.lineIndex(ofBar: bar) == 0
         scroll(toPageY: isFirstLine ? 0 : lineTop - 8, animated: animated, seconds: seconds)
     }
@@ -818,7 +828,16 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     }
 
     @objc private func didScroll(_ notification: Notification) {
-        if let bar = topBar { onTopBarChange?(bar) }
+        guard let bar = topBar else { return }
+        // Once it has been there, scrolling on ends it.
+        if let sent = sentTo {
+            if isSameLine(bar, sent.bar) {
+                sentTo?.hasArrived = true
+            } else if sent.hasArrived {
+                sentTo = nil
+            }
+        }
+        onTopBarChange?(bar)
     }
 }
 

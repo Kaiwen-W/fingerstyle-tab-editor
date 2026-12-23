@@ -132,6 +132,10 @@ import Testing
         let appMenu = try #require(menu.items.first?.submenu)
         let quit = try #require(appMenu.items.first { $0.title == "Quit Tab Editor" })
         #expect(quit.keyEquivalent == "q")
+        #expect(appMenu.items.prefix(4).map(\.title) == ["About Tab Editor", "", "Settings…", ""])
+        let settings = appMenu.items[2]
+        #expect(settings.action == #selector(AppDelegate.showSettings(_:)))
+        #expect(settings.keyEquivalent == "," && settings.keyEquivalentModifierMask == .command)
     }
 
     @Test func openRecentListsRecentFilesThenClearMenu() throws {

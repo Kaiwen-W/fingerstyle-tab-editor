@@ -25,6 +25,10 @@ enum MainMenu {
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(
+            withTitle: "Settings…", action: #selector(AppDelegate.showSettings(_:)),
+            keyEquivalent: ",")
+        menu.addItem(.separator())
+        menu.addItem(
             withTitle: "Hide Tab Editor", action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h")
         menu.addItem(
@@ -117,6 +121,14 @@ enum MainMenu {
         }
         menu.addItem(withTitle: "Rhythm", action: nil, keyEquivalent: "").submenu = rhythm
         menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: "New Sections"))
+        for (tag, title) in DocumentWindowController.newSectionTitles.enumerated() {
+            menu.addItem(
+                withTitle: title, action: #selector(DocumentWindowController.setNewSections(_:)),
+                keyEquivalent: ""
+            ).tag = tag
+        }
+        menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: "Bar Lengths"))
         for (tag, style) in BarLengthStyle.allCases.enumerated() {
             menu.addItem(
@@ -127,7 +139,7 @@ enum MainMenu {
         }
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: "Tap, Slap & Pop"))
-        for (tag, title) in ["Full words", "Boxed initials"].enumerated() {
+        for (tag, title) in DocumentWindowController.hitTitles.enumerated() {
             menu.addItem(
                 withTitle: title, action: #selector(DocumentWindowController.setHitStyle(_:)),
                 keyEquivalent: ""
@@ -137,6 +149,15 @@ enum MainMenu {
         menu.addItem(
             withTitle: "Show Fingering on Tab",
             action: #selector(DocumentWindowController.toggleTabFingering(_:)), keyEquivalent: "")
+        menu.addItem(.separator())
+        let appearance = NSMenu(title: "Appearance")
+        for (tag, style) in AppearanceStyle.allCases.enumerated() {
+            appearance.addItem(
+                withTitle: style.title, action: #selector(AppDelegate.setAppearanceStyle(_:)),
+                keyEquivalent: ""
+            ).tag = tag
+        }
+        menu.addItem(withTitle: "Appearance", action: nil, keyEquivalent: "").submenu = appearance
         menu.addItem(.separator())
         let zoomIn = #selector(DocumentWindowController.zoomIn(_:))
         menu.addItem(withTitle: "Zoom In", action: zoomIn, keyEquivalent: "+")

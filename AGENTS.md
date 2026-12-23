@@ -7,7 +7,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 ## Commands
 - Setup on a fresh clone: `scripts/bootstrap.sh`
 - Run the app: `scripts/run.sh`
-- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] [--rhythm under|split|numbers] [--staff] [--practice] [--export] [--play 31.2] | --recent file.gp5…]`, then open the PNG
+- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] [--rhythm under|split|numbers] [--staff] [--sections newline|flow] [--practice] [--export] [--play 31.2] | --recent file.gp5…]`, then open the PNG
 - Build and install the app to `~/Applications/Tab Editor.app`: `scripts/build-app.sh` (needs `SoundBanks/`; `--check` only builds and checks)
 - Test one engine suite: `scripts/test.sh <SuiteName>` (add `--release` for performance tests)
 - App tests: `scripts/test-app.sh`

@@ -99,6 +99,15 @@ import Testing
         #expect(try !LaunchOptions.parse(["TabEditor"]).showsExportBox)
     }
 
+    @Test func sectionsForScreenshots() throws {
+        #expect(try LaunchOptions.parse(["--sections", "flow"]).sectionsRunOn)
+        #expect(try !LaunchOptions.parse(["--sections", "newline"]).sectionsRunOn)
+        #expect(try !LaunchOptions.parse([]).sectionsRunOn)
+        #expect(throws: LaunchOptions.ParseError.badSections("both")) {
+            try LaunchOptions.parse(["--sections", "both"])
+        }
+    }
+
     @Test func staffForScreenshots() throws {
         #expect(try LaunchOptions.parse(["TabEditor", "--staff"]).showsStaff)
         #expect(try !LaunchOptions.parse(["TabEditor"]).showsStaff)

@@ -9,9 +9,9 @@ struct ExportPlace {
     var folder: URL
     var reveal: (URL) -> Void
     var open: (URL) -> Void
-    /// Always offered in the box's menu.
+    /// Always offered in the menu.
     var common: [URL] = []
-    /// Asks for another folder over the box; nil when cancelled.
+    /// Asks for another folder over a window; nil when cancelled.
     var choose: (NSWindow, URL, @escaping (URL?) -> Void) -> Void = { _, _, done in done(nil) }
 
     static let downloads = ExportPlace(
@@ -29,6 +29,16 @@ struct ExportPlace {
             panel.prompt = "Choose"
             panel.beginSheetModal(for: window) { done($0 == .OK ? panel.url : nil) }
         })
+
+    /// The last folder used, if it is still there.
+    func start(after last: URL?) -> URL {
+        var isFolder: ObjCBool = false
+        guard let last,
+            FileManager.default.fileExists(atPath: last.path, isDirectory: &isFolder),
+            isFolder.boolValue
+        else { return folder }
+        return last
+    }
 }
 
 /// File › Export as PDF… (S7.2). The song and the window stay as they are.
@@ -42,12 +52,12 @@ extension DocumentWindowController {
             ExportBox.Source(
                 song: score.song, track: score.editor.track, fileName: songFileName,
                 style: score.tabStyle, rhythm: score.rhythm),
-            sectionsRunOn: exportSetting.sectionsRunOn, usualFolders: exportPlace.common,
-            folder: startFolder)
+            usualFolders: exportPlace.common,
+            folder: exportPlace.start(after: exportSetting.folder))
         let title = exportTitle
         box.fileName = { PDFExport.nextFile(title: title, in: $0).lastPathComponent }
         box.show(folder: box.folder)
-        box.chooseFolder = { [weak self, weak box] folder, done in
+        box.folderPopUp.chooseFolder = { [weak self, weak box] folder, done in
             guard let self, let box else { return }
             exportPlace.choose(box.window, folder, done)
         }
@@ -55,16 +65,6 @@ extension DocumentWindowController {
         box.onExport = { [weak self] in self?.export() }
         exportBox = box
         window.beginSheet(box.window)
-    }
-
-    /// The last folder exported to, if it is still there.
-    private var startFolder: URL {
-        var isFolder: ObjCBool = false
-        guard let last = exportSetting.folder,
-            FileManager.default.fileExists(atPath: last.path, isDirectory: &isFolder),
-            isFolder.boolValue
-        else { return exportPlace.folder }
-        return last
     }
 
     private var songFileName: String {
@@ -106,7 +106,6 @@ extension DocumentWindowController {
             box.showError("The PDF wasn’t saved: \(reason)")
             return
         }
-        exportSetting.sectionsRunOn = box.sectionsRunOn
         exportSetting.folder = folder
         closeExportBox()
         let use = { [weak self] (action: (ExportPlace) -> (URL) -> Void) in

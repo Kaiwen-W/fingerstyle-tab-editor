@@ -4,7 +4,7 @@ import TabRender
 /// Display preferences shared by all song windows. The GP5 song stays unchanged.
 @MainActor
 final class TechniqueSetting {
-    static let shared = TechniqueSetting(defaults: .standard)
+    static let shared = TechniqueSetting(defaults: AppSettings.store)
     static let didChange = Notification.Name("TechniqueSettingDidChange")
 
     private let defaults: UserDefaults
@@ -29,11 +29,18 @@ final class TechniqueSetting {
         set { set(newValue, for: "showStaff") }
     }
 
+    /// New sections run on in the same line instead of starting on a new one (S7.3).
+    var sectionsRunOn: Bool {
+        get { defaults.bool(forKey: "sectionsRunOn") }
+        set { set(newValue, for: "sectionsRunOn") }
+    }
+
     var style: TabStyle {
         var style = TabStyle.standard
         style.boxedHits = boxedHits
         style.showTabFingering = showTabFingering
         style.showNotation = showStaff
+        style.sectionsStartLines = !sectionsRunOn
         return style
     }
 

@@ -1,7 +1,6 @@
 import AppKit
 import TabKit
 import TabRender
-import UniformTypeIdentifiers
 
 /// The box File › Export as PDF… opens over the song's window (S7.2, look A): the pages as they
 /// will be on the left, the choices for this PDF on the right. It only shows and asks; saving is
@@ -14,7 +13,7 @@ final class ExportBox: NSObject {
         var track: Int
         /// Stands in for a missing title.
         var fileName: String
-        /// As the window is; the box's two choices replace `showNotation` and
+        /// As the window is, and so the box starts; the box's two choices replace `showNotation` and
         /// `sectionsStartLines`.
         var style: TabStyle
         var rhythm: RhythmStyle
@@ -33,12 +32,14 @@ final class ExportBox: NSObject {
         ["Tab", "Staff + Tab"], segmentWidth: 92, label: "Show",
         toolTip: "For this PDF only; the window stays as it is")
     let newLineButton = NSButton(
-        radioButtonWithTitle: "Start on a new line", target: nil, action: nil)
+        radioButtonWithTitle: DocumentWindowController.newSectionTitles[0], target: nil, action: nil
+    )
     let runOnButton = NSButton(
-        radioButtonWithTitle: "Run on in the same line", target: nil, action: nil)
+        radioButtonWithTitle: DocumentWindowController.newSectionTitles[1], target: nil, action: nil
+    )
     let fileLabel = NSTextField(wrappingLabelWithString: "")
     /// Save to: the usual folders, one of your own, and Other Folder….
-    let folderPopUp = NSPopUpButton()
+    let folderPopUp: FolderPopUp
     /// Why the PDF couldn't be saved.
     let errorLabel = NSTextField(wrappingLabelWithString: "")
     let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
@@ -46,8 +47,6 @@ final class ExportBox: NSObject {
 
     /// The free name for this PDF in a folder.
     var fileName: ((URL) -> String)?
-    /// Asks for another folder, starting from this one; nil when cancelled.
-    var chooseFolder: ((URL, @escaping (URL?) -> Void) -> Void)?
     var onExport: (() -> Void)?
     var onCancel: (() -> Void)?
 
@@ -55,21 +54,18 @@ final class ExportBox: NSObject {
     private(set) var pages: PageLayout
     private var page = 0
     /// Where the PDF will be saved.
-    private(set) var folder: URL
-    private var usualFolders: [URL] = []
-    /// One picked with Other Folder…, or remembered; it stays in the menu.
-    private var ownFolder: URL?
-    var sectionsRunOn: Bool { runOnButton.state == .on }
+    var folder: URL { folderPopUp.folder }
+    private var sectionsRunOn: Bool { runOnButton.state == .on }
 
-    init(_ source: Source, sectionsRunOn: Bool, usualFolders: [URL], folder: URL) {
+    init(_ source: Source, usualFolders: [URL], folder: URL) {
         self.source = source
-        self.usualFolders = usualFolders
-        self.folder = folder
+        folderPopUp = FolderPopUp(usualFolders: usualFolders)
         staffSwitch.selectedSegment = source.style.showNotation ? 1 : 0
-        newLineButton.state = sectionsRunOn ? .off : .on
-        runOnButton.state = sectionsRunOn ? .on : .off
+        newLineButton.state = source.style.sectionsStartLines ? .on : .off
+        runOnButton.state = source.style.sectionsStartLines ? .off : .on
         pages = Self.pages(
-            source, staff: source.style.showNotation, sectionsRunOn: sectionsRunOn)
+            source, staff: source.style.showNotation,
+            sectionsRunOn: !source.style.sectionsStartLines)
         super.init()
         window.title = "Export as PDF"
         window.isReleasedWhenClosed = false
@@ -93,40 +89,14 @@ final class ExportBox: NSObject {
 
     /// The menu with this folder chosen, and the name the file will have there.
     func show(folder: URL) {
-        self.folder = folder
-        if !usualFolders.contains(where: { Self.isSame($0, folder) }) { ownFolder = folder }
-        let folders = usualFolders + [ownFolder].compactMap(\.self)
-        let menu = NSMenu()
-        for each in folders {
-            let item = NSMenuItem(
-                title: each.lastPathComponent, action: #selector(folderPicked), keyEquivalent: "")
-            item.target = self
-            item.representedObject = each
-            item.toolTip = each.path  // two folders can have the same name
-            item.image = Self.folderIcon
-            menu.addItem(item)
-        }
-        menu.addItem(.separator())
-        let other = NSMenuItem(
-            title: "Other Folder…", action: #selector(otherFolder), keyEquivalent: "")
-        other.target = self
-        menu.addItem(other)
-        folderPopUp.menu = menu
-        folderPopUp.selectItem(at: folders.firstIndex { Self.isSame($0, folder) } ?? 0)
-        folderPopUp.toolTip = folder.path
+        folderPopUp.show(folder: folder)
+        folderWasPicked()
+    }
+
+    private func folderWasPicked() {
         fileLabel.stringValue = fileName?(folder) ?? ""
         showError(nil)
     }
-
-    private static func isSame(_ one: URL, _ other: URL) -> Bool {
-        one.standardizedFileURL.path == other.standardizedFileURL.path
-    }
-
-    private static let folderIcon: NSImage = {
-        let icon = NSWorkspace.shared.icon(for: .folder)
-        icon.size = NSSize(width: 16, height: 16)
-        return icon
-    }()
 
     func showError(_ reason: String?) {
         errorLabel.stringValue = reason ?? ""
@@ -170,6 +140,7 @@ final class ExportBox: NSObject {
         }
         staffSwitch.target = self
         staffSwitch.action = #selector(choose)
+        folderPopUp.onPick = { [weak self] _ in self?.folderWasPicked() }
         exportButton.keyEquivalent = "\r"
         exportButton.target = self
         exportButton.action = #selector(export)
@@ -196,17 +167,6 @@ final class ExportBox: NSObject {
         showPage()
     }
 
-    @objc private func folderPicked(_ sender: NSMenuItem) {
-        if let folder = sender.representedObject as? URL { show(folder: folder) }
-    }
-
-    @objc private func otherFolder() {
-        show(folder: folder)  // not "Other Folder…" while the chooser is open
-        chooseFolder?(folder) { [weak self] chosen in
-            if let chosen { self?.show(folder: chosen) }
-        }
-    }
-
     @objc private func export() { onExport?() }
     @objc private func cancel() { onCancel?() }
 
@@ -226,7 +186,6 @@ final class ExportBox: NSObject {
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         pageLabel.alignment = .center
         fileLabel.textColor = .secondaryLabelColor
-        folderPopUp.setAccessibilityLabel("Save to")
         errorLabel.textColor = .systemRed
         errorLabel.isHidden = true
 

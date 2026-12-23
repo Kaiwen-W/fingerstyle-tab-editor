@@ -20,7 +20,7 @@ enum BarLengthStyle: String, CaseIterable {
 /// launches (never written into .gp5 files). Quiet until changed.
 @MainActor
 final class BarLengthSetting {
-    static let shared = BarLengthSetting(defaults: .standard)
+    static let shared = BarLengthSetting(defaults: AppSettings.store)
     /// Posted (object: the setting) when the style changes, so every open window follows.
     static let didChange = Notification.Name("BarLengthSettingDidChange")
 

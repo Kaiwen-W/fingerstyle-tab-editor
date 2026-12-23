@@ -14,6 +14,8 @@ import TabRender
 ///                               is left alone)
 ///     --staff                   with --open or --new: the staff above the tab (the saved setting is
 ///                               left alone)
+///     --sections newline|flow   with --open or --new: new sections on a new line (also without
+///                               this) or running on (the saved setting is left alone)
 ///     --bar-lengths quiet|ruler with --open or --new: show bars that don't add up this way
 ///                               (the saved setting is left alone)
 ///     --new                     with --screenshot: a new song's window (as File › New makes)
@@ -35,6 +37,7 @@ struct LaunchOptions: Equatable {
         case badNumber(String, String)
         case badRhythm(String)
         case badBarLengths(String)
+        case badSections(String)
         case badKey(String)
         case badTime(String)
 
@@ -48,6 +51,8 @@ struct LaunchOptions: Equatable {
                 "unknown rhythm style '\(value)' (use under, split or numbers)"
             case .badBarLengths(let value):
                 "unknown bar length style '\(value)' (use quiet or ruler)"
+            case .badSections(let value):
+                "unknown sections style '\(value)' (use newline or flow)"
             case .badTime(let value): "--play needs a number of seconds, not '\(value)'"
             case .badKey(let name):
                 "unknown key '\(name)' (use names like right, opt+left, cmd+down, tab or a "
@@ -65,6 +70,7 @@ struct LaunchOptions: Equatable {
     var rhythm: RhythmStyle?
     var barLengths: BarLengthStyle?
     var showsStaff = false
+    var sectionsRunOn = false
     var keys: [KeyStroke] = []
     var newSong = false
     var playSeconds: Double?
@@ -118,6 +124,11 @@ struct LaunchOptions: Equatable {
                 options.newSong = true
             case "--staff":
                 options.showsStaff = true
+            case "--sections":
+                let name = try value(after: index, in: arguments, for: argument)
+                guard ["newline", "flow"].contains(name) else { throw .badSections(name) }
+                options.sectionsRunOn = name == "flow"
+                index += 1
             case "--practice":
                 options.showsPracticeStrip = true
             case "--export":

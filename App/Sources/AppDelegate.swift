@@ -4,7 +4,7 @@ import TabRender
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static let engineVersion = TabKit.version
 
     private let options: LaunchOptions
@@ -36,7 +36,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let appearance = options.appearance {
             NSApp.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
+        } else {
+            showAppearance()
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(showAppearance), name: AppearanceSetting.didChange,
+            object: AppearanceSetting.shared)
         let menu = MainMenu.make()
         NSApp.mainMenu = menu
         NSApp.windowsMenu = menu.items.last?.submenu
@@ -67,6 +72,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recentWindow = controller
         controller.showWindow(nil)
         NSApp.activate()
+        return true
+    }
+
+    /// Open once asked for, and kept.
+    private(set) var settingsWindow: SettingsWindowController?
+
+    /// Tab Editor › Settings… (⌘,).
+    @objc func showSettings(_ sender: Any?) {
+        let settings = settingsWindow ?? SettingsWindowController()
+        settingsWindow = settings
+        settings.showWindow(sender)
+    }
+
+    /// View › Appearance; the item's tag is the style's place in `AppearanceStyle.allCases`.
+    @objc func setAppearanceStyle(_ sender: NSMenuItem) {
+        guard AppearanceStyle.allCases.indices.contains(sender.tag) else { return }
+        AppearanceSetting.shared.style = AppearanceStyle.allCases[sender.tag]
+    }
+
+    @objc private func showAppearance() {
+        NSApp.appearance = AppearanceSetting.shared.style.appearance
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(setAppearanceStyle(_:)) {
+            let current = AppearanceStyle.allCases.firstIndex(of: AppearanceSetting.shared.style)
+            menuItem.state = menuItem.tag == current ? .on : .off
+        }
         return true
     }
 
@@ -140,6 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Always as asked, whatever the user's own setting is.
         controller.showStaffOnce(options.showsStaff)
+        controller.score.tabStyle.sectionsStartLines = !options.sectionsRunOn
         if let style = options.barLengths { controller.score.barLengths = style }
         if let percent = options.zoomPercent {
             controller.score.zoom = CGFloat(percent) / 100

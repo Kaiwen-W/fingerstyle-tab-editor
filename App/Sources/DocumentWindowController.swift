@@ -339,6 +339,16 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         techniqueSetting.boxedHits = sender.tag == 1
     }
 
+    /// View › New Sections; tag 0 starts them on a new line, 1 runs them on.
+    @objc func setNewSections(_ sender: NSMenuItem) {
+        techniqueSetting.sectionsRunOn = sender.tag == 1  // every window follows
+    }
+
+    /// In the View menu and the settings.
+    static let hitTitles = ["Full words", "Boxed initials"]
+    /// In the View menu, the export box and the settings.
+    static let newSectionTitles = ["Start on a new line", "Run on in the same line"]
+
     @objc func toggleTabFingering(_ sender: NSMenuItem) {
         techniqueSetting.showTabFingering.toggle()
     }
@@ -393,6 +403,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             menuItem.state = techniqueSetting.showStaff ? .on : .off
         } else if menuItem.action == #selector(setHitStyle(_:)) {
             menuItem.state = menuItem.tag == (techniqueSetting.boxedHits ? 1 : 0) ? .on : .off
+        } else if menuItem.action == #selector(setNewSections(_:)) {
+            menuItem.state = menuItem.tag == (techniqueSetting.sectionsRunOn ? 1 : 0) ? .on : .off
         } else if menuItem.action == #selector(setBarLengthStyle(_:)) {
             let current = BarLengthStyle.allCases.firstIndex(of: barLengthSetting.style)
             menuItem.state = menuItem.tag == current ? .on : .off

@@ -797,6 +797,22 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - [ ] Your check in the installed app: a real export opens in Preview, and Other Folder… works.
 - Prove: `scripts/test.sh PDFExportTests` · `scripts/test-app.sh`
 
+**S7.3 New sections in the window** (your request, 2026-12-23): a menu choice for whether a new section starts on a new line, as in the export box. Remembered, for every open song; the song and its file stay as they are; the cursor stays on its note.
+- Your choices from `out/s72c/menu-designs.html` (made by Sonnet; https://claude.ai/artifact/CuGy538T9QjxB1QL28LrPY): **A, 1a**. View › "New Sections" heading with "Start on a new line" and "Run on in the same line", after Rhythm. The export box starts as the window is, and no longer remembers its own last choice (replaces S7.2's 2a).
+- Built as chosen, plus: clicking a section that starts inside a line marks that section in the sidebar, and switching there and back keeps your place. Test runs now have settings of their own (`AppSettings.swift`): the user's Staff + Tab setting had made ten older tests fail.
+- [x] You picked a design · [x] tests pass (`NewSectionsTests` 6, `ExportBoxTests` 21, `AppSettingsTests` 2) · [x] you approved the pictures (`out/s73/`)
+
+**S7.4 Light, dark or as the system** (your request, 2026-12-23): a setting for how the whole app looks. Match System to start with, as now; remembered; PDFs stay black on white; the song and its file stay as they are.
+- Your choice from `out/s74/look-designs.html` (made by Sonnet; https://claude.ai/artifact/FNLXZ5gD5iSDbVoLi7ZVxY): **A and C**. View › Appearance ▸ Match System, Light, Dark, just above Zoom In, and the same choice in the Settings window (S7.5).
+- The menu is built (`AppearanceSetting.swift`, answered by the app itself, so it works with no song open); the picture tiles are in the Settings window (S7.5).
+- [x] You picked a design · [x] tests pass (`AppearanceTests` 3) · [x] you approved it
+
+**S7.5 Settings window** (your request, 2026-12-23): Tab Editor › Settings… (⌘,) holds every remembered setting: appearance, Tab or Staff + Tab, rhythm, new sections, bar lengths, tap/slap/pop, fingering on the tab, the PDF folder. The menus and buttons stay as they are, and both always agree. Zoom and the practice controls belong to one window and aren't remembered, so they aren't in it.
+- Your choice from `out/s75/settings-designs.html` (made by Sonnet; https://claude.ai/artifact/CLFs2wDf7HSty67JRsSiPr): **C**. One page with the settings on the left (Appearance tiles, Tab, PDFs) and a sample of tab on the right that follows every setting; changes work at once, no Save button.
+- Built as chosen. The sample is three made-up bars (`Song.sample()`): two sections, melody and thumb, fingering, a tap, a slap and a pop, and a last bar a beat short, so every setting shows in it. It can't be clicked. While the staff shows, Rhythm is grey with a note saying why. The folder menu is the export box's own (`FolderPopUp`).
+- [x] You picked a design · [x] tests pass (`SettingsWindowTests` 8, `SampleSongTests` 4) · [x] you approved the pictures (`out/s75/`)
+- Prove: `scripts/test.sh SampleSongTests` · `scripts/test-app.sh`
+
 ### M8 — Dynamics, swing, more hits
 
 **S8.1 Dynamics:** pp–ff shown, set by shortcut. (Playback already uses them from S5.1.) Your files mark nearly every note, so the display must avoid clutter, e.g. showing only changes; mockups first.

@@ -230,6 +230,9 @@ _Last updated: 2026-12-23_
 - The user approved three new pictures and three from S6.1 that now include rhythm.
 
 - S7.2 (approved by the user 2026-12-23; their check in the installed app is still open): File › Export as PDF… (⇧⌘E). A "Save to" menu picks the folder; the last one is remembered. Engine `PDFExport`; app `ExportBox`, `ExportPDF`, `ExportSetting`; `--export` for screenshots.
+- S7.3 (approved by the user 2026-12-23): View › New Sections (`TechniqueSetting.sectionsRunOn`), the export box starts as the window is, `ScoreViewController.sentTo` keeps the section a click went to, `--sections` for screenshots. Test runs use their own settings (`AppSettings.swift`, switch in `project.yml`). Test runs leave empty files in `~/Library/Preferences` (`TabEditorTests-*.plist`); 1,609 of them deleted with the user's yes (2026-12-23), later runs leave some again.
+- S7.4 (approved 2026-12-23): View › Appearance, `AppearanceSetting`, `AppDelegate.setAppearanceStyle`. 
+- S7.5 (C; approved 2026-12-23): Tab Editor › Settings… (⌘,). `SettingsWindowController`, `AppearanceTile`, `FolderPopUp` (shared with the export box), `Song.sample()`, `ExportSetting.didChange`. Red first: `out/s75/red/`. 658 engine and 340 app tests pass; `scripts/check.sh`: `ALL CHECKS PASSED`.
 ## Next
 - S6.3, techniques on the staff and the View switch (started 2026-12-23 with the user's yes): design options before any tests or code.
 - S5.6, sounds in the app: committed (plan.md S5.6). Red first: `out/s56/red/app.log`. The user's check: play in the installed app.

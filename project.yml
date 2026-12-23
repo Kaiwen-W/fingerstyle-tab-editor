@@ -95,3 +95,6 @@ schemes:
     test:
       config: Debug
       targets: [TabEditorTests]
+      # Settings of their own, never those of the app you use (AppSettings.swift).
+      environmentVariables:
+        TAB_EDITOR_TEST_SETTINGS: "1"
