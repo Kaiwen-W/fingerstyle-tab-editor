@@ -18,7 +18,8 @@ import TabRender
 ///     --keys "right opt+right"  with --open or --new: press these keys in the song's window (after
 ///                               --zoom and --jump), then take the picture
 ///     --play <seconds>          with --open or --new: after the keys, as it looks while playing at
-///                               this moment of the song (silently)
+///                               this moment of the song, or of the loop (silently)
+///     --practice                with --open or --new: with the practice controls open
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -62,6 +63,7 @@ struct LaunchOptions: Equatable {
     var keys: [KeyStroke] = []
     var newSong = false
     var playSeconds: Double?
+    var showsPracticeStrip = false
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -108,6 +110,8 @@ struct LaunchOptions: Equatable {
                 index += 1
             case "--new":
                 options.newSong = true
+            case "--practice":
+                options.showsPracticeStrip = true
             case "--play":
                 let text = try value(after: index, in: arguments, for: argument)
                 guard let seconds = Double(text), seconds >= 0, seconds.isFinite else {

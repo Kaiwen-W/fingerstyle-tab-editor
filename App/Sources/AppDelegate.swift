@@ -145,6 +145,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let bar = options.jumpBar {
             controller.score.jump(toBar: bar - 1)
         }
+        if options.showsPracticeStrip {
+            controller.score.isPracticeStripOpen = true
+            window.layoutIfNeeded()
+        }
         if !options.keys.isEmpty {
             // Drawn as in the front window, then the keys pressed as if typed.
             controller.score.scoreView.isActive = true

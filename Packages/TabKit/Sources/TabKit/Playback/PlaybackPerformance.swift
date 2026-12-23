@@ -86,9 +86,10 @@ public struct PlaybackPerformance: Equatable, Sendable {
     /// For tests.
     init(sounds: [Sound], hits: [Hit]) { (self.sounds, self.hits) = (sounds, hits) }
 
-    public init(song: Song, track: Int) {
+    /// The whole song, or only `bars` (a loop).
+    public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil) {
         guard song.tracks.indices.contains(track) else { return }
-        events = PlaybackEvents(song: song, track: track)
+        events = PlaybackEvents(song: song, track: track, bars: bars)
         let events = events
         let guitar = song.tracks[track]
         hits = Self.hits(in: guitar, events: events)

@@ -10,8 +10,16 @@ final class PlayBarView: NSView {
     let barLabel = NSTextField(labelWithString: "")
     let timeLabel = NSTextField(labelWithString: "")
     let songLine = SongLineView()
+    /// Opens the practice controls, at the right end (S5.5).
+    let practiceButton = PracticeButton()
     var onPlay: (() -> Void)?
     var onStart: (() -> Void)?
+    var onPractice: (() -> Void)?
+    /// Something in the practice controls is on.
+    var isPracticing: Bool {
+        get { practiceButton.hasDot }
+        set { practiceButton.hasDot = newValue }
+    }
 
     var isPlaying = false {
         didSet { if isPlaying != oldValue { showPlayButton() } }
@@ -38,7 +46,11 @@ final class PlayBarView: NSView {
             label.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         }
         timeLabel.textColor = .secondaryLabelColor
-        for view in [startButton, playButton, barLabel, timeLabel, songLine] { addSubview(view) }
+        practiceButton.target = self
+        practiceButton.action = #selector(practicePressed)
+        for view in [startButton, playButton, barLabel, timeLabel, songLine, practiceButton] {
+            addSubview(view)
+        }
         setAccessibilityRole(.group)
         setAccessibilityLabel("Play bar")
     }
@@ -82,8 +94,15 @@ final class PlayBarView: NSView {
             x: barLabel.frame.maxX + 10, y: y, width: widths.time, height: height)
         timeLabel.isHidden = timeLabel.frame.maxX > bounds.width - 8
         let left = timeLabel.frame.maxX + 12
+        let room = bounds.width - 10 - left
+        let isSmall = room < PracticeButton.width
+        let width = isSmall ? PracticeButton.smallWidth : PracticeButton.width
+        practiceButton.frame = NSRect(
+            x: bounds.width - 10 - width, y: middle - 12, width: width, height: 24)
+        practiceButton.isHidden = room < width
         songLine.frame = NSRect(
-            x: left, y: middle - 11, width: max(0, bounds.width - 16 - left), height: 22)
+            x: left, y: middle - 11, width: max(0, practiceButton.frame.minX - 10 - left),
+            height: 22)
         songLine.isHidden = songLine.frame.width < 70
     }
 
@@ -111,6 +130,7 @@ final class PlayBarView: NSView {
 
     @objc private func playPressed() { onPlay?() }
     @objc private func startPressed() { onStart?() }
+    @objc private func practicePressed() { onPractice?() }
 }
 
 /// The whole song as a thin line, with a tick where each section starts. Click or drag to move.
@@ -127,6 +147,10 @@ final class SongLineView: NSView {
     }
     var sections: [Double] = [] {
         didSet { if sections != oldValue { needsDisplay = true } }
+    }
+    /// The part that is looped.
+    var loop: ClosedRange<Double>? {
+        didSet { if loop != oldValue { needsDisplay = true } }
     }
     /// For VoiceOver.
     var bar = 1
@@ -157,6 +181,14 @@ final class SongLineView: NSView {
         let rail = rail
         NSColor.tertiaryLabelColor.setFill()
         rail.fill(using: .sourceOver)
+        if let loop {
+            let part = NSRect(
+                x: rail.minX + rail.width * loop.lowerBound, y: rail.midY - 5,
+                width: max(3, rail.width * (loop.upperBound - loop.lowerBound)), height: 10)
+            NSColor.controlAccentColor.withAlphaComponent(0.25).setFill()
+            NSBezierPath(roundedRect: part, xRadius: 1.5, yRadius: 1.5).fill()
+            NSColor.tertiaryLabelColor.setFill()
+        }
         for section in sections {
             NSRect(
                 x: rail.minX + rail.width * section - 0.5, y: rail.midY - 5, width: 1, height: 10

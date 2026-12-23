@@ -55,6 +55,17 @@ final class ScoreView: NSView {
     var playing: Playing? {
         didSet { if playing != oldValue { redrawPlaying(from: oldValue) } }
     }
+    /// The looped bars (S5.5; drawn in LoopMarks).
+    var loop: ClosedRange<Int>? {
+        didSet {
+            guard loop != oldValue else { return }
+            needsDisplay = true
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+    /// An end of the loop was dragged.
+    var onLoopDrag: ((ClosedRange<Int>) -> Void)?
+    private var draggedLoopEnd: LoopEnd?
     /// One block for each line of tab the selection reaches (page coordinates).
     var selectionFrames: [CGRect] { selectionBlocks.map(pageRect) }
     /// The word being written (S4.4).
@@ -151,6 +162,7 @@ final class ScoreView: NSView {
         }
         super.setFrameSize(NSSize(width: newSize.width, height: contentHeight))
         onLayOut?()
+        if loop != nil { window?.invalidateCursorRects(for: self) }
     }
 
     private func relayout() {
@@ -430,6 +442,8 @@ final class ScoreView: NSView {
         window?.makeFirstResponder(self)
         (pressed, isDragging) = (nil, false)
         let point = convert(event.locationInWindow, from: nil)
+        draggedLoopEnd = loopEnd(at: point)
+        guard draggedLoopEnd == nil else { return }
         // Clicks on the song's header above the tab don't move the cursor.
         guard point.y >= tabOrigin.y - 8, let target = target(at: point) else { return }
         if event.clickCount == 2, let bar = layout.namedBar(at: tabPoint(point)) {
@@ -449,6 +463,12 @@ final class ScoreView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if let draggedLoopEnd {
+            autoscroll(with: event)
+            let point = convert(event.locationInWindow, from: nil)
+            if let new = loop(movingEnd: draggedLoopEnd, to: point) { onLoopDrag?(new) }
+            return
+        }
         guard let pressed else { return }
         autoscroll(with: event)
         guard let target = target(at: convert(event.locationInWindow, from: nil)) else { return }
@@ -457,7 +477,7 @@ final class ScoreView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        (pressed, isDragging) = (nil, false)
+        (pressed, isDragging, draggedLoopEnd) = (nil, false, nil)
     }
 
     private func target(at point: CGPoint) -> TabLayout.Target? {
@@ -501,12 +521,14 @@ final class ScoreView: NSView {
             x: (dirtyRect.minX - tabOrigin.x) / zoom, y: (dirtyRect.minY - tabOrigin.y) / zoom,
             width: dirtyRect.width / zoom, height: dirtyRect.height / zoom)
         drawBarTints()
+        drawLoopTint(in: context)
         drawSelection(in: context)
         drawWrittenWord(in: context)
         drawMarker(in: context)
         TabDrawing.draw(
             layout, in: context, colors: Self.colors(for: effectiveAppearance), rect: visible,
             highlight: soundingNumbers ?? selectedNumbers)
+        drawLoopBrackets(in: context)
         drawCursor(in: context)
         drawBarFlags()
         context.restoreGState()

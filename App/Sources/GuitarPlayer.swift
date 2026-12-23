@@ -1,19 +1,45 @@
 import AVFoundation
 import TabKit
 
+/// What is to be played: the song, or a loop that goes round after `loopLength` seconds.
+struct PlayedMusic {
+    var performance: PlaybackPerformance
+    var loopLength: Double?
+    /// For the metronome.
+    var clicks: [PlaybackEvents.Click] = []
+}
+
 /// Plays a performance through the speakers, for one window at a time.
 @MainActor
 protocol SoundPlaying: AnyObject {
-    /// Starts at a moment of the song, in place of whatever was playing. `onInterruption` is
-    /// called when it has to stop: another `owner` plays, or the headphones are pulled out.
+    /// Starts at a moment of the song, in place of whatever was playing; the clicks of `countIn`
+    /// lead up to it. `onInterruption` is called when it has to stop: another `owner` plays, or the
+    /// headphones are pulled out.
     func play(
-        _ performance: PlaybackPerformance, from seconds: Double, for owner: AnyObject,
-        onInterruption: @escaping () -> Void
+        _ music: PlayedMusic, from seconds: Double, countIn: [PlaybackEvents.Click],
+        for owner: AnyObject, onInterruption: @escaping () -> Void
     ) throws(GuitarPlayer.Failure)
+    /// Goes on without a break with other music that has the same moment `shift` seconds later.
+    func carryOn(with music: PlayedMusic, shiftedBy shift: Double)
+    /// 1 is the song's own tempo. This and the metronome can change while playing.
+    var speed: Double { get set }
+    var isMetronomeOn: Bool { get set }
     /// The strings are silenced, or (at the end of the song) left to ring out.
     func stop(ringingOut: Bool)
     /// The moment of the song being heard now, in seconds.
     var position: Double { get }
+}
+
+extension SoundPlaying {
+    /// Only the song, from this moment.
+    func play(
+        _ performance: PlaybackPerformance, from seconds: Double, for owner: AnyObject,
+        onInterruption: @escaping () -> Void
+    ) throws(GuitarPlayer.Failure) {
+        try play(
+            PlayedMusic(performance: performance), from: seconds, countIn: [], for: owner,
+            onInterruption: onInterruption)
+    }
 }
 
 /// The guitar all windows share: our own mixer with the recordings, a little room, the speakers.
@@ -55,13 +81,20 @@ final class GuitarPlayer: SoundPlaying {
     /// Rests the sound system when nothing has played for a while.
     private var resting: Task<Void, Never>?
 
+    var speed = 1.0 {
+        didSet { output?.mixer.speed = speed }
+    }
+    var isMetronomeOn = false {
+        didSet { output?.mixer.isMetronomeOn = isMetronomeOn }
+    }
+
     var position: Double {
         output?.mixer.position(at: Self.now - delay) ?? 0
     }
 
     func play(
-        _ performance: PlaybackPerformance, from seconds: Double, for owner: AnyObject,
-        onInterruption: @escaping () -> Void
+        _ music: PlayedMusic, from seconds: Double, countIn: [PlaybackEvents.Click],
+        for owner: AnyObject, onInterruption: @escaping () -> Void
     ) throws(Failure) {
         let previous = self.owner === owner ? nil : self.onInterruption
         self.onInterruption = nil
@@ -78,8 +111,17 @@ final class GuitarPlayer: SoundPlaying {
             }
         }
         delay = output.engine.outputNode.presentationLatency
-        output.mixer.play(performance, from: seconds)
+        (output.mixer.speed, output.mixer.isMetronomeOn) = (speed, isMetronomeOn)
+        output.mixer.play(
+            music.performance, from: seconds, loopLength: music.loopLength, clicks: music.clicks,
+            countIn: countIn)
         (self.owner, self.onInterruption) = (owner, onInterruption)
+    }
+
+    func carryOn(with music: PlayedMusic, shiftedBy shift: Double) {
+        output?.mixer.carryOn(
+            with: music.performance, shiftedBy: shift, loopLength: music.loopLength,
+            clicks: music.clicks)
     }
 
     func stop(ringingOut: Bool) {
@@ -172,11 +214,15 @@ final class GuitarPlayer: SoundPlaying {
 @MainActor
 final class StillPlayer: SoundPlaying {
     var position = 0.0
+    var speed = 1.0
+    var isMetronomeOn = false
 
     func play(
-        _ performance: PlaybackPerformance, from seconds: Double, for owner: AnyObject,
-        onInterruption: @escaping () -> Void
+        _ music: PlayedMusic, from seconds: Double, countIn: [PlaybackEvents.Click],
+        for owner: AnyObject, onInterruption: @escaping () -> Void
     ) throws(GuitarPlayer.Failure) {}
+
+    func carryOn(with music: PlayedMusic, shiftedBy shift: Double) {}
 
     func stop(ringingOut: Bool) {}
 }

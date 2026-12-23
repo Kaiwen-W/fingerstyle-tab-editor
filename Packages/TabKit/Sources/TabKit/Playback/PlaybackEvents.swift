@@ -23,6 +23,12 @@ public struct PlaybackEvents: Equatable, Sendable {
         var joinedFrom: Source?
     }
 
+    struct Signature: Equatable, Sendable {
+        /// In ticks.
+        var beat: Int
+        var bar: Int
+    }
+
     /// Where a note is stored in the track.
     struct Source: Hashable, Sendable {
         var bar: Int
@@ -56,6 +62,8 @@ public struct PlaybackEvents: Equatable, Sendable {
     public private(set) var barStarts: [Double] = []
     /// The song's length in crotchets.
     public private(set) var length: Double = 0
+    /// Each played bar's time signature.
+    private(set) var signatures: [Signature] = []
     /// When each tempo starts, in seconds.
     private var tempoTimes: [Double] = []
 
@@ -65,9 +73,17 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// Nothing to play.
     public init() {}
 
-    public init(song: Song, track: Int) {
+    /// The whole song, or only `bars` as they stand on the page, without the repeats and jumps in
+    /// them (a loop).
+    public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil) {
         guard song.tracks.indices.contains(track) else { return }
-        order = PlaybackOrder.bars(of: song)
+        order =
+            bars.map { bars in Array(song.measureHeaders.indices).filter(bars.contains) }
+            ?? PlaybackOrder.bars(of: song)
+        signatures = order.map {
+            let signature = song.timeSignature(ofBar: $0)
+            return Signature(beat: signature.beatTicks, bar: signature.ticks)
+        }
         let lengths = song.measureHeaders.indices.map { Self.barLength($0, in: song) }
         var starts: [Int] = []
         var end = 0

@@ -7,9 +7,9 @@ import Testing
 /// plain tones, so pitch and timing can be measured.
 @Suite struct GuitarMixerTests {
     typealias Sound = PlaybackPerformance.Sound
-    private static let rate = 48_000.0
+    static let rate = 48_000.0
 
-    private static func tone(_ pitch: Double, seconds: Double = 3, rate: Double = 44_100)
+    static func tone(_ pitch: Double, seconds: Double = 3, rate: Double = 44_100)
         -> GuitarRecordings.Recording
     {
         let step = 2 * Double.pi * 440 * pow(2, (pitch - 69) / 12) / rate
@@ -17,11 +17,11 @@ import Testing
         return .init(pitch: pitch, samples: samples, level: 0.5 / 2.0.squareRoot())
     }
 
-    private static let guitar = GuitarRecordings(
+    static let guitar = GuitarRecordings(
         sampleRate: 44_100, notes: [40, 52, 64, 76].map { tone($0) },
         thumps: [tone(30, seconds: 0.2)], slaps: [tone(90, seconds: 0.2)])
 
-    private func sound(
+    func sound(
         _ pitch: Double, _ start: Double, _ stop: Double, string: Int = 1, velocity: Int = 95,
         attack: PlaybackPerformance.Attack = .plucked, tone: PlaybackPerformance.Tone = .normal,
         bend: [PlaybackPerformance.PitchPoint] = []
@@ -33,7 +33,7 @@ import Testing
     }
 
     /// Plays in blocks of 512 as the audio system does, from `clock` 100.
-    private func render(
+    func render(
         _ mixer: GuitarMixer, seconds: Double, from clock: Double = 100, block: Int = 512
     ) -> [Float] {
         let count = Int(seconds * Self.rate)
@@ -62,13 +62,13 @@ import Testing
         return render(mixer, seconds: seconds, block: block)
     }
 
-    private func level(_ samples: [Float], _ from: Double, _ to: Double) -> Double {
+    func level(_ samples: [Float], _ from: Double, _ to: Double) -> Double {
         let part = samples[Int(from * Self.rate)..<Int(to * Self.rate)]
         return (part.reduce(0) { $0 + Double($1 * $1) } / Double(max(1, part.count))).squareRoot()
     }
 
     /// From the times it crosses zero going up.
-    private func pitch(_ samples: [Float], _ from: Double, _ to: Double) -> Double {
+    func pitch(_ samples: [Float], _ from: Double, _ to: Double) -> Double {
         var times: [Double] = []
         for index in Int(from * Self.rate)..<Int(to * Self.rate)
         where samples[index] < 0 && samples[index + 1] >= 0 {

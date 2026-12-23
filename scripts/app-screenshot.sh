@@ -14,6 +14,7 @@
 #   --keys:      then press these keys in the window (names as in plan.md §5: right, opt+left,
 #                cmd+down, tab, cmd+f, return, esc, or a single character), e.g. "cmd+f 2 5"
 #   --play:      as it looks while playing at this second of the song (silently)
+#   --practice:  with the practice controls open (loop with --keys "cmd+l")
 #   --recent:    the Recent window listing these files instead of the real list
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -42,7 +43,12 @@ elif [[ $# -ge 1 ]]; then
         extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
     fi
     shift
-    while [[ $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --bar-lengths || $1 == --keys || $1 == --play ) ]]; do
+    while [[ ${1:-} == --practice || ( $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --bar-lengths || $1 == --keys || $1 == --play ) ) ]]; do
+        if [[ $1 == --practice ]]; then
+            extra+=("$1")
+            shift
+            continue
+        fi
         extra+=("$1" "$2")
         shift 2
     done

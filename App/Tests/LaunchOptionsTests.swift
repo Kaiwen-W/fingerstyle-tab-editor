@@ -89,6 +89,8 @@ import Testing
         #expect(throws: LaunchOptions.ParseError.badTime("soon")) {
             try LaunchOptions.parse(["--play", "soon"])
         }
+        #expect(try LaunchOptions.parse(["--practice"]).showsPracticeStrip)
+        #expect(try !LaunchOptions.parse([]).showsPracticeStrip)
         #expect(KeyStroke(name: "shift+space") == KeyStroke(.character(" "), .shift))
     }
 

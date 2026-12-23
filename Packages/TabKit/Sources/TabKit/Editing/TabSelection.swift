@@ -56,7 +56,7 @@ public struct SelectedNumber: Hashable, Sendable {
 }
 
 extension TabSelection {
-    var bars: ClosedRange<Int> {
+    public var bars: ClosedRange<Int> {
         min(anchor.bar, head.bar)...max(anchor.bar, head.bar)
     }
 

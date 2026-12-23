@@ -15,6 +15,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Play, pause and where the music is, above the status bar (S5.4).
     let playBar = PlayBarView()
     let playback = PlaybackController()
+    /// Tempo, loop, metronome and count-in, above the play bar (S5.5).
+    let practiceStrip = PracticeStripView()
+    var isPracticeStripOpen = false {
+        didSet {
+            playBar.practiceButton.isOpen = isPracticeStripOpen
+            view.needsLayout = true
+        }
+    }
     /// The Go to box (⌘F), over the page.
     let goTo = GoToPanel()
     /// Asks for a grace note's fret (⇧G).
@@ -140,10 +148,14 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         statusBar.allowsExpansionToolTips = true  // all of it, when the pointer rests on it
         voiceSwitch.target = self
         voiceSwitch.action = #selector(switchVoice(_:))
-        for view in [scrollView, playBar, statusStrip, voiceSwitch, statusBar, goTo] as [NSView] {
+        for view in [
+            scrollView, practiceStrip, playBar, statusStrip, voiceSwitch, statusBar, goTo,
+        ] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         page.addSubview(scrollView)
+        practiceStrip.isHidden = true
+        page.addSubview(practiceStrip)
         page.addSubview(playBar)
         page.addSubview(statusStrip)
         statusStrip.addSubview(voiceSwitch)
@@ -156,7 +168,11 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             scrollView.topAnchor.constraint(equalTo: page.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: page.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: playBar.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: practiceStrip.topAnchor),
+            practiceStrip.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            practiceStrip.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            practiceStrip.bottomAnchor.constraint(equalTo: playBar.topAnchor),
+            practiceStripHeight,
             playBar.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             playBar.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             playBar.bottomAnchor.constraint(equalTo: statusStrip.topAnchor),
@@ -598,15 +614,27 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     private static let leastPage = TuningBox.size.height + 16
     private lazy var playBarHeight = playBar.heightAnchor.constraint(
         equalToConstant: PlayBarView.height)
+    private lazy var practiceStripHeight = practiceStrip.heightAnchor.constraint(
+        equalToConstant: 0)
 
-    /// In a very short window the play bar leaves its room to the page (Space still plays).
+    /// In a very short window the practice controls and then the play bar leave their room to the
+    /// page (the keys still work).
     override func viewWillLayout() {
         super.viewWillLayout()
         let room = view.bounds.height - view.safeAreaInsets.top - 28
         let fits = room - PlayBarView.height >= Self.leastPage
-        guard fits == playBar.isHidden else { return }
-        playBar.isHidden = !fits
-        playBarHeight.constant = fits ? PlayBarView.height : 0
+        if fits == playBar.isHidden {
+            playBar.isHidden = !fits
+            playBarHeight.constant = fits ? PlayBarView.height : 0
+        }
+        let wanted = practiceStrip.height(forWidth: view.bounds.width)
+        let shows =
+            isPracticeStripOpen && room - PlayBarView.height - wanted >= Self.leastPage
+        let height = shows ? wanted : 0
+        if practiceStripHeight.constant != height {
+            practiceStrip.isHidden = !shows
+            practiceStripHeight.constant = height
+        }
     }
 
     private var hasScrolledToTop = false

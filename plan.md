@@ -679,9 +679,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test-app.sh`
 
 **S5.5 Practice controls**
-- Tests first (`PracticeTests`): the tempo slider scales event times; a loop repeats exactly the selected bars; count-in and metronome add the right clicks.
-- [ ] Tests pass; you confirm by ear.
-- Prove: `scripts/test.sh PracticeTests`
+- **Your choices (2026-12-23)** from `out/s55/practice-designs.html` (made by Sonnet; https://claude.ai/artifact/RK8ujHoqVz8xXxmVjuRBAt): **C with 1a + 1b, 2a, 3a + 3b**.
+  - C: a Practice button at the right end of the play bar opens a second strip above it, with labelled controls: tempo, loop from bar to bar, metronome, count-in
+  - 1a + 1b: brackets at the loop's two ends that can be dragged, and a tint fainter than the one shown
+  - 2a: the count-in is one bar of clicks, only when you press play
+  - 3a + 3b: the tempo can be given as a percentage and in beats per minute
+- Rules: ⌘L loops the selected bars, or the cursor's bar; again turns it off. With a loop on, play starts at the cursor if it is inside, otherwise at the loop's start, and goes round without a gap. The looped bars are played as they stand on the page: repeats and jumps inside are ignored. A beat clicked outside the loop turns it off and plays on from there. Tempo 25–150% with the same pitch, also while playing: ⌥[ slower, ⌥] faster (5%), ⌥0 normal. The bpm is for the place you are at, where a song changes tempo. ⌥M metronome, higher on the first beat of a bar; ⌥C count-in. The time shown stays the song's own. Nothing here changes the song or its file.
+- Built as chosen, plus: turning a loop on or off, or dragging it, while playing goes on without a break if the music is inside it, otherwise from the loop's start. Back to Start goes to the loop's start. Selecting other bars and pressing ⌘L loops those instead of turning it off. Bars put in or taken out move the loop with its music. The strip's Loop box brings the last loop back. The controls belong to a window and aren't saved. In a narrow window "Tempo" and Normal go first, then the groups take rows of their own; in a short one the strip goes before the play bar.
+- Built from: `PlaybackClicks`, `PlaybackEvents(song:track:bars:)` and `GuitarMixer` in the engine (song time runs at `speed`, the recordings at their own); in the app `PracticeControls`, `PracticeStripView`, `LoopMarks`, `PlaybackController`.
+- Tests first (`PracticeTests`; in the app `PracticeControlsTests`, `GuitarPlayerTests`): the tempo slider scales event times; a loop repeats exactly the selected bars; count-in and metronome add the right clicks.
+- [x] Tests pass (2026-12-23). [ ] You confirm by ear.
+- Prove: `scripts/test.sh PracticeTests` · `scripts/test-app.sh`
 
 **S5.6 Sounds in the app** (was: choosing an .sf2, dropped 2026-12-22)
 - Decide how the recordings get into the installed app, since `SoundBanks/` isn't in git.
@@ -780,6 +788,6 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 | S3.8 Right hand and track | M palm mute · L let ring · ⇧T tap · ⌥S slap · P pop · D brush down · U brush up · ⇧D rolled down · ⇧U rolled up · ⌥R rasgueado · F then 1–4 or T fretting-hand finger · ⇧F then P, I, M or A picking-hand finger (Esc cancels) · tuning… and capo…: menu |
 | S3.9 Select, copy, paste | ⇧← ⇧→ by beat · ⇧↑ ⇧↓ by string · ⇧⌥← ⇧⌥→ by bar · ⇧⌘← ⇧⌘→ to the line's start/end · ⇧⌘↑ ⇧⌘↓ to the song's start/end · ⌘B select the bar · ⌘A select all · ⌘C copy · ⌘X cut · ⌘V paste |
 | M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (⌘Return done · Esc cancel) |
-| M5 Playback | Space play/pause from the cursor · ⇧Space pause and go back to where play was pressed (S5.4) · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo · ⌘, settings (sound) |
+| M5 Playback | Space play/pause from the cursor · ⇧Space pause and go back to where play was pressed (S5.4) · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo (S5.5) · ⌘, settings (sound) |
 | M7 | ⇧⌘E export PDF |
 | M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe, T thumb slap or N nail snare |

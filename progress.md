@@ -3,7 +3,7 @@
 _Last updated: 2026-12-23_
 
 ## Current milestone
-**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is decided (our own player) and S5.1 is committed (`aabd2f0`), S5.2 is committed (`87894d7`), S5.3 is committed (`a279a82`); S5.4 (play and pause with a following cursor) is committed; the user tried it and it all works.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
+**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is decided (our own player) and S5.1 is committed (`aabd2f0`), S5.2 is committed (`87894d7`), S5.3 is committed (`a279a82`); S5.4 (play and pause with a following cursor) is committed; the user tried it and it all works. S5.5 (practice controls) is committed; S5.6 (sounds in the app) is started.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -207,10 +207,10 @@ _Last updated: 2026-12-23_
 - `swift format lint` crashes (exit 133) on `var (a, b): (T, T)` in a type that has its own `init`: write such variables out.
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 539 engine tests, 260 app passes (`out/s54/check.log`).
 
-- Slaps, after S5.4: they silence what rings on the low E and A only (the user's rule). Red first: `out/s55/red/slap.log`.
+- Slaps, after S5.4 (`023a8fb`): they silence what rings on the low E and A only (the user's rule). Red first: `out/s55/red/slap.log`.
 
 ## Next
-- S5.5, practice controls (tempo, loop, metronome, count-in): started; the user picks a design first.
+- S5.5, practice controls: built as chosen (C, 1a + 1b with a fainter tint, 2a, 3a + 3b), committed at the user's word (2026-12-23). The user's checks by ear: a loop has no gap and the strings stop cleanly where it goes round; slower and faster keep the pitch; the metronome and count-in clicks sound right and aren't too loud; dragging a bracket while playing; the ⌥ keys on the real keyboard. Red first: `out/s55/red/engine.log`, `carry.log`, `app.log`. Pictures: `out/s55/real-light.png`, `real-dark.png`, `plain-light.png`, `open-dark.png`, `panel-light.png`.
 - S5.4, play and pause with a following cursor: done; the user tried it in the real app and it all works (2026-12-23).
 - Optional later: MDM Acoustic Guitar (needs the user's Pianobook login) for real palm mutes and harmonics.
 - Your check for S5.0: listen to `out/s50/listen-1-built-in.wav` and `out/s50/listen-2-GeneralUser.wav`.

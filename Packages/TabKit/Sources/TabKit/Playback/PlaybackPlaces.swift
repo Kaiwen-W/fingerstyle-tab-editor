@@ -23,10 +23,14 @@ extension PlaybackEvents {
     /// When a place in a bar is played: of the times it is, the one nearest to `index`, and the
     /// later of two as near.
     public func seconds(ofBar bar: Int, tick: Int, near index: Int) -> Double? {
+        seconds(ofBar: bar, tick: Double(tick), near: index)
+    }
+
+    public func seconds(ofBar bar: Int, tick: Double, near index: Int) -> Double? {
         let nearest = order.indices.filter { order[$0] == bar }.min {
             (abs($0 - index), -$0) < (abs($1 - index), -$1)
         }
-        return nearest.map { seconds(at: barStarts[$0] + Double(tick) / 960) }
+        return nearest.map { seconds(at: barStarts[$0] + tick / 960) }
     }
 
     /// How long a played bar lasts, in ticks.

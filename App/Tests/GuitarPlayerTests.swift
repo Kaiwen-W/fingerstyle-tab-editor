@@ -48,6 +48,36 @@ struct GuitarPlayerTests {
         #expect(!score.playback.isPlaying && score.cursor.bar == 1)
     }
 
+    /// The loop goes round, slower, and turning it off carries on, all without starting again.
+    @Test func aLoopGoesRoundLive() async throws {
+        let player = GuitarPlayer(folder: TestFiles.url("SoundBanks"), volume: 0)
+        let (document, score) = try open(player)
+        defer { document.close() }
+        let playback = score.playback
+        playback.set(loop: 1...1)
+        playback.set(speed: 1.5)
+        playback.toggle()
+        let end = try #require(playback.events.seconds(ofBar: 2, tick: 0, near: 0))
+        let start = try #require(playback.events.seconds(ofBar: 1, tick: 0, near: 0))
+        var (last, rounds, most) = (0.0, 0, 0.0)
+        let began = ProcessInfo.processInfo.systemUptime
+        while rounds < 2, ProcessInfo.processInfo.systemUptime - began < 6 {
+            try await Task.sleep(for: .milliseconds(5))
+            let now = player.position
+            if now < last - 0.5 { rounds += 1 }
+            (last, most) = (now, max(most, now))
+        }
+        #expect(rounds == 2 && playback.isPlaying)
+        #expect(most <= end - start && most > end - start - 0.1)
+        try await Task.sleep(for: .milliseconds(300))
+        let before = player.position
+        playback.set(loop: nil)
+        try await Task.sleep(for: .milliseconds(200))
+        // In the song's time now, 0.2 s later at one and a half times the speed.
+        #expect(abs(player.position - (start + before + 0.3)) < 0.1)
+        playback.toggle()
+    }
+
     @Test func onlyOneWindowPlays() async throws {
         let player = GuitarPlayer(folder: TestFiles.url("SoundBanks"), volume: 0)
         let (first, one) = try open(player)

@@ -14,16 +14,35 @@ final class FakePlayer: SoundPlaying {
     private(set) var ringsOut = false
     var failure: GuitarPlayer.Failure?
     private(set) var interrupt: (() -> Void)?
+    var speed = 1.0
+    var isMetronomeOn = false
+    private(set) var performance: PlaybackPerformance?
+    private(set) var loopLength: Double?
+    private(set) var clicks: [PlaybackEvents.Click] = []
+    private(set) var countIn: [PlaybackEvents.Click] = []
+    private(set) var shifts: [Double] = []
 
     func play(
-        _ performance: PlaybackPerformance, from seconds: Double, for owner: AnyObject,
-        onInterruption: @escaping () -> Void
+        _ music: PlayedMusic, from seconds: Double, countIn: [PlaybackEvents.Click],
+        for owner: AnyObject, onInterruption: @escaping () -> Void
     ) throws(GuitarPlayer.Failure) {
         if let failure { throw failure }
+        take(music)
+        self.countIn = countIn
         starts.append(seconds)
-        position = seconds
+        position = countIn.first?.start ?? seconds
         isSounding = true
         interrupt = onInterruption
+    }
+
+    func carryOn(with music: PlayedMusic, shiftedBy shift: Double) {
+        take(music)
+        shifts.append(shift)
+        position += shift
+    }
+
+    private func take(_ music: PlayedMusic) {
+        (performance, loopLength, clicks) = (music.performance, music.loopLength, music.clicks)
     }
 
     func stop(ringingOut: Bool) {
@@ -36,7 +55,7 @@ final class FakePlayer: SoundPlaying {
 /// (S5.4: B, 1c 2a 3a).
 @MainActor
 @Suite struct PlaybackCursorTests {
-    @MainActor private struct Window {
+    @MainActor struct Window {
         var document: TabDocument
         var controller: DocumentWindowController
         var window: NSWindow
@@ -95,7 +114,7 @@ final class FakePlayer: SoundPlaying {
         }
     }
 
-    private func open(_ url: URL = TestFiles.softSpot) throws -> Window {
+    func open(_ url: URL = TestFiles.softSpot) throws -> Window {
         let document = try TabDocument(contentsOf: url, ofType: TabDocument.typeIdentifier)
         document.makeWindowControllers()
         let controller = try #require(document.windowControllers.first as? DocumentWindowController)
@@ -465,7 +484,11 @@ final class FakePlayer: SoundPlaying {
         let it = try open()
         defer { it.document.close() }
         let menu = try #require(MainMenu.make().items.first { $0.title == "Play" }?.submenu)
-        #expect(menu.items.map(\.title) == ["Play", "Pause and Go Back", "", "Back to Start"])
+        #expect(
+            menu.items.map(\.title) == [
+                "Play", "Pause and Go Back", "", "Back to Start", "", "Loop", "", "Slower",
+                "Faster", "Normal Tempo", "", "Metronome", "Count-in", "", "Practice Controls",
+            ])
         let (play, back) = (menu.items[0], menu.items[1])
         #expect(play.keyEquivalent == " " && play.keyEquivalentModifierMask == [])
         #expect(back.keyEquivalent == " " && back.keyEquivalentModifierMask == .shift)

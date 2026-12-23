@@ -5,6 +5,9 @@ struct SoundCue {
     /// Seconds from the start of the song.
     var start = 0.0
     var stop = 0.0
+    /// The hand's few milliseconds, the same at any tempo: how much later it starts, and stops.
+    var late = 0.0
+    var stopsLate = 0.0
     /// Among the mixer's recordings: notes, then thumps, then slaps.
     var recording = 0
     /// Where in the recording it starts (after the pluck, for a joined note).
@@ -28,23 +31,20 @@ struct SoundCue {
     var vibrato: PlaybackPerformance.Vibrato?
 }
 
-/// The cues of a performance from a moment on, in the order they start. The hands' small
-/// unevenness is made up here, always the same for the same song, so nothing is left to chance
-/// while it plays. The numbers are those of the version approved by ear (S5.0b, S5.3).
+/// The cues of a performance, in the order they start. The hands' small unevenness is made up
+/// here, always the same for the same song, so nothing is left to chance while it plays. The numbers are those of the version approved by ear (S5.0b, S5.3).
 struct SoundCues {
     private(set) var cues: [SoundCue] = []
     private(set) var points: [PlaybackPerformance.PitchPoint] = []
 
     init(
-        _ performance: PlaybackPerformance, from start: Double, with recordings: GuitarRecordings,
-        sampleRate: Double
+        _ performance: PlaybackPerformance, with recordings: GuitarRecordings, sampleRate: Double
     ) {
         let step = recordings.sampleRate / sampleRate
         var takes: [Int: Int] = [:]
         for (index, sound) in performance.sounds.enumerated() {
             let take = takes[sound.string, default: 0]
             takes[sound.string] = take + 1
-            guard sound.start >= start - 1e-6 else { continue }
             var chance = Chance(seed: UInt64(index))
             guard
                 var cue = Self.cue(
@@ -56,7 +56,7 @@ struct SoundCues {
             }
             cues.append(cue)
         }
-        addHits(of: performance, from: start, recordings, step: step)
+        addHits(of: performance, recordings, step: step)
         cues.sort { $0.start < $1.start }
     }
 
@@ -80,7 +80,8 @@ struct SoundCues {
         let recording = recordings.notes[choice]
 
         let velocity = Double(sound.velocity)
-        var cue = SoundCue(start: sound.start + lead, stop: sound.stop + lead, recording: choice)
+        var cue = SoundCue(start: sound.start, stop: sound.stop, recording: choice)
+        (cue.late, cue.stopsLate) = (lead, lead)
         cue.speed = step * pow(2, (base - recording.pitch + chance.next() * 0.018) / 12)
         cue.cutoff = 900 + pow(velocity / 95, 2) * 11_000
         cue.release = sound.isCutOff ? 0.012 : 0.055
@@ -116,7 +117,7 @@ struct SoundCues {
             gain *= 1.15
         }
         if sound.attack != .joined {
-            cue.start += max(-lead, min(lead, chance.next() * 0.003))
+            cue.late += max(-lead, min(lead, chance.next() * 0.003))
             gain *= pow(10, chance.next() * 0.7 / 20)
         }
         // The strings are spread a little from right to left.
@@ -141,8 +142,7 @@ struct SoundCues {
     }
 
     private mutating func addHits(
-        of performance: PlaybackPerformance, from start: Double, _ recordings: GuitarRecordings,
-        step: Double
+        of performance: PlaybackPerformance, _ recordings: GuitarRecordings, step: Double
     ) {
         var last: [Int: Int] = [:]
         for (index, hit) in performance.hits.enumerated() {
@@ -155,7 +155,6 @@ struct SoundCues {
             let free = takes.indices.filter { $0 != previous || takes.count == 1 }
             let take = free[Int(chance.bits() % UInt64(free.count))]
             last[isThump ? 0 : 1] = take
-            guard hit.start >= start - 1e-6 else { continue }
             var cue = SoundCue(start: hit.start, stop: .infinity)
             cue.recording =
                 recordings.notes.count + (isThump ? 0 : recordings.thumps.count) + take
@@ -166,6 +165,25 @@ struct SoundCues {
             (cue.left, cue.right) = (Float(gain), Float(gain))
             cues.append(cue)
         }
+    }
+}
+
+/// The metronome's two clicks: short and dry, like a wood block, the first beat's higher.
+enum ClickSound {
+    static func samples(isFirst: Bool, sampleRate: Double) -> [Float] {
+        let pitch = isFirst ? 1760.0 : 1175.0
+        return (0..<Int(0.06 * sampleRate)).map { index in
+            let time = Double(index) / sampleRate
+            return Float(sin(2 * .pi * pitch * time) * exp(-time / 0.011))
+        }
+    }
+
+    static func cue(_ click: PlaybackEvents.Click, first: Int, step: Double) -> SoundCue {
+        var cue = SoundCue(start: click.start, stop: .infinity)
+        cue.recording = click.isFirst ? first : first + 1
+        cue.speed = step
+        (cue.left, cue.right) = click.isFirst ? (0.3, 0.3) : (0.24, 0.24)
+        return cue
     }
 }
 
