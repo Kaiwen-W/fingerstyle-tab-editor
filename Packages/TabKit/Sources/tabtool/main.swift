@@ -18,6 +18,9 @@ let usage = """
                           [--notation]                      with the staff above the tab
                           [--rhythm under|split|numbers]    the first guitar track's tab as a PNG
                                                             (width 760 = the window at 100%)
+           tabtool pdf <file.gp5> --out <out.pdf> [--notation] [--rhythm under|split|numbers]
+                          [--sections newline|flow]         the same track on pages; sections start
+                                                            a new line (as in the window) or run on
     """
 
 func fail(_ message: String, code: Int32) -> Never {
@@ -156,6 +159,40 @@ case "render":
         print(
             "Saved \(out) (\(image.width) × \(image.height) px): \(layout.lines.count) lines, \(bars) bars"
         )
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+case "pdf":
+    var options = Array(arguments.dropFirst(2))
+    var out: String?
+    var style = TabStyle.standard
+    var rhythm = RhythmStyle.aboveAndBelow
+    while let option = options.first {
+        options.removeFirst()
+        switch option {
+        case "--notation": style.showNotation = true
+        case "--out" where !options.isEmpty: out = options.removeFirst()
+        case "--rhythm" where RhythmStyle(rawValue: options.first ?? "") != nil:
+            rhythm = RhythmStyle(rawValue: options.removeFirst()) ?? rhythm
+        case "--sections" where ["newline", "flow"].contains(options.first ?? ""):
+            style.sectionsStartLines = options.removeFirst() == "newline"
+        default: fail(usage, code: 2)
+        }
+    }
+    guard let out else { fail(usage, code: 2) }
+    do {
+        let song = try GP5.read(readBytes(path))
+        let name = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+        let overview = SongOverview(song, fileName: name)
+        let pages = PageLayout(
+            song: song, track: overview.guitarTracks.first?.trackIndex ?? 0, fileName: name,
+            style: style, rhythm: rhythm)
+        guard let pdf = PageDrawing.pdf(pages, title: overview.windowTitle) else {
+            fail("error: \(path): can't make a PDF", code: 1)
+        }
+        save(Array(pdf), to: out)
+        print("Saved \(out): \(pages.pages.count) pages, \(pages.music.lines.count) lines")
     } catch {
         fail("error: \(path): \(error)", code: 1)
     }

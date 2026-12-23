@@ -60,6 +60,11 @@ struct TabFonts {
             : Self.resized(finger, size: CTFontGetSize(finger) * 1.08)
     }
 
+    /// The words on a printed page (S7.1): titles in bold.
+    static func page(size: CGFloat, isBold: Bool) -> CTFont {
+        times(isBold ? \.bold : \.regular, size: size)
+    }
+
     /// Bravura at another size (time signatures, Segno, the tempo's note).
     func symbols(size: CGFloat) -> CTFont {
         Self.resized(symbols, size: size)

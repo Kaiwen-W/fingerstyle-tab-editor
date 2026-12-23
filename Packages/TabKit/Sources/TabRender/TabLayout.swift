@@ -289,7 +289,9 @@ struct LayoutBuilder {
         }
         let plans = barPlans(count: count)
         for (index, plan) in plans.enumerated() {
-            bars[index].spacing.reserve(lead: plan.lead, tail: plan.tail, width: plan.width)
+            bars[index].spacing.reserve(
+                lead: plan.lead, tail: plan.tail,
+                width: max(plan.width, runningNameWidth(bar: index)))
         }
         // Lines are broken for the longest key signature; each then uses the room its own leaves.
         let longest = notation?.keys.max { abs($0.sharps) < abs($1.sharps) }
@@ -463,9 +465,51 @@ struct LayoutBuilder {
 
     // MARK: Breaking into lines
 
+    /// Room for a section's name after its bar's number, where it can come in the middle of a line.
+    private func runningNameWidth(bar index: Int) -> CGFloat {
+        guard !style.sectionsStartLines, let marker = song.measureHeaders[index].marker else {
+            return 0
+        }
+        let number = TabFonts.width("\(index + 1)", font: fonts.label)
+        let name = TabFonts.width(SongOverview.sectionName(marker), font: fonts.section)
+        return 3 + number + 6 + name + 8
+    }
+
+    /// Bar indices per line where sections run on: as few lines as hold the bars, filled as
+    /// evenly as they can be.
+    private func runningGroups(_ bars: [MeasuredBar], available: CGFloat) -> [[Int]] {
+        /// The best way to break the bars before each place: its lines, their unevenness, and
+        /// where the last of them starts.
+        var best: [(lines: Int, unevenness: CGFloat, start: Int)] = [(0, 0, 0)]
+        for end in bars.indices.map({ $0 + 1 }) {
+            var choice: (lines: Int, unevenness: CGFloat, start: Int)?
+            var width: CGFloat = 0
+            for start in stride(from: end - 1, through: 0, by: -1) {
+                width += bars[start].spacing.naturalWidth
+                // A bar too wide for a line is squeezed into one of its own.
+                guard width <= available || start == end - 1 else { break }
+                let empty = max(0, 1 - width / available)
+                let lines = best[start].lines + 1
+                let unevenness = best[start].unevenness + empty * empty
+                if choice.map({ (lines, unevenness) < ($0.lines, $0.unevenness) }) ?? true {
+                    choice = (lines, unevenness, start)
+                }
+            }
+            best.append(choice ?? (end, 0, end - 1))
+        }
+        var groups: [[Int]] = []
+        var end = bars.count
+        while end > 0 {
+            groups.append(Array(best[end].start..<end))
+            end = best[end].start
+        }
+        return groups.reversed()
+    }
+
     /// Bar indices per line. Each section (from one marker to the next) starts a new line, and
     /// its bars are shared evenly between as few lines as hold them.
     private func groups(_ bars: [MeasuredBar], available: CGFloat) -> [[Int]] {
+        guard style.sectionsStartLines else { return runningGroups(bars, available: available) }
         var starts =
             [0] + song.measureHeaders.indices.filter { song.measureHeaders[$0].marker != nil }
         starts = Array(Set(starts.filter { $0 < bars.count })).sorted()

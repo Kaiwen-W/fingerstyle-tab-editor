@@ -101,6 +101,8 @@ public struct TabStyle: Sendable, Equatable {
 
     // S6.1: the staff above the tab.
     public var showNotation = false
+    /// Every section starts a new line; when off, sections run on in the same line (PDF only).
+    public var sectionsStartLines = true
     /// Distance between two staff lines.
     public var staffSpace: CGFloat = 7
     /// Room below the tab when the staff is shown and the tab has no rhythm of its own.

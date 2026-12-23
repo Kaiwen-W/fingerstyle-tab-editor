@@ -1,7 +1,7 @@
 # Tab Editor handoff · 23 December 2026 (M5 Playback is built; M6 Standard notation is built; M7 PDF export is next)
 
 ## 1. Goal
-**S7.1 PDF pages** (plan.md §3): ask the user before starting; design options first, then `PaginationTests`, then code.
+**S7.2 Export PDF in the app** (plan.md §3): the user picks a design first, then `PDFExportTests`, then code. S7.1 (pages) is done: engine `PageLayout.swift`, `PageDrawing.swift`, `TabStyle.sectionsStartLines`, `runningGroups` in `TabLayout.swift`; `tabtool pdf`.
 
 ## 2. Status
 M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab share one spacing, and the staff ignores the capo (both in plan.md S6.0). S6.1 is done (the staff's pitches, only in `tabtool render --notation` and snapshots). S6.2 is done (rhythm on the staff, same places). S6.3 is done: techniques on the staff, and the Tab / Staff + Tab switch (⇧⌘N).
@@ -51,7 +51,7 @@ M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab shar
 - zsh: unmatched globs abort; `ls` is aliased (`command ls`); the zoxide notice is harmless.
 
 ## 9. Next steps
-1. S7.1: ask before starting; design options first. S6.0–S6.3 are committed but not pushed; pushing needs the user's word.
+1. S7.2 (has the user's yes): design options first, with the choice of sections on new lines or running on. S6.0–S6.3 are pushed and installed; S7.1 is committed, not pushed.
 2. Fix anything the user reports by ear about S5.5 or S5.6 first, starting with a failing test.
 
 ## 10. Questions for the user

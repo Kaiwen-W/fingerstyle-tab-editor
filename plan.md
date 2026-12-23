@@ -99,7 +99,7 @@ Raw           byte blobs for any section we read but don't interpret
 
 ### Open questions
 1. OK to commit `gp5-examples/` (your two real files) to the local repo as test fixtures? More real files are welcome at any time; they improve coverage.
-2. PDF paper size: use each file's own page setup, and for new files US Letter or A4?
+2. ~~PDF paper size~~ **Decided 2026-12-23** (S7.1): the size and margins saved in each song; A4 for new songs.
 3. Codes for the M8 hits, in the same style as `(T)` (knock, golpe, thumb slap, nail snare): settled before S8.3.
 4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
 5. ~~Lyrics rule (do syllables skip rests and tied notes?)~~ **Settled 2026-12-22** from MuseScore's output (S4.4): yes, both are skipped, and so are thumb-only notes.
@@ -769,12 +769,21 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 ### M7 — PDF export
 
 **S7.1 Pages** (adds `tabtool pdf`)
+- Your choices (2026-12-23) from `out/s71/pdf-designs.html` (made by Sonnet; https://claude.ai/artifact/KaduZx1oEERHRXn7XWjMVx): **A plus 1a 2a 3a**, and one addition:
+  - A: a big centred title with subtitle and artist under it, tuning on the left, composer on the right, "Page 1/6" centred at the bottom
+  - 1a: the music is 65% of its size in the window
+  - 2a: the lines are spread down each page, the last page excepted
+  - 3a: the paper size and margins saved in the song; A4 for new songs
+  - your addition: each PDF can start new sections on a new line (as in the window) or let them run on in the same line. S7.1 builds both ways of drawing and `tabtool pdf --sections newline|flow`; S7.2 adds the choice to the app's export
+- Built as chosen, plus: running on, lines are as few and as evenly filled as possible, and a bar is widened if its section's name needs the room; long titles and credits are made smaller to fit; the same writer of words and music is credited once; on paper too small for a line the music shrinks; impossible paper sizes in damaged files become A4. The copyright line, album and instructions are not printed.
+- Pages with new lines / running on: Soft Spot 6 / 6 with the staff, 5 / 4 tab alone; No Punctuation 8 / 6 and 5 / 5.
+- The same in every look: a line of music is never cut across pages; the PDF shows what the window shows (Tab or Staff + Tab), black on white; words the song doesn't have are left out.
 - Tests first (`PaginationTests`): lines split into pages using the paper size (open question 2); title block and page numbers; expected page count per fixture; snapshot of page 1.
-- [ ] Tests pass; you approve the page snapshot.
+- [x] Tests pass; you approved the pictures (2026-12-23): `pdf-page`, `pdf-page-tab`, `pdf-page-running-on`.
 - Prove: `scripts/test.sh PaginationTests` · `scripts/tabtool pdf gp5-examples/soft-spot.gp5 --out out/soft-spot.pdf`
 
 **S7.2 Export command**
-- Tests first (`PDFExportTests`): Export PDF writes `~/Downloads/<title>.pdf`, then `<title> 2.pdf`…; never overwrites (tests use a temporary folder in place of Downloads).
+- Tests first (`PDFExportTests`): Export PDF writes `~/Downloads/<title>.pdf`, then `<title> 2.pdf`…; never overwrites (tests use a temporary folder in place of Downloads); the choice between new sections on a new line or running on (design options first).
 - [ ] Tests pass; the exported file opens in Preview.
 - Prove: `scripts/test.sh PDFExportTests` · `scripts/test-app.sh`
 
