@@ -123,6 +123,11 @@ public enum TabDrawing {
                         in: context)
                 }
             }
+            if let staff = line.staff {
+                drawStaff(
+                    staff, line: line, fonts: fonts, style: layout.style, colors: colors,
+                    in: context)
+            }
             drawRhythm(line.rhythm, fonts: fonts, color: colors.ink, in: context)
             drawTechniques(
                 line.techniques, fonts: fonts, style: layout.style, color: colors.ink, in: context)
@@ -280,7 +285,7 @@ public enum TabDrawing {
     }
 
     /// Draws several Bravura glyphs with the middle of their outline at `center`.
-    private static func symbols(
+    static func symbols(
         _ text: String, font: CTFont, color: CGColor, centeredAt center: CGPoint,
         in context: CGContext
     ) {
@@ -584,7 +589,7 @@ public enum TabDrawing {
     }
 
     /// Draws a Bravura glyph with its origin at `origin`.
-    private static func glyph(
+    static func glyph(
         _ code: Int, font: CTFont, color: CGColor, origin: CGPoint, in context: CGContext
     ) {
         guard let scalar = Unicode.Scalar(code) else { return }

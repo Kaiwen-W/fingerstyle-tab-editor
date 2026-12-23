@@ -26,7 +26,10 @@ public struct TabLayout: Sendable, Equatable {
         public var chordBaseline: CGFloat = 0
         /// Room kept free above the rhythm for words or a ruler about bars that don't add up.
         public var warningRow: ClosedRange<CGFloat>?
+        /// The staff above the tab, when it is shown (S6.1).
+        public var staff: Staff?
 
+        /// Top and bottom of the tab: its highest and lowest string.
         public var staffTop: CGFloat { stringYs.first ?? top }
         public var staffBottom: CGFloat { stringYs.last ?? top }
     }
@@ -127,7 +130,8 @@ public struct TabLayout: Sendable, Equatable {
         guard song.tracks.indices.contains(track) else { return }
         var builder = LayoutBuilder(
             song: song, track: song.tracks[track], style: style, rhythm: rhythm,
-            words: song.lyricWords(track: track), warningRows: warningRows)
+            words: song.lyricWords(track: track), warningRows: warningRows,
+            notation: style.showNotation ? StaffNotes(song: song, track: track) : nil)
         lines = builder.lines(width: width)
     }
 
@@ -235,6 +239,8 @@ struct LayoutBuilder {
         var beamGroupEnds: [Int]
         /// The notes drawn, for their techniques (TechniqueLayout.swift).
         var played: [PlayedNote] = []
+        /// Its notes on the staff, when that is shown (StaffLayout.swift).
+        var staff: StaffBar?
     }
 
     let song: Song
@@ -244,6 +250,8 @@ struct LayoutBuilder {
     let fonts: TabFonts
     let stringCount: Int
     let warningRows: [Int: CGFloat]
+    /// The track on the staff; nil when only the tab is shown.
+    let notation: StaffNotes?
     /// The words by bar (LyricsLayout.swift).
     let words: [Int: [LyricWord]]
     private var widths: [String: CGFloat] = [:]
@@ -251,8 +259,9 @@ struct LayoutBuilder {
 
     init(
         song: Song, track: Track, style: TabStyle, rhythm: RhythmStyle?,
-        words: [LyricWord] = [], warningRows: [Int: CGFloat] = [:]
+        words: [LyricWord] = [], warningRows: [Int: CGFloat] = [:], notation: StaffNotes? = nil
     ) {
+        self.notation = notation
         self.words = Dictionary(grouping: words, by: \.note.bar)
         self.warningRows = warningRows
         self.song = song
@@ -274,12 +283,21 @@ struct LayoutBuilder {
         for (index, plan) in plans.enumerated() {
             bars[index].spacing.reserve(lead: plan.lead, tail: plan.tail, width: plan.width)
         }
+        // Lines are broken for the longest key signature; each then uses the room its own leaves.
+        let longest = notation?.keys.max { abs($0.sharps) < abs($1.sharps) }
+        let header = longest.map(staffHeader) ?? 0
         let available = max(1, width - style.stringNamesWidth)
         var lines: [TabLayout.Line] = []
         var top: CGFloat = 0
-        for group in groups(bars, available: available) {
+        for group in groups(bars, available: max(1, available - header)) {
+            var (measured, plans) = (group.map { bars[$0] }, group.map { plans[$0] })
+            if let first = plans.first, first.keyRoom > 0 {
+                // The line's own key signature shows the change.
+                plans[0].keyRoom = 0
+                measured[0].spacing.reserve(lead: -first.keyRoom, tail: 0, width: first.width)
+            }
             let line = place(
-                group.map { bars[$0] }, plans: group.map { plans[$0] },
+                measured, plans: plans,
                 links: group.flatMap { links[$0] ?? [] }, top: top, available: available,
                 isFirstLine: lines.isEmpty)
             lines.append(line)
@@ -365,12 +383,15 @@ struct LayoutBuilder {
         var spacing = BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style)
         reserveChords(in: &spacing, ticks: ticks, voices: voices)
         reserveWords(in: &spacing, ticks: ticks, bar: index)
+        let staff = notation.map { staffBar($0.bars[index]) }
+        if let staff { share(&spacing, with: staff, ticks: ticks) }
         return MeasuredBar(
             index: index, columns: columns, ticks: ticks,
             spacing: spacing,
             length: barDuration, voices: voices,
             beamGroupEnds: beamGroupEnds(
-                bar: index, length: barDuration, last: ticks.last ?? 0), played: played)
+                bar: index, length: barDuration, last: ticks.last ?? 0), played: played,
+            staff: staff)
     }
 
     /// Beam groups as the file stores them (eighth notes per group, kept from the bar where the
@@ -465,7 +486,10 @@ struct LayoutBuilder {
         _ group: [MeasuredBar], plans: [BarPlan], links: [Link], top: CGFloat,
         available: CGFloat, isFirstLine: Bool, separateHarmonics: Bool = false
     ) -> TabLayout.Line {
-        let fit = LineFit.fitting(group.map(\.spacing), into: available, style: style)
+        // The clef and key signature stand in front of the first bar.
+        let header = (notation?.keys[group[0].index]).map(staffHeader) ?? 0
+        let fit = LineFit.fitting(
+            group.map(\.spacing), into: max(1, available - header), style: style)
         let room = rhythmRoom
         let rows = markRows(plans, isFirstLine: isFirstLine)
         let labelTop = top + rows.start + rows.marks + rows.endings
@@ -486,7 +510,9 @@ struct LayoutBuilder {
         let techniqueHeightTotal = thumpHeight + techniqueHeight + harmonicHeight
         let warningTop = rowsTop + extra.above
         let warningHeight = group.compactMap { warningRows[$0.index] }.max() ?? 0
-        let rhythmTop = warningTop + warningHeight
+        let notationTop = warningTop + warningHeight
+        let notationRoom = notation == nil ? (above: 0, below: 0) : staffRoom(group)
+        let rhythmTop = notationTop + notationRoom.above + notationRoom.below
         let staffTop = rhythmTop + room.above + techniqueHeightTotal
         let thumpTop =
             rhythm == .onNumbers ? rhythmTop : staffTop - techniqueHeightTotal
@@ -499,7 +525,7 @@ struct LayoutBuilder {
         let digitHeight = CTFontGetCapHeight(fonts.fret)
         let touchHeight = CTFontGetCapHeight(fonts.harmonicTouch)
         let staffLeft = style.stringNamesWidth
-        var x = staffLeft
+        var x = staffLeft + header
         var bars: [TabLayout.Bar] = []
         var placedBars: [PlacedBar] = []
         var frames: [NoteKey: NoteFrames] = [:]
@@ -592,9 +618,10 @@ struct LayoutBuilder {
             labels: stringNames(at: stringYs)
                 + barLabels(bars, top: labelTop, staffLeft: staffLeft))
         line.chordBaseline = chordBaseline(rowsTop: rowsTop, rows: extra)
-        line.warningRow = warningHeight > 0 ? warningTop...rhythmTop : nil
+        line.warningRow = warningHeight > 0 ? warningTop...notationTop : nil
         line.marks = marks
         line.techniques = techniques
+        line.staff = placeStaff(placedBars, plans: plans, line: line, top: notationTop)
         if hasWords { line.lyrics = lyrics(bars, staffRight: x, bottom: top + line.height) }
         if let rhythm {
             line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)

@@ -99,6 +99,13 @@ public struct TabStyle: Sendable, Equatable {
     public var showTabFingering = false
     public var fingerFontSize: CGFloat = 8
 
+    // S6.1: the staff above the tab.
+    public var showNotation = false
+    /// Distance between two staff lines.
+    public var staffSpace: CGFloat = 7
+    /// Room below the tab when the staff is shown and the tab has no rhythm of its own.
+    public var notationTail: CGFloat = 12
+
     public init() {}
 
     public static let standard = TabStyle()

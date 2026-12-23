@@ -396,7 +396,7 @@ public struct PlaybackPerformance: Equatable, Sendable {
         let overtone: Int
         switch harmonic {
         case .natural:
-            overtone = harmonicPart(fretsAbove: note.fret) ?? 1
+            overtone = Harmonic.stringPart(fretsAbove: note.fret) ?? 1
             // Counted from the open string, or the capo.
             if overtone > 1 { base -= Double(note.fret) }
         case .artificial(let semitone, let accidental, let octave):
@@ -405,26 +405,13 @@ public struct PlaybackPerformance: Equatable, Sendable {
             let above = Harmonic.artificialFretsAbove(
                 semitone: semitone, accidental: accidental, octave: octave,
                 playedPitch: Int(open) + note.fret)
-            overtone = harmonicPart(fretsAbove: above) ?? 2
+            overtone = Harmonic.stringPart(fretsAbove: above) ?? 2
         case .tapped(let touched):
-            overtone = harmonicPart(fretsAbove: Int(touched) - note.fret) ?? 2
+            overtone = Harmonic.stringPart(fretsAbove: Int(touched) - note.fret) ?? 2
         case .pinch: overtone = 2
         case .semi, nil: overtone = 1
         }
         return (base + 12 * log2(Double(overtone)), overtone)
-    }
-
-    /// Touched where the string divides into 2 to 8 equal parts, each part sounds; nil when the
-    /// fret isn't near such a point.
-    private static func harmonicPart(fretsAbove fret: Int) -> Int? {
-        guard fret > 0 else { return nil }
-        for parts in 2...8 {
-            for point in 1..<parts {
-                let place = -12 * log2(1 - Double(point) / Double(parts))
-                if abs(place - Double(fret)) < 0.35 { return parts }
-            }
-        }
-        return nil
     }
 
     // MARK: Thumps and slaps

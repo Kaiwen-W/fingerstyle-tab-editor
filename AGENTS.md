@@ -15,7 +15,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Our reading of a file: `scripts/tabtool dump <file.gp5>` (plain text) or `scripts/tabtool json <file.gp5>`
 - What playback plays, note by note: `scripts/tabtool events <file.gp5>` (`events --bars` for the order of the bars, `events --played` for how the hands play them)
 - What the app's guitar sounds like, as a WAV: `scripts/tabtool sound <file.gp5> --out out/x.wav [--from 30] [--seconds 20]` (needs `SoundBanks/`)
-- The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark] [--rhythm under|split|numbers]`
+- The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark] [--notation] [--rhythm under|split|numbers]`
 - Snapshot review page (approved vs new/changed images): `scripts/review.sh [--open]`; approve a new image only when the user says so: `scripts/review.sh --approve <name>`
 - Our reading vs PyGuitarPro's (prints MATCH or differences): `scripts/compare.sh <file.gp5>`
 - Open → save check: `scripts/tabtool roundtrip <in.gp5> --out out/x.gp5 [--edit]`; all fixtures through PyGuitarPro + MuseScore: `scripts/writer-check.sh`

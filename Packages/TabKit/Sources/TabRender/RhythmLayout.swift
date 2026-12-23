@@ -19,7 +19,8 @@ extension LayoutBuilder {
         let beside = style.rhythmOffset + style.stemLength + style.tupletRoom
         let onNumbers = style.numbersStemReach + style.tupletRoom + 1
         switch rhythm {
-        case nil: return (0, style.rhythmSpace)
+        // The staff shows the rhythm, so little is kept free below the tab.
+        case nil: return (0, notation == nil ? style.rhythmSpace : style.notationTail)
         case .underTab: return (0, beside)
         case .aboveAndBelow: return (beside, beside)
         case .onNumbers: return (onNumbers, onNumbers)

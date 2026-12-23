@@ -724,9 +724,19 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - For S6.3: the spike left out the tab's own rhythm marks, since the staff shows the rhythm; techniques stay right above the tab.
 
 **S6.1 Pitches on the staff**
+- Your choices (2026-12-23) from `out/s61/staff-designs.html` (made by Sonnet; https://claude.ai/artifact/1WLEJ3x58TeaUvZuSBHEvs): **B plus 1b 2a 3a**, and both additions:
+  - B: staff and tab each have their own bar lines; only the line at the left edge joins them. Full ink.
+  - 1b: 7 points between staff lines
+  - 2a: a note outside the key is a sharp when the next struck note in its voice is one or two semitones higher, a flat when it is one or two lower; after a bigger jump, the usual spelling for the key. It looks in this bar and the next, takes the nearest pitch of a chord and skips repeats; a held note keeps the spelling it was struck with
+  - 3a: a small sign in brackets when a sign from the bar before no longer applies, only in the very next bar, on the same line or space
+  - added: the time signature is on the staff too
+  - added: natural harmonics are written at the pitch you hear (fret 12 as now; frets such as 5 and 7 higher than the fret)
+- Not in the app until S6.3's View switch: the staff shows only in `tabtool render --notation` and snapshots. S6.1 draws no stems, beams, flags, rests, ties or dots (S6.2).
 - Tests first (`PitchSpellingTests`): treble clef 8vb, key signatures, note spelling, ledger lines, accidentals (table-driven); snapshot.
-- [ ] Tests pass; you approve the snapshot.
-- Prove: `scripts/test.sh PitchSpellingTests` · `scripts/review.sh`
+- Built as chosen, plus: a note outside the key with a plain letter of its own keeps it (E, not F♭), so double sharps and flats are never needed; a key change inside a line shows the new signs after the bar line, and naturals when it goes back to C major or A minor; repeat signs, double and final bars are on the staff too; dead notes are crosses and have no sign.
+- [x] Tests pass; you approved the snapshots `notation-pitches`, `notation-pitches-dark`, `notation-signs` and `notation-structure` (2026-12-23).
+- Prove: `scripts/test.sh PitchSpellingTests` · `scripts/review.sh` · `scripts/tabtool render <file.gp5> --out out/ --notation`
+- For S6.2: a single voice's stem direction is chosen per beat, so beamed groups must settle it together (it decides which side a second goes); the staff's room above and below counts heads and signs only, so stems need more.
 
 **S6.2 Rhythm on the staff**
 - Tests first (`NotationRhythmTests`): stems, beams, flags, rests, dots, tuplets, ties, two voices; each note's x equals its tab beat's x.

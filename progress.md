@@ -3,7 +3,7 @@
 _Last updated: 2026-12-23_
 
 ## Current milestone
-**M5 — Playback is built (S5.0–S5.6, `adb8099` to `5c00181`), pushed and installed; the user still has to check S5.5 and S5.6 by ear. M6 — Standard notation has begun: the S6.0 spike is done; S6.1 (pitches on the staff) has started, with design options first. M4 — Text on the page is complete.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed. See [HANDOFF.md](HANDOFF.md).
+**M5 — Playback is built (S5.0–S5.6, `adb8099` to `5c00181`), pushed and installed; the user still has to check S5.5 and S5.6 by ear. M6 — Standard notation has begun: the S6.0 spike is done; S6.1 (pitches on the staff) is done; S6.2 (rhythm on the staff) has started, with design options first. M4 — Text on the page is complete.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -217,8 +217,14 @@ _Last updated: 2026-12-23_
 - Bravura's positioning data, downloaded with the user's OK: `out/s60/bravura/Bravura.json` (sha256 `489fb4d7…`, as GitHub lists it). Not in the app yet.
 - No app or engine code changed. `scripts/check.sh` before the spike: `ALL CHECKS PASSED`, 558 engine tests, 292 app passes.
 
+### S6.1 — Pitches on the staff (2026-12-23)
+- The user chose B, 1b 2a 3a from `out/s61/staff-designs.html` (made by Sonnet), plus the time signature on the staff and natural harmonics at their sounding pitch. Rules in plan.md S6.1.
+- Engine: `TabKit/Notation/` (`WrittenPitch`, `StaffKey`, `StaffNotes`: names, signs, reminders); `Harmonic.stringPart` moved out of playback so both use it. Drawing: `TabRender/Staff.swift`, `StaffLayout.swift`, `StaffDrawing.swift`; `TabStyle.showNotation` (off, so the app is unchanged) and `tabtool render --notation`.
+- Every struck note of both songs matches playback's pitches (already checked against MuseScore), without the capo and an octave up. Release layout with the staff at 500 wide: about 6 ms (No Punctuation) and 5 ms (Soft Spot).
+- The user approved the four pictures.
+
 ## Next
-- S6.1, pitches on the staff (started 2026-12-23 with the user's yes): design options before any tests or code.
+- S6.2, rhythm on the staff (started 2026-12-23 with the user's yes): design options before any tests or code.
 - S5.6, sounds in the app: committed (plan.md S5.6). Red first: `out/s56/red/app.log`. The user's check: play in the installed app.
 - S5.5, practice controls: built as chosen (C, 1a + 1b with a fainter tint, 2a, 3a + 3b), committed at the user's word (2026-12-23). The user's checks by ear: a loop has no gap and the strings stop cleanly where it goes round; slower and faster keep the pitch; the metronome and count-in clicks sound right and aren't too loud; dragging a bracket while playing; the ⌥ keys on the real keyboard. Red first: `out/s55/red/engine.log`, `carry.log`, `app.log`. Pictures: `out/s55/real-light.png`, `real-dark.png`, `plain-light.png`, `open-dark.png`, `panel-light.png`.
 - S5.4, play and pause with a following cursor: done; the user tried it in the real app and it all works (2026-12-23).

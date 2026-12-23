@@ -13,6 +13,8 @@ extension LayoutBuilder {
     struct BarPlan {
         var timeSignature: TimeSignature?
         var repeatOpen = false
+        /// Room for a key change on the staff, before any time signature.
+        var keyRoom: CGFloat = 0
         /// How often the passage is played, when the bar closes a repeat.
         var repeatClose: Int?
         /// Alternate endings as a bitmask (1 = 1st ending, 2 = 2nd, 5 = 1st and 3rd…).
@@ -158,6 +160,8 @@ extension LayoutBuilder {
 
     private func reserveRoom(_ plan: inout BarPlan, bar index: Int) {
         if plan.repeatOpen { plan.lead += style.repeatSignRoom }
+        plan.keyRoom = keyChangeRoom(bar: index)
+        plan.lead += plan.keyRoom
         if let signature = plan.timeSignature {
             plan.lead += timeSignatureRoom(signature)
         }
@@ -437,7 +441,9 @@ extension LayoutBuilder {
             // Time signature: big numbers inside the tab, after any repeat sign.
             if let signature = plan.timeSignature {
                 let room = timeSignatureRoom(signature)
-                let centerX = bar.left + (plan.repeatOpen ? style.repeatSignRoom : 0) + room / 2
+                let centerX =
+                    bar.left + (plan.repeatOpen ? style.repeatSignRoom : 0) + plan.keyRoom + room
+                    / 2
                 let frame = { (number: Int, centerY: CGFloat) -> CGRect in
                     let bounds = self.timeSignatureBounds(number)
                     return CGRect(

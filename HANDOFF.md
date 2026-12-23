@@ -1,11 +1,11 @@
-# Tab Editor handoff · 23 December 2026 (M5 Playback is built; S6.0 done, S6.1 started)
+# Tab Editor handoff · 23 December 2026 (M5 Playback is built; S6.1 done, S6.2 started)
 
 ## 1. Goal
-**S6.1 Pitches on the staff** (plan.md §3): the user picks a design first, then `PitchSpellingTests`, then code.
+**S6.2 Rhythm on the staff** (plan.md §3): the user picks a design first, then `NotationRhythmTests`, then code.
 Accepted when the tests pass and the user approves the snapshot.
 
 ## 2. Status
-M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab share one spacing, and the staff ignores the capo (both in plan.md S6.0). S6.1 has the user's yes.
+M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab share one spacing, and the staff ignores the capo (both in plan.md S6.0). S6.1 is done (the staff's pitches, only in `tabtool render --notation` and snapshots). S6.2 has the user's yes.
 
 ## 3. Done this session (all on `main`, all pushed)
 - `adb8099` S5.0 spikes · `aabd2f0` S5.1 events · `87894d7` S5.2 bar order · `a279a82` S5.3 how the hands play.
@@ -52,7 +52,7 @@ M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab shar
 - zsh: unmatched globs abort; `ls` is aliased (`command ls`); the zoxide notice is harmless.
 
 ## 9. Next steps
-1. S6.1: design options first (it changes what the user sees), then `PitchSpellingTests`, then code.
+1. S6.2: design options first (it changes what the user sees), then `NotationRhythmTests`, then code.
 2. Fix anything the user reports by ear about S5.5 or S5.6 first, starting with a failing test.
 
 ## 10. Questions for the user
