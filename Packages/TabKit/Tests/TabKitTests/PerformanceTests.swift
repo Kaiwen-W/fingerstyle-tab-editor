@@ -46,6 +46,37 @@ import Testing
         #endif
     }
 
+    /// The same limit with the staff above the tab, rhythm and all.
+    @Test func relaysOutOneHundredBarsWithTheStaff() throws {
+        let song = try GP5.read(fixtureBytes())
+        var style = TabStyle.standard
+        style.showNotation = true
+        #if DEBUG
+            let sampleCount = 1
+        #else
+            let sampleCount = 9
+        #endif
+        var samples: [Duration] = []
+        for _ in 0..<sampleCount {
+            let start = ContinuousClock.now
+            let layout = TabLayout(song: song, track: 0, width: 500, style: style)
+            samples.append(ContinuousClock.now - start)
+            #expect(layout.lines.flatMap(\.bars).count == Self.barCount)
+            // Every line has stems, unless all its notes are semibreves.
+            for line in layout.lines {
+                let staff = try #require(line.staff)
+                #expect(
+                    !staff.rhythm.stems.isEmpty
+                        || (!staff.heads.isEmpty
+                            && staff.heads.allSatisfy { $0.glyph == .wholeHead }),
+                    "bar \(line.bars.first.map { $0.index + 1 } ?? 0)")
+            }
+        }
+        #if !DEBUG
+            checkTiming("Full relayout with staff", samples: samples, limit: .milliseconds(50))
+        #endif
+    }
+
     private func fixtureBytes() throws -> [UInt8] {
         // Reuse real music and both voices, with the first 11 bars repeated at the end.
         let original = try GP5.read(Array(RepoFiles.data("gp5-examples/soft-spot.gp5")))

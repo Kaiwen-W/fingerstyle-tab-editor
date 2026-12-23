@@ -7,6 +7,7 @@ extension LayoutBuilder {
     struct PlacedBar {
         var measured: MeasuredBar
         var left: CGFloat
+        var width: CGFloat
         var positions: [CGFloat]
 
         func x(atTick tick: Int) -> CGFloat? {

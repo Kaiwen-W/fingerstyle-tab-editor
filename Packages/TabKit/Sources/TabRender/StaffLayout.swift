@@ -50,6 +50,7 @@ extension LayoutBuilder {
 
         var heads: [Head] = []
         var signs: [Sign] = []
+        var events: [StaffEvent] = []
         /// What the staff needs either side of each moment.
         var needs: [Int: (left: CGFloat, right: CGFloat)] = [:]
     }
@@ -67,13 +68,16 @@ extension LayoutBuilder {
 
     // MARK: Measuring
 
-    func staffBar(_ beats: [StaffNotes.Beat]) -> StaffBar {
+    func staffBar(_ beats: [StaffNotes.Beat], events: [StaffEvent]) -> StaffBar {
         var bar = StaffBar()
-        let hasTwoVoices = Set(beats.map(\.voice)).count > 1
+        bar.events = events
         for tick in Set(beats.map(\.tick)).sorted() {
             let together = beats.filter { $0.tick == tick }
             let groups = together.map { beat in
-                heads(of: beat, stemUp: hasTwoVoices ? beat.voice == 0 : nil)
+                heads(
+                    of: beat,
+                    stemUp: events.first { $0.tick == tick && $0.voice == beat.voice }?.stemUp
+                        ?? true)
             }
             let heads = Self.apart(groups)
             let signs = Self.placed(
@@ -92,12 +96,13 @@ extension LayoutBuilder {
             bar.heads += heads
             bar.signs += signs
         }
+        Self.addRhythmRoom(to: &bar)
         return bar
     }
 
     /// A chord's heads, lowest first. Two on neighbouring places stand either side of the stem:
     /// the upper one on its right.
-    private func heads(of beat: StaffNotes.Beat, stemUp: Bool?) -> [StaffBar.Head] {
+    private func heads(of beat: StaffNotes.Beat, stemUp: Bool) -> [StaffBar.Head] {
         var heads = beat.notes.map { note in
             StaffBar.Head(
                 tick: beat.tick, voice: beat.voice, string: note.string, place: note.pitch.place,
@@ -106,9 +111,6 @@ extension LayoutBuilder {
                     : (beat.duration <= -2
                         ? .wholeHead : (beat.duration == -1 ? .halfHead : .blackHead)))
         }
-        guard let low = heads.first?.place, let high = heads.last?.place else { return [] }
-        // Alone, a stem points towards the middle line.
-        let stemUp = stemUp ?? (4 - low > high - 4)
         let order = stemUp ? Array(heads.indices) : heads.indices.reversed()
         var isBeside = false
         for (one, next) in zip(order, order.dropFirst()) {
@@ -202,7 +204,7 @@ extension LayoutBuilder {
     // MARK: Placing
 
     /// Room above and below the staff's bottom line, in points.
-    func staffRoom(_ bars: [MeasuredBar]) -> (above: CGFloat, below: CGFloat) {
+    func staffRoom(_ bars: [MeasuredBar], rhythm: StaffRhythm) -> (above: CGFloat, below: CGFloat) {
         let clef = StaffGlyph.clef.box.offsetBy(dx: 0, dy: 1)
         var (top, bottom) = (clef.maxY, clef.minY)
         for bar in bars.compactMap(\.staff) {
@@ -213,17 +215,21 @@ extension LayoutBuilder {
                 bottom = min(bottom, CGFloat(place) / 2 + box.minY)
             }
         }
+        if !rhythm.bounds.isNull {
+            top = max(top, rhythm.bounds.maxY)
+            bottom = min(bottom, rhythm.bounds.minY)
+        }
         return ((top + 0.6) * style.staffSpace, (1 - bottom) * style.staffSpace)
     }
 
     func placeStaff(
-        _ bars: [PlacedBar], plans: [BarPlan], line: TabLayout.Line, top: CGFloat
+        _ bars: [PlacedBar], plans: [BarPlan], line: TabLayout.Line, top: CGFloat,
+        room: (above: CGFloat, below: CGFloat), rhythm: StaffRhythm
     ) -> TabLayout.Staff? {
         guard let notation, let first = bars.first?.measured.index,
             notation.keys.indices.contains(first)
         else { return nil }
         let space = style.staffSpace
-        let room = staffRoom(bars.map(\.measured))
         let bottomLine = top + room.above
         /// A box in staff spaces, on a line or space, with its left edge at `x`.
         func frame(_ box: CGRect, place: Int, x: CGFloat) -> CGRect {
@@ -248,6 +254,7 @@ extension LayoutBuilder {
                 x: line.staffLeft, y: top, width: line.staffRight - line.staffLeft,
                 height: room.above + room.below))
         staff.lineYs = (0..<5).map { bottomLine - CGFloat(4 - $0) * space }
+        staff.rhythm = rhythm.placed(space: space, bottomLine: bottomLine)
         staff.clef = frame(
             StaffGlyph.clef.box, place: 2, x: line.staffLeft + Self.clefLead * space)
         staff.keySigns = keySigns(

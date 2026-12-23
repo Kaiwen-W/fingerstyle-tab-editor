@@ -8,6 +8,12 @@ public enum StaffGlyph: Sendable, Equatable {
     case wholeHead, halfHead, blackHead, deadHead
     case sharp, flat, natural
     case openBracket, closeBracket
+    /// By number of flags: 1 = quaver, 2 = semiquaver…
+    case flagUp(Int)
+    case flagDown(Int)
+    /// By length as stored: -2 semibreve, -1 minim, 0 crotchet, 1 quaver…
+    case rest(Int8)
+    case dot
 
     var code: Int {
         switch self {
@@ -21,6 +27,10 @@ public enum StaffGlyph: Sendable, Equatable {
         case .sharp: 0xE262
         case .openBracket: 0xE26A
         case .closeBracket: 0xE26B
+        case .flagUp(let count): 0xE240 + 2 * (min(max(count, 1), 4) - 1)
+        case .flagDown(let count): 0xE241 + 2 * (min(max(count, 1), 4) - 1)
+        case .rest(let duration): 0xE4E3 + min(max(Int(duration), -2), 4) + 2
+        case .dot: 0xE1E7
         }
     }
 
@@ -35,6 +45,31 @@ public enum StaffGlyph: Sendable, Equatable {
             case .natural: (0.672, -1.34, 1.364)
             case .sharp: (0.996, -1.392, 1.4)
             case .openBracket, .closeBracket: (0.564, -0.992, 0.988)
+            case .flagUp(let count):
+                switch count {
+                case ...1: (1.056, -3.24, 0.036)
+                case 2: (1.116, -3.252, 0.008)
+                case 3: (1.044, -3.248, 0.596)
+                default: (1.044, -3.248, 1.388)
+                }
+            case .flagDown(let count):
+                switch count {
+                case ...1: (1.224, -0.056, 3.232)
+                case 2: (1.164, -0.036, 3.248)
+                case 3: (1.092, -0.688, 3.248)
+                default: (1.092, -1.504, 3.248)
+                }
+            case .rest(let duration):
+                switch duration {
+                case ...(-2): (1.128, -0.54, 0.036)
+                case -1: (1.128, -0.008, 0.568)
+                case 0: (1.08, -1.5, 1.492)
+                case 1: (0.988, -1.004, 0.696)
+                case 2: (1.28, -2, 0.716)
+                case 3: (1.452, -2, 1.704)
+                default: (1.692, -3.012, 1.72)
+                }
+            case .dot: (0.4, -0.2, 0.2)
             }
         return CGRect(x: 0, y: bottom, width: width, height: top - bottom)
     }
@@ -80,6 +115,7 @@ extension TabLayout {
         public var signs: [Sign] = []
         public var heads: [Head] = []
         public var ledgerLines: [CGRect] = []
+        public var rhythm = StaffRhythm()
         public var timeSignatures: [Marks.TimeSignature] = []
         /// A repeat sign's two dots.
         public var repeatDots: [CGPoint] = []

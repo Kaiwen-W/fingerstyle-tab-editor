@@ -56,6 +56,7 @@ extension TabDrawing {
         for sign in staff.keySigns + staff.signs.filter({ !$0.isReminder }) {
             draw(sign.glyph, in: sign.frame)
         }
+        drawRhythm(staff.rhythm, font: font, style: style, color: colors.ink, in: context)
         for sign in staff.signs where sign.isReminder {
             let scale = style.staffSpace * LayoutBuilder.reminderScale
             let y = sign.frame.maxY + LayoutBuilder.reminderBox(sign.glyph).minY * style.staffSpace
@@ -73,6 +74,55 @@ extension TabDrawing {
                     LayoutBuilder.timeSignatureDigits(number), font: font, color: colors.ink,
                     centeredAt: CGPoint(x: frame.midX, y: frame.midY), in: context)
             }
+        }
+    }
+
+    /// The staff's stems, beams, flags, rests, dots, tuplet numbers and ties.
+    private static func drawRhythm(
+        _ rhythm: StaffRhythm, font: CTFont, style: TabStyle, color: CGColor, in context: CGContext
+    ) {
+        let space = style.staffSpace
+        context.setFillColor(color)
+        context.setStrokeColor(color)
+        for frame in rhythm.stems.map(\.frame) + rhythm.restLines { context.fill(frame) }
+        for beam in rhythm.beams {
+            context.addLines(between: beam.corners)
+            context.closePath()
+            context.fillPath()
+        }
+        for symbol in rhythm.flags + rhythm.rests + rhythm.dots {
+            glyph(
+                symbol.glyph.code, font: font, color: color,
+                origin: CGPoint(
+                    x: symbol.frame.minX, y: symbol.frame.maxY + symbol.glyph.box.minY * space),
+                in: context)
+        }
+        for tuplet in rhythm.tuplets {
+            symbols(
+                LayoutBuilder.tupletDigits(tuplet.number), font: font, color: color,
+                centeredAt: CGPoint(x: tuplet.frame.midX, y: tuplet.frame.midY), in: context)
+            context.setLineWidth(0.16 * space)
+            for half in tuplet.bracket {
+                context.addLines(between: half)
+                context.strokePath()
+            }
+        }
+        context.setFillColor(color)
+        context.setLineWidth(0.3)
+        for tie in rhythm.ties {
+            // Thick in the middle, pointed at the ends; the fine outline keeps short ones visible.
+            let inset = (tie.end.x - tie.start.x) * StaffRhythm.Tie.shoulder
+            let outer = tie.bend * 4 / 3
+            let inner = outer - (tie.bend < 0 ? -1 : 1) * 0.2 * space * 4 / 3
+            context.move(to: tie.start)
+            context.addCurve(
+                to: tie.end, control1: CGPoint(x: tie.start.x + inset, y: tie.start.y + outer),
+                control2: CGPoint(x: tie.end.x - inset, y: tie.end.y + outer))
+            context.addCurve(
+                to: tie.start, control1: CGPoint(x: tie.end.x - inset, y: tie.end.y + inner),
+                control2: CGPoint(x: tie.start.x + inset, y: tie.start.y + inner))
+            context.closePath()
+            context.drawPath(using: .fillStroke)
         }
     }
 }

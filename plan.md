@@ -739,8 +739,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - For S6.2: a single voice's stem direction is chosen per beat, so beamed groups must settle it together (it decides which side a second goes); the staff's room above and below counts heads and signs only, so stems need more.
 
 **S6.2 Rhythm on the staff**
+- Your choices (2026-12-23) from `out/s62/rhythm-designs.html` (made by Sonnet; https://claude.ai/artifact/MyT3RgTEkSAWBPV3dPB46e): **A plus 1a 2a 3a**:
+  - A: beams slant with the notes, at most one staff space; both voices in full ink
+  - 1a: every rest of both voices
+  - 2a: a beamed tuplet has just its number; a bracket only where there is no beam
+  - 3a: the tab has no rhythm marks of its own while the staff is shown
+  - tight ties stay small: bars are not widened for them (that would take Soft Spot from 23 lines to 33)
+  - a minim or semibreve rest outside the staff gets a short line
 - Tests first (`NotationRhythmTests`): stems, beams, flags, rests, dots, tuplets, ties, two voices; each note's x equals its tab beat's x.
-- [ ] Tests pass; you approve the snapshots.
+- Built as chosen, plus: two voices in a bar point away from each other, a voice alone points towards the middle line, and beamed notes go together; stems always reach the middle line; a gap is widened slightly only for ties between two chords (as in the designs; Soft Spot stays at 23 lines, No Punctuation at 33); a tie over a line break has a half on each line. A minim rest on the staff's top line (Soft Spot bar 9) needs no short line.
+- Known: ties between close chords are short (No Punctuation bars 38 and 60). Full relayout of 100 bars with the staff: 10–13 ms (limit 50 ms, now a test).
+- [x] Tests pass; you approved the snapshots (2026-12-23): new `notation-rhythm`, `notation-rhythm-dark`, `notation-rhythm-example`; changed because rhythm is now drawn: `notation-pitches`, `notation-pitches-dark`, `notation-signs`.
 - Prove: `scripts/test.sh NotationRhythmTests` · `scripts/review.sh`
 
 **S6.3 Techniques on the staff + view toggle**

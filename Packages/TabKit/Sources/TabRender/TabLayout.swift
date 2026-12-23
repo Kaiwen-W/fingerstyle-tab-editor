@@ -129,7 +129,9 @@ public struct TabLayout: Sendable, Equatable {
         self.style = style
         guard song.tracks.indices.contains(track) else { return }
         var builder = LayoutBuilder(
-            song: song, track: song.tracks[track], style: style, rhythm: rhythm,
+            song: song, track: song.tracks[track], style: style,
+            // The staff shows the rhythm, so the tab doesn't repeat it.
+            rhythm: style.showNotation ? nil : rhythm,
             words: song.lyricWords(track: track), warningRows: warningRows,
             notation: style.showNotation ? StaffNotes(song: song, track: track) : nil)
         lines = builder.lines(width: width)
@@ -252,6 +254,7 @@ struct LayoutBuilder {
     let warningRows: [Int: CGFloat]
     /// The track on the staff; nil when only the tab is shown.
     let notation: StaffNotes?
+    let staffTies: [StaffTie]
     /// The words by bar (LyricsLayout.swift).
     let words: [Int: [LyricWord]]
     private var widths: [String: CGFloat] = [:]
@@ -262,6 +265,7 @@ struct LayoutBuilder {
         words: [LyricWord] = [], warningRows: [Int: CGFloat] = [:], notation: StaffNotes? = nil
     ) {
         self.notation = notation
+        staffTies = notation.map(Self.staffTies) ?? []
         self.words = Dictionary(grouping: words, by: \.note.bar)
         self.warningRows = warningRows
         self.song = song
@@ -383,14 +387,22 @@ struct LayoutBuilder {
         var spacing = BarSpacing(columns: spacingColumns, barDuration: barDuration, style: style)
         reserveChords(in: &spacing, ticks: ticks, voices: voices)
         reserveWords(in: &spacing, ticks: ticks, bar: index)
-        let staff = notation.map { staffBar($0.bars[index]) }
-        if let staff { share(&spacing, with: staff, ticks: ticks) }
+        let groupEnds = beamGroupEnds(bar: index, length: barDuration, last: ticks.last ?? 0)
+        let staff = notation.map {
+            staffBar(
+                $0.bars[index],
+                events: Self.staffEvents(
+                    $0.bars[index], voices: voices, beamGroupEnds: groupEnds))
+        }
+        if let staff {
+            share(&spacing, with: staff, ticks: ticks)
+            shareTies(&spacing, with: staff, ticks: ticks)
+        }
         return MeasuredBar(
             index: index, columns: columns, ticks: ticks,
             spacing: spacing,
             length: barDuration, voices: voices,
-            beamGroupEnds: beamGroupEnds(
-                bar: index, length: barDuration, last: ticks.last ?? 0), played: played,
+            beamGroupEnds: groupEnds, played: played,
             staff: staff)
     }
 
@@ -511,7 +523,20 @@ struct LayoutBuilder {
         let warningTop = rowsTop + extra.above
         let warningHeight = group.compactMap { warningRows[$0.index] }.max() ?? 0
         let notationTop = warningTop + warningHeight
-        let notationRoom = notation == nil ? (above: 0, below: 0) : staffRoom(group)
+        let staffLeft = style.stringNamesWidth
+        // Where every moment is, which decides how high beams and rests on the staff go.
+        var x = staffLeft + header
+        var placedBars: [PlacedBar] = []
+        for measured in group {
+            let placed = measured.spacing.placed(fit)
+            placedBars.append(
+                .init(
+                    measured: measured, left: x, width: placed.width, positions: placed.positions))
+            x += placed.width
+        }
+        let staffRhythm = staffRhythm(placedBars, right: x)
+        let notationRoom =
+            notation == nil ? (above: 0, below: 0) : staffRoom(group, rhythm: staffRhythm)
         let rhythmTop = notationTop + notationRoom.above + notationRoom.below
         let staffTop = rhythmTop + room.above + techniqueHeightTotal
         let thumpTop =
@@ -524,21 +549,17 @@ struct LayoutBuilder {
         let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
         let digitHeight = CTFontGetCapHeight(fonts.fret)
         let touchHeight = CTFontGetCapHeight(fonts.harmonicTouch)
-        let staffLeft = style.stringNamesWidth
-        var x = staffLeft + header
         var bars: [TabLayout.Bar] = []
-        var placedBars: [PlacedBar] = []
         var frames: [NoteKey: NoteFrames] = [:]
-        for measured in group {
-            let placed = measured.spacing.placed(fit)
-            placedBars.append(.init(measured: measured, left: x, positions: placed.positions))
+        for placed in placedBars {
+            let measured = placed.measured
             var notes: [TabLayout.NoteMark] = []
             for (column, (tick, position)) in zip(
                 measured.columns, zip(measured.ticks, placed.positions))
             {
                 for note in column {
                     let frame = CGRect(
-                        x: x + position - note.width / 2,
+                        x: placed.left + position - note.width / 2,
                         y: stringYs[note.string - 1] - digitHeight / 2, width: note.width,
                         height: digitHeight)
                     notes.append(.init(string: note.string, text: note.text, frame: frame))
@@ -559,15 +580,14 @@ struct LayoutBuilder {
             }
             let moments =
                 placed.positions.isEmpty
-                ? [TabLayout.Moment(tick: 0, x: x + min(style.barLead, placed.width / 2))]
+                ? [TabLayout.Moment(tick: 0, x: placed.left + min(style.barLead, placed.width / 2))]
                 : zip(measured.ticks, placed.positions).map {
-                    TabLayout.Moment(tick: $0, x: x + $1)
+                    TabLayout.Moment(tick: $0, x: placed.left + $1)
                 }
             bars.append(
                 .init(
-                    index: measured.index, left: x, right: x + placed.width, notes: notes,
-                    moments: moments, ticks: measured.length))
-            x += placed.width
+                    index: measured.index, left: placed.left, right: placed.left + placed.width,
+                    notes: notes, moments: moments, ticks: measured.length))
         }
         var (techniques, graces) = placeTechniques(
             placedBars, placed: bars, frames: frames, links: links, row: row, stringYs: stringYs,
@@ -621,7 +641,9 @@ struct LayoutBuilder {
         line.warningRow = warningHeight > 0 ? warningTop...notationTop : nil
         line.marks = marks
         line.techniques = techniques
-        line.staff = placeStaff(placedBars, plans: plans, line: line, top: notationTop)
+        line.staff = placeStaff(
+            placedBars, plans: plans, line: line, top: notationTop, room: notationRoom,
+            rhythm: staffRhythm)
         if hasWords { line.lyrics = lyrics(bars, staffRight: x, bottom: top + line.height) }
         if let rhythm {
             line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)
