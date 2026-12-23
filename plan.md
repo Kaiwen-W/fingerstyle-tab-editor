@@ -644,9 +644,24 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh PlaybackOrderTests` · `scripts/tabtool events --bars gp5-examples/soft-spot.gp5`
 
 **S5.3 Events: techniques and percussion**
-- Tests first (`PlaybackTechniqueTests`): let ring and palm mute lengths, dead notes, harmonic pitches, grace and strum timing, hammer/slide/bend/vibrato events, thumps become a drum-kit note.
-- [ ] Tests pass.
-- Prove: `scripts/test.sh PlaybackTechniqueTests`
+- Tests first (`PlaybackTechniqueTests`): let ring and palm mute lengths, dead notes, harmonic pitches, grace and strum timing, hammer/slide/bend/vibrato events, thumps and slaps as hits for your own recordings (was: a drum-kit note).
+- [x] Tests pass (2026-12-23).
+- `PlaybackEvents` stays the notes as written; `PlaybackPerformance` is how the hands play them, in seconds. The player (S5.4) only turns it into sound.
+- Rules:
+  - a string plays one sound at a time, whichever voice wrote it; both voices on one string at once is one pluck (at different frets, the melody's)
+  - open strings, let ring and harmonics ring until the string is played again, at most 1.2 s past their written end; palm-muted notes stop as written, staccato is half as long, a dead note lasts 0.1 s
+  - hammer-ons, pull-offs and legato slides aren't plucked; a shift slide is. Joins follow the tab: past other strings, not past a rest
+  - a slide glides for 90 ms and is there 50 ms before the next note; in from two frets away, out over up to five
+  - grace notes take their stored length, at most 0.1 s, before the beat unless marked on it
+  - brush 13 ms a string, rolled 40 ms a string, within the first half of the beat
+  - natural harmonics sound the string part their fret touches, counted from the capo
+  - an accent is one dynamic louder, a heavy accent two, a ghost note two softer
+  - one thump and one slap for each moment, also on rests and held notes; dead notes in a slapped beat are the slap itself
+- Not played specially: rasgueado, trills, tremolo picking, the tremolo bar and fade in. The app can add only the first; it plays as a plain chord unless it also has a brush.
+- Open: a slap doesn't stop strings that are ringing.
+- Left for the player (S5.4): the small random variations, alternating recordings, reverb, and how each kind of note sounds (tried in `out/s53/play.py`; harmonics are made from the open string's recording by keeping every n-th overtone).
+- Checked against PyGuitarPro's reading: 32 and 99 joined notes in the two real songs, the same as ours. They have no bends, grace notes, slaps or thumps, so those are covered by small test songs only.
+- Prove: `scripts/test.sh PlaybackTechniqueTests` · `scripts/tabtool events --played gp5-examples/soft-spot.gp5`
 
 **S5.4 Play/pause with a following cursor**
 - Tests first (`PlaybackCursorTests`): playback time maps to the right beat; start/stop/restart don't fail.

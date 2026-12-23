@@ -7,6 +7,7 @@ let usage = """
            tabtool json <file.gp5>                          our reading as JSON (compare with `scripts/pygp json`)
            tabtool events <file.gp5>                        what playback plays, note by note
            tabtool events --bars <file.gp5>                 the bars in the order they are played
+           tabtool events --played <file.gp5>               how the hands play them, with thumps and slaps
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -42,8 +43,10 @@ func save(_ bytes: [UInt8], to path: String) {
 let arguments = Array(CommandLine.arguments.dropFirst())
 guard let command = arguments.first, arguments.count >= 2 else { fail(usage, code: 2) }
 let onlyBars = command == "events" && arguments[1] == "--bars"
-guard !onlyBars || arguments.count == 3 else { fail(usage, code: 2) }
-let path = arguments[onlyBars ? 2 : 1]
+let asPlayed = command == "events" && arguments[1] == "--played"
+let hasOption = onlyBars || asPlayed
+guard !hasOption || arguments.count == 3 else { fail(usage, code: 2) }
+let path = arguments[hasOption ? 2 : 1]
 
 switch command {
 case "dump", "json":
@@ -57,7 +60,7 @@ case "dump", "json":
     }
 
 case "events":
-    guard onlyBars || arguments.count == 2 else { fail(usage, code: 2) }
+    guard hasOption || arguments.count == 2 else { fail(usage, code: 2) }
     do {
         let song = try GP5.read(readBytes(path))
         if onlyBars {
@@ -65,7 +68,10 @@ case "events":
             break
         }
         let track = SongOverview(song, fileName: path).guitarTracks.first?.trackIndex ?? 0
-        print(PlaybackEvents.text(song, track: track))
+        print(
+            asPlayed
+                ? PlaybackPerformance.text(song, track: track)
+                : PlaybackEvents.text(song, track: track))
     } catch {
         fail("error: \(path): \(error)", code: 1)
     }

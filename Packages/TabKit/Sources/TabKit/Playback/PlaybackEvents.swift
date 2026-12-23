@@ -17,6 +17,26 @@ public struct PlaybackEvents: Equatable, Sendable {
         public var start: Double
         /// In crotchets, held notes included.
         public var length: Double
+        /// The note as stored, then each held note that makes it longer.
+        var parts: [Part] = []
+        /// The stored note that joins to this one: a hammer-on, pull-off or slide.
+        var joinedFrom: Source?
+    }
+
+    /// Where a note is stored in the track.
+    struct Source: Hashable, Sendable {
+        var bar: Int
+        var voice: Int
+        var beat: Int
+        /// Its place in the beat's notes.
+        var note: Int
+    }
+
+    struct Part: Equatable, Sendable {
+        var source: Source
+        /// In crotchets from the start of the song.
+        var start: Double
+        var end: Double
     }
 
     public struct Tempo: Equatable, Sendable {
@@ -24,6 +44,8 @@ public struct PlaybackEvents: Equatable, Sendable {
         public var start: Double
         /// Crotchets per minute.
         public var bpm: Int
+
+        fileprivate func seconds(to place: Double) -> Double { (place - start) * 60 / Double(bpm) }
     }
 
     public private(set) var notes: [Note] = []
@@ -34,6 +56,8 @@ public struct PlaybackEvents: Equatable, Sendable {
     public private(set) var barStarts: [Double] = []
     /// The song's length in crotchets.
     public private(set) var length: Double = 0
+    /// When each tempo starts, in seconds.
+    private var tempoTimes: [Double] = []
 
     /// Positions are counted in whole parts of a tick, so tuplets never drift.
     private static let crotchet = 960 * BarCheck.parts
@@ -53,21 +77,27 @@ public struct PlaybackEvents: Equatable, Sendable {
         notes = Self.notes(
             of: song.tracks[track], order: order, barStarts: starts, lengths: lengths)
         tempos = Self.tempos(of: song, order: order, barStarts: starts)
+        var seconds = 0.0
+        for (index, tempo) in tempos.enumerated() {
+            if index > 0 { seconds += tempos[index - 1].seconds(to: tempo.start) }
+            tempoTimes.append(seconds)
+        }
     }
 
     /// Seconds from the start of the song to a place in it (in crotchets).
     public func seconds(at place: Double) -> Double {
-        var seconds = 0.0
-        for (index, tempo) in tempos.enumerated() where tempo.start < place {
-            let next = index + 1 < tempos.count ? tempos[index + 1].start : .infinity
-            seconds += (min(place, next) - tempo.start) * 60 / Double(tempo.bpm)
+        // The last tempo that starts by then.
+        var (low, high) = (0, tempos.count)
+        while low < high {
+            let middle = (low + high) / 2
+            if tempos[middle].start <= place { low = middle + 1 } else { high = middle }
         }
-        return seconds
+        return low == 0 ? 0 : tempoTimes[low - 1] + tempos[low - 1].seconds(to: place)
     }
 
     // MARK: Building the list
 
-    private static func crotchets(_ units: Int) -> Double { Double(units) / Double(crotchet) }
+    static func crotchets(_ units: Int) -> Double { Double(units) / Double(crotchet) }
 
     /// A bar lasts as its time signature says, or as long as its longest voice when that is more.
     private static func barLength(_ bar: Int, in song: Song) -> Int {
@@ -79,12 +109,13 @@ public struct PlaybackEvents: Equatable, Sendable {
     }
 
     /// Empty beats take no time.
-    private static func units(_ beat: Beat) -> Int { beat.status == 0 ? 0 : BarCheck.units(beat) }
+    static func units(_ beat: Beat) -> Int { beat.status == 0 ? 0 : BarCheck.units(beat) }
 
     /// A note as written in its bar.
     private struct Written {
         var start: Int
         var end: Int
+        var source: Source
         var note: Note
         /// Continues an earlier note; `note` then says which fret that was.
         var isHeld = false
@@ -105,18 +136,22 @@ public struct PlaybackEvents: Equatable, Sendable {
             for item in written[bar] {
                 let place = Place(voice: item.note.voice, string: item.note.string)
                 let (start, end) = (barStart + item.start, barStart + item.end)
+                let part = Part(
+                    source: item.source, start: crotchets(start), end: crotchets(end))
                 // Coming from another bar than the one written before, what rings may be a
                 // different note, or nothing: then the held note is plucked.
                 if item.isHeld, let held = ringing[place], held.end == start,
                     notes[held.index].note.pitch == item.note.pitch
                 {
                     notes[held.index].note.length = crotchets(end - notes[held.index].start)
+                    notes[held.index].note.parts.append(part)
                     ringing[place]?.end = end
                     continue
                 }
                 var note = item.note
                 note.start = crotchets(start)
                 note.length = crotchets(end - start)
+                note.parts = [part]
                 ringing[place] = (notes.count, end)
                 notes.append((start, note))
             }
@@ -131,6 +166,7 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// a string the guitar doesn't have, is left out.
     private static func writtenNotes(of track: Track, lengths: [Int]) -> [[Written]] {
         var ringing: [Place: Written] = [:]
+        var joins: [Place: Source] = [:]
         return lengths.enumerated().map { bar, length in
             guard track.measures.indices.contains(bar) else {
                 ringing = [:]
@@ -139,15 +175,25 @@ public struct PlaybackEvents: Equatable, Sendable {
             var found: [Written] = []
             for (voice, content) in track.measures[bar].voices.enumerated() {
                 var start = 0
-                for beat in content.beats where beat.status != 0 {
+                for (index, beat) in content.beats.enumerated() where beat.status != 0 {
                     let end = start + units(beat)
-                    for stored in beat.status == 2 || end == start ? [] : beat.notes {
+                    // Nothing joins across a rest.
+                    if beat.status == 2 { joins = joins.filter { $0.key.voice != voice } }
+                    let played = beat.status == 2 || end == start ? [] : beat.notes
+                    for (position, stored) in played.enumerated() {
                         guard let value = stored.value else { continue }
                         let place = Place(voice: voice, string: stored.string)
+                        let source = Source(bar: bar, voice: voice, beat: index, note: position)
+                        // As drawn: to the next note on its string, in the same bar or the next.
+                        var joinedFrom = joins.removeValue(forKey: place)
+                        if let from = joinedFrom, bar > from.bar + 1 { joinedFrom = nil }
+                        if stored.joinsToNext { joins[place] = source }
                         if value.isTie {
                             guard var held = ringing[place], held.end == start else { continue }
                             (held.start, held.end, held.isHeld) = (start, end, true)
                             held.note.bar = bar
+                            held.note.joinedFrom = nil
+                            held.source = source
                             ringing[place] = held
                             found.append(held)
                             continue
@@ -156,12 +202,12 @@ public struct PlaybackEvents: Equatable, Sendable {
                         guard let pitch = track.pitch(string: stored.string, fret: Int(value.fret))
                         else { continue }
                         let new = Written(
-                            start: start, end: end,
+                            start: start, end: end, source: source,
                             note: Note(
                                 bar: bar, voice: voice, string: stored.string,
                                 fret: Int(value.fret), pitch: pitch,
                                 velocity: velocity(stored.dynamic), isDead: value.isDead,
-                                start: 0, length: 0))
+                                start: 0, length: 0, joinedFrom: joinedFrom))
                         ringing[place] = new
                         found.append(new)
                     }
@@ -175,7 +221,7 @@ public struct PlaybackEvents: Equatable, Sendable {
     }
 
     /// Guitar Pro's eight dynamics, ppp to fff; a note that stores none is f.
-    private static func velocity(_ dynamic: Int8?) -> Int {
+    static func velocity(_ dynamic: Int8?) -> Int {
         min(127, max(1, 15 + 16 * (Int(dynamic ?? 6) - 1)))
     }
 
@@ -219,6 +265,13 @@ public struct PlaybackEvents: Equatable, Sendable {
             previous = bar
         }
         return tempos
+    }
+}
+
+extension Note {
+    /// A hammer-on, pull-off, legato slide (0x02) or shift slide (0x01).
+    var joinsToNext: Bool {
+        effects?.isHammer == true || (effects?.slide ?? 0) & 0x03 != 0
     }
 }
 
