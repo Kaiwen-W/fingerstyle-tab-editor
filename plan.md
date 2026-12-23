@@ -701,8 +701,27 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M6 — Standard notation (display-only)
 
-**S6.0 Spike** (timebox: 1 day): engrave one two-voice bar with Bravura's positioning data; decide how spacing is shared with the tab.
-- [ ] Decision and a snapshot recorded.
+**S6.0 Spike: notation above the tab** (timebox: 1 day) — measured 2026-12-23
+- Engraved Soft Spot bar 8 (two voices, held notes, a second, an accidental, rests) with Bravura's positioning data, then both real songs whole. Throwaway code in `out/s60/spike/` on a copy of `TabRender`; the app and engine are untouched.
+- [x] **Decision: one shared spacing.** Every gap between two moments is the larger of what the tab needs and what the staff needs; a note's head and its fret number are centred on the same x. The tab-only view asks for nothing extra, so it stays as it is (checked: Soft Spot's picture is identical, byte for byte).
+- [x] Snapshot: `out/s60/bar8-A-normal.png` and `-dark.png`; whole lines in `out/s60/soft-A.png`, `no-A.png` (not in git). All numbers: `out/s60/results.txt`.
+- Compared with squeezing the staff into today's tab spacing (staff lines 7 points apart, window 760 wide):
+
+  | | Soft Spot | No Punctuation |
+  |---|---|---|
+  | Overlapping marks between moments, squeezed | 0 | 8, in 5 bars |
+  | The same, shared spacing | 0 | 0 |
+  | Lines: tab only / squeezed / shared | 23 / 23 / 23 | 28 / 33 / 33 |
+  | Bars that get wider, and by how much on average | 71 of 89, 5% | 73 of 83, 6% |
+  | Page height against tab only without rhythm | 1.6 times | 1.9 times |
+
+- The extra lines at 760 come from the clef and key signature at the start of every line, not from the shared spacing. At 500 wide, shared spacing adds one more line to Soft Spot (45 against 44).
+- Staff size: 7 points between staff lines is the starting point for S6.1's designs. 8 costs Soft Spot 8 more lines at 760.
+- No overlaps between moments at any size tried (6, 7, 8 points; 500, 760, 1000 wide). A bar alone on a line narrower than it needs runs off the right edge (seen with bar 8 in a 215-point page).
+- **Notes are written as if there were no capo** (chosen by the user, 2026-12-23). Struck notes outside the key: 14 of 1,171 in Soft Spot and 16 of 1,330 in No Punctuation, against 558 and 978 with the capo counted. The chord names agree too. MuseScore counts the capo, so its staff can't be used to check ours without allowing for that.
+- For S6.1: G♯ or A♭ needs a rule that looks at the next note (No Punctuation bar 5 rises to A, so G♯ reads better than the A♭ drawn). Bravura 1.482 calls its positioning file `Bravura.json` (1.3 MB, same release as our font); copy only the few numbers used into the code.
+- For S6.2: rests of both voices at one moment can touch (Soft Spot bar 15); semibreve heads are wider and need centring; a tie across a line break needs its first half; unusually long or short stems, and tuplets, weren't tried.
+- For S6.3: the spike left out the tab's own rhythm marks, since the staff shows the rhythm; techniques stay right above the tab.
 
 **S6.1 Pitches on the staff**
 - Tests first (`PitchSpellingTests`): treble clef 8vb, key signatures, note spelling, ledger lines, accidentals (table-driven); snapshot.

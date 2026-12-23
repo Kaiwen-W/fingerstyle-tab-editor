@@ -3,7 +3,7 @@
 _Last updated: 2026-12-23_
 
 ## Current milestone
-**M4 — Text on the page is complete; M5 — Playback has started: S5.0 is decided (our own player) and S5.1 is committed (`aabd2f0`), S5.2 is committed (`87894d7`), S5.3 is committed (`a279a82`); S5.4 (play and pause with a following cursor) is committed; the user tried it and it all works. S5.5 (practice controls) is committed; S5.6 (sounds in the app) is committed, which completes M5.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed; the installed app includes them (2026-12-22). See [HANDOFF.md](HANDOFF.md).
+**M5 — Playback is built (S5.0–S5.6, `adb8099` to `5c00181`), pushed and installed; the user still has to check S5.5 and S5.6 by ear. M6 — Standard notation has begun: the S6.0 spike is done; S6.1 (pitches on the staff) has started, with design options first. M4 — Text on the page is complete.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -209,7 +209,16 @@ _Last updated: 2026-12-23_
 
 - Slaps, after S5.4 (`023a8fb`): they silence what rings on the low E and A only (the user's rule). Red first: `out/s55/red/slap.log`.
 
+### S5.5, S5.6 — Practice controls, and sounds in the app (2026-12-23)
+- `20c92a3` and `5c00181`; plan.md has the choices, rules and parts. `scripts/check.sh`: `ALL CHECKS PASSED`, 558 engine tests, 292 app passes (`out/s56/handoff-check.log`).
+
+### S6.0 — Spike: notation above the tab (2026-12-23)
+- Decision: one shared spacing for staff and tab, each gap the larger of the two needs. Numbers and what S6.1–S6.3 must handle are in plan.md S6.0. Throwaway code `out/s60/spike/` (`copy.py` copies `TabRender` and adds the hooks), pictures and `results.txt` in `out/s60/`.
+- Bravura's positioning data, downloaded with the user's OK: `out/s60/bravura/Bravura.json` (sha256 `489fb4d7…`, as GitHub lists it). Not in the app yet.
+- No app or engine code changed. `scripts/check.sh` before the spike: `ALL CHECKS PASSED`, 558 engine tests, 292 app passes.
+
 ## Next
+- S6.1, pitches on the staff (started 2026-12-23 with the user's yes): design options before any tests or code.
 - S5.6, sounds in the app: committed (plan.md S5.6). Red first: `out/s56/red/app.log`. The user's check: play in the installed app.
 - S5.5, practice controls: built as chosen (C, 1a + 1b with a fainter tint, 2a, 3a + 3b), committed at the user's word (2026-12-23). The user's checks by ear: a loop has no gap and the strings stop cleanly where it goes round; slower and faster keep the pitch; the metronome and count-in clicks sound right and aren't too loud; dragging a bracket while playing; the ⌥ keys on the real keyboard. Red first: `out/s55/red/engine.log`, `carry.log`, `app.log`. Pictures: `out/s55/real-light.png`, `real-dark.png`, `plain-light.png`, `open-dark.png`, `panel-light.png`.
 - S5.4, play and pause with a following cursor: done; the user tried it in the real app and it all works (2026-12-23).
@@ -228,7 +237,7 @@ _Last updated: 2026-12-23_
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
-- The installed app (`~/Applications/Tab Editor.app`) is S4.4 (`8931f4e`, 2026-12-22); reinstalling needs the user's OK.
+- The installed app (`~/Applications/Tab Editor.app`) is S5.6 (`5c00181`, 2026-12-23), with its own copy of the recordings; reinstalling needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
 - Your checks for S2.3: the toolbar switch and ⌘1–⌘3 in the real app, and that the style is still chosen after quitting and reopening (needs `scripts/build-app.sh` again, with your OK).
