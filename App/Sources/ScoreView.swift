@@ -341,11 +341,19 @@ final class ScoreView: NSView {
     ) -> (top: CGFloat, bottom: CGFloat) {
         let stem = line.rhythm.stems.first { $0.voice == voice + 1 && abs($0.x - x) < 1.5 }
         if let stem { return (stem.top - 2, stem.bottom + 2) }
-        guard voice == 0 else { return (line.staffBottom + 6, line.staffBottom + 30) }
+        guard voice == 0 else {
+            // Under a staff and tab the next line is close: the bracket ends with its own line.
+            let end = line.staff == nil ? .infinity : line.top + line.height
+            return (line.staffBottom + 6, min(line.staffBottom + 30, end))
+        }
         // Its hooks end above a wrist thump's ring.
         let ring = line.techniques.thumps.first { abs($0.center.x - x) < 1.5 }
         let top = ring.map { $0.frame.minY - 6 } ?? .infinity
-        return (min(line.staffTop - 30, top), line.staffTop - 6)
+        // Under the staff it starts below the stems that hang there.
+        let stems = line.staff?.rhythm.stems.map(\.frame) ?? []
+        let hanging = stems.filter { abs($0.midX - x) < 7 }.map(\.maxY).max() ?? -.infinity
+        let start = min(max(line.staffTop - 30, hanging + 2), top)
+        return (start, max(line.staffTop - 6, start + 4))
     }
 
     /// The six strings of the cursor's line, on the page.

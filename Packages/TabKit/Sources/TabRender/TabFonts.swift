@@ -53,6 +53,13 @@ struct TabFonts {
         lyric = Self.times(\.regular, size: style.lyricFontSize)
     }
 
+    /// Fingering on the staff: a little larger than the tab's.
+    func staffFinger(_ isPicking: Bool) -> CTFont {
+        isPicking
+            ? Self.resized(pickingFinger, size: CTFontGetSize(pickingFinger) * 1.15)
+            : Self.resized(finger, size: CTFontGetSize(finger) * 1.08)
+    }
+
     /// Bravura at another size (time signatures, Segno, the tempo's note).
     func symbols(size: CGFloat) -> CTFont {
         Self.resized(symbols, size: size)

@@ -753,9 +753,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Prove: `scripts/test.sh NotationRhythmTests` · `scripts/review.sh`
 
 **S6.3 Techniques on the staff + view toggle**
+- Your choices (2026-12-23) from `out/s63/technique-designs.html` (made by Sonnet; https://claude.ai/artifact/R5Wcv5ZowEV6JAGqoDpkNN): **A plus 1a 2a 3a**:
+  - A: the staff gets slurs, slide lines, harmonic heads, small grace notes, accents, staccato and fingering; the tab keeps all its marks as they are
+  - 1a: diamond heads for harmonics, hollow for minims and longer
+  - 2a: fretting-hand numbers left of the head; p i m a above for voice 1 (and a voice alone), below for voice 2
+  - 3a: a Tab / Staff + Tab control in the toolbar, and View › Show Staff Above Tab (⇧⌘N); the rhythm control is dimmed while the staff shows; remembered for all windows, starts as Tab
+  - 4a (my recommendation; you approved the pictures drawn this way): artificial harmonics are written at the pitch heard, like natural ones
+- Built as chosen, plus: the switch goes into the toolbar's » menu first when the window is narrow, and the smallest window is 740 points wide (was 720) so the other buttons still fit; the cursor's bracket stays clear of the stems hanging from the staff, and the thumb's bracket ends with its own line; `scripts/app-screenshot.sh … --staff` shows the staff without changing the setting.
+- Known: slides between close notes are short; fret-5 harmonics need many short lines; a hammer-on between two equal notes looks like a tie. Not on the staff (the tab has them): ghost-note brackets, trills, tremolo picking, whammy bar.
 - Always show the song’s fretting-hand numbers 1–4 and picking-hand letters p i m a in normal ink on the standard staff. Test that View › Show Fingering on Tab affects only the tab in both views.
 - Tests first (`NotationTechniqueTests`): slurs for hammer/pull, slides, harmonic noteheads, grace notes, articulations, fingering; View menu switches Tab only / Notation + Tab.
-- [ ] Tests pass; you approve the snapshots.
+- [x] Tests pass; you approved the snapshots (2026-12-23): new `notation-techniques`, `notation-techniques-dark`, `notation-techniques-example`; changed because techniques are now drawn: `notation-pitches`, `notation-pitches-dark`, `notation-rhythm`, `notation-rhythm-dark`, `notation-signs`.
 - Prove: `scripts/test.sh NotationTechniqueTests` · `scripts/review.sh`
 
 ### M7 — PDF export
@@ -817,7 +825,7 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 
 | Slice | Keys |
 |---|---|
-| In the app now | ⌘1 ⌘2 ⌘3 rhythm style · ⌘+ (⌘=) zoom in · ⌘− zoom out · ⌘0 actual size · ⌃⌘S sidebar · ⌘O open · ⌘W close · ⌘Q quit · ⌘H hide · ⌥⌘H hide others · ⌘M minimise |
+| In the app now | ⌘1 ⌘2 ⌘3 rhythm style · ⇧⌘N staff above the tab · ⌘+ (⌘=) zoom in · ⌘− zoom out · ⌘0 actual size · ⌃⌘S sidebar · ⌘O open · ⌘W close · ⌘Q quit · ⌘H hide · ⌥⌘H hide others · ⌘M minimise |
 | S3.1 Move | ← → previous/next moment · ↑ ↓ string · ⌥← ⌥→ previous/next bar · ⌘← ⌘→ start/end of the line · ⌘↑ ⌘↓ (or Home/End) first/last moment of the song · Tab other voice · ⌥↑ voice 1 · ⌥↓ voice 2 · ⌥⌘← ⌥⌘→ previous/next section · Page Up/Down scroll a screen |
 | S3.1 Go to | ⌘F opens Go to (a number goes to a bar, words find sections, and lyrics from S4.4) · inside it: ⌘B bars only · ⌘S sections only · ⌘L lyrics only · Return go · Esc close |
 | S3.2 Type and delete | 0–9 fret (1 then 2 quickly = 12) · ⌫ or ⌦ delete the note · Esc cancel a half-typed fret, otherwise clear the selection · ⌘Z undo · ⇧⌘Z redo |

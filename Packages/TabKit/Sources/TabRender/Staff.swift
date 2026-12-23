@@ -14,6 +14,13 @@ public enum StaffGlyph: Sendable, Equatable {
     /// By length as stored: -2 semibreve, -1 minim, 0 crotchet, 1 quaver…
     case rest(Int8)
     case dot
+    /// Harmonics.
+    case wholeDiamond, halfDiamond, blackDiamond
+    /// A small quaver; with a line through its stem when it comes before the beat.
+    case grace(isSlashed: Bool)
+    case staccato(isAbove: Bool)
+    case accent(isAbove: Bool)
+    case heavyAccent(isAbove: Bool)
 
     var code: Int {
         switch self {
@@ -31,6 +38,13 @@ public enum StaffGlyph: Sendable, Equatable {
         case .flagDown(let count): 0xE241 + 2 * (min(max(count, 1), 4) - 1)
         case .rest(let duration): 0xE4E3 + min(max(Int(duration), -2), 4) + 2
         case .dot: 0xE1E7
+        case .wholeDiamond: 0xE0D8
+        case .halfDiamond: 0xE0D9
+        case .blackDiamond: 0xE0DB
+        case .grace(let isSlashed): isSlashed ? 0xE560 : 0xE562
+        case .accent(let isAbove): isAbove ? 0xE4A0 : 0xE4A1
+        case .staccato(let isAbove): isAbove ? 0xE4A2 : 0xE4A3
+        case .heavyAccent(let isAbove): isAbove ? 0xE4AC : 0xE4AD
         }
     }
 
@@ -70,6 +84,12 @@ public enum StaffGlyph: Sendable, Equatable {
                 default: (1.692, -3.012, 1.72)
                 }
             case .dot: (0.4, -0.2, 0.2)
+            case .wholeDiamond: (1.666, -0.564, 0.564)
+            case .halfDiamond, .blackDiamond: (0.98, -0.564, 0.564)
+            case .grace(let isSlashed): (isSlashed ? 1.428 : 1.292, -0.332, 2.096)
+            case .accent(let isAbove): isAbove ? (1.356, 0.004, 0.98) : (1.356, -0.976, 0)
+            case .staccato(let isAbove): isAbove ? (0.336, 0, 0.336) : (0.336, -0.336, 0)
+            case .heavyAccent(let isAbove): isAbove ? (0.944, 0, 1.016) : (0.944, -1.016, 0)
             }
         return CGRect(x: 0, y: bottom, width: width, height: top - bottom)
     }
@@ -116,6 +136,7 @@ extension TabLayout {
         public var heads: [Head] = []
         public var ledgerLines: [CGRect] = []
         public var rhythm = StaffRhythm()
+        public var techniques = StaffTechniques()
         public var timeSignatures: [Marks.TimeSignature] = []
         /// A repeat sign's two dots.
         public var repeatDots: [CGPoint] = []

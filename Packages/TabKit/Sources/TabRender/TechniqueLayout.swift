@@ -44,6 +44,7 @@ extension LayoutBuilder {
     struct Link: Equatable {
         enum Kind { case hammer, slide }
         var kind: Kind
+        var voice: Int
         var from: NoteKey
         var to: NoteKey
         var fromFret: Int
@@ -168,7 +169,8 @@ extension LayoutBuilder {
                             for kind in from.kinds {
                                 links.append(
                                     Link(
-                                        kind: kind, from: from.key, to: key, fromFret: from.fret,
+                                        kind: kind, voice: voice, from: from.key, to: key,
+                                        fromFret: from.fret,
                                         toFret: fret))
                             }
                         }

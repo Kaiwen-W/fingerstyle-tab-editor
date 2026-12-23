@@ -94,6 +94,11 @@ import Testing
         #expect(KeyStroke(name: "shift+space") == KeyStroke(.character(" "), .shift))
     }
 
+    @Test func staffForScreenshots() throws {
+        #expect(try LaunchOptions.parse(["TabEditor", "--staff"]).showsStaff)
+        #expect(try !LaunchOptions.parse(["TabEditor"]).showsStaff)
+    }
+
     @Test func rhythmStyleForScreenshots() throws {
         let options = try LaunchOptions.parse(["TabEditor", "--rhythm", "numbers"])
         #expect(options.rhythm == .onNumbers)

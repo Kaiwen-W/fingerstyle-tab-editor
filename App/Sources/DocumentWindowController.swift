@@ -26,6 +26,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     private let barLengthSetting: BarLengthSetting
 
     let zoomControl = NSSegmentedControl()
+    /// Toolbar: Tab, or Staff + Tab.
+    let staffControl = VoiceSwitch(
+        ["Tab", "Staff + Tab"], segmentWidth: 80, label: "Staff",
+        toolTip: "The tab alone, or with the staff above it (⇧⌘N switches)")
     /// Toolbar buttons for the three rhythm styles, in `RhythmStyle.allCases` order.
     let rhythmControl = NSSegmentedControl()
 
@@ -67,7 +71,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         )
         window.contentViewController = split
         window.setContentSize(NSSize(width: 1040, height: 680))
-        window.minSize = NSSize(width: 720, height: 420)
+        window.minSize = NSSize(width: 740, height: 420)  // the toolbar's buttons fit
         window.subtitle = fileName
         window.toolbarStyle = .unified
         window.center()
@@ -110,6 +114,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         zoomControl.action = #selector(zoomControlClicked)
         showZoom(score.zoom)
 
+        staffControl.isInToolbar = true
+        staffControl.target = self
+        staffControl.action = #selector(staffControlClicked)
+
         rhythmControl.segmentCount = RhythmStyle.allCases.count
         rhythmControl.trackingMode = .selectOne
         for (index, style) in RhythmStyle.allCases.enumerated() {
@@ -124,7 +132,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         NotificationCenter.default.addObserver(
             self, selector: #selector(rhythmSettingChanged), name: RhythmSetting.didChange,
             object: rhythm)
-        score.tabStyle = techniques.style
+        showTechniqueSetting()
         NotificationCenter.default.addObserver(
             self, selector: #selector(techniquesChanged), name: TechniqueSetting.didChange,
             object: techniques)
@@ -281,6 +289,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     private func refreshPanel() {
         guard isPanelOpen else { return }
         sidePanel.showActive(score.scoreView.isActive)
+        staffControl.isActive = score.scoreView.isActive
         sidePanel.techniques.show(
             score.editor.techniques(at: score.cursor),
             hasThump: score.editor.hasThump(at: score.cursor),
@@ -328,7 +337,31 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     }
 
     @objc private func techniquesChanged(_ notification: Notification) {
+        showTechniqueSetting()
+    }
+
+    /// The staff shows the rhythm itself, so the tab's rhythm styles are off beside it.
+    private func showTechniqueSetting() {
         score.tabStyle = techniqueSetting.style
+        staffControl.selectedSegment = techniqueSetting.showStaff ? 1 : 0
+        rhythmControl.isEnabled = !techniqueSetting.showStaff
+    }
+
+    // MARK: Tab, or Staff + Tab (View menu and toolbar)
+
+    /// For a screenshot: this window only, and not remembered.
+    func showStaffOnce(_ isShown: Bool) {
+        score.tabStyle.showNotation = isShown
+        staffControl.selectedSegment = isShown ? 1 : 0
+        rhythmControl.isEnabled = !isShown
+    }
+
+    @objc func toggleStaff(_ sender: Any?) {
+        techniqueSetting.showStaff.toggle()  // every window follows
+    }
+
+    @objc func staffControlClicked(_ sender: NSSegmentedControl) {
+        techniqueSetting.showStaff = sender.selectedSegment == 1
     }
 
     /// View › Bar Lengths; the item's tag is the style's place in `BarLengthStyle.allCases`.
@@ -346,6 +379,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         if menuItem.action == #selector(setRhythmStyle(_:)) {
             let current = RhythmStyle.allCases.firstIndex(of: rhythmSetting.style)
             menuItem.state = menuItem.tag == current ? .on : .off
+            return !techniqueSetting.showStaff
+        } else if menuItem.action == #selector(toggleStaff(_:)) {
+            menuItem.state = techniqueSetting.showStaff ? .on : .off
         } else if menuItem.action == #selector(setHitStyle(_:)) {
             menuItem.state = menuItem.tag == (techniqueSetting.boxedHits ? 1 : 0) ? .on : .off
         } else if menuItem.action == #selector(setBarLengthStyle(_:)) {
@@ -431,7 +467,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     // MARK: Toolbar: the sidebar button above the sidebar; zoom on the right.
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .rhythm, .zoom, .sidePanel]
+        [
+            .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .staff, .rhythm, .zoom,
+            .sidePanel,
+        ]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -453,6 +492,16 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         case .zoom:
             item.view = zoomControl
             item.label = "Zoom"
+        case .staff:
+            item.view = staffControl
+            item.label = "Staff"
+            // In a narrow window this one goes into the » menu first; View and ⇧⌘N have it too.
+            item.visibilityPriority = .low
+            let command = NSMenuItem(
+                title: "Show Staff Above Tab", action: #selector(toggleStaff(_:)),
+                keyEquivalent: "")
+            command.target = self
+            item.menuFormRepresentation = command
         case .rhythm:
             item.view = rhythmControl
             item.label = "Rhythm"
@@ -473,6 +522,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
 extension NSToolbarItem.Identifier {
     static let zoom = NSToolbarItem.Identifier("zoom")
+    static let staff = NSToolbarItem.Identifier("staff")
     static let rhythm = NSToolbarItem.Identifier("rhythm")
     static let sidePanel = NSToolbarItem.Identifier("sidePanel")
     static let barPanelSeparator = NSToolbarItem.Identifier("barPanelSeparator")

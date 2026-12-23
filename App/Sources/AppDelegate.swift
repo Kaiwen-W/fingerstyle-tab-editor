@@ -138,6 +138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.rhythmControl.selectedSegment =
                 RhythmStyle.allCases.firstIndex(of: style) ?? 1
         }
+        // Always as asked, whatever the user's own setting is.
+        controller.showStaffOnce(options.showsStaff)
         if let style = options.barLengths { controller.score.barLengths = style }
         if let percent = options.zoomPercent {
             controller.score.zoom = CGFloat(percent) / 100

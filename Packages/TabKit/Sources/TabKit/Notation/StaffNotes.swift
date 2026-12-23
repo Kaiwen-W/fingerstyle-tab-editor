@@ -18,6 +18,7 @@ public struct StaffNotes: Equatable, Sendable {
         /// Tied from an earlier note, so not struck again.
         public var isHeld: Bool
         public var isDead: Bool
+        public var isHarmonic = false
     }
 
     /// One beat of one voice.
@@ -66,6 +67,7 @@ public struct StaffNotes: Equatable, Sendable {
             var midi: Int
             var isHeld: Bool
             var isDead: Bool
+            var isHarmonic: Bool
         }
 
         var bar: Int
@@ -84,11 +86,13 @@ public struct StaffNotes: Equatable, Sendable {
                 let notes = zip(beat.notes, beatFrets).filter {
                     (1...max(strings, 1)).contains($0.0.string)
                 }.map { note, fret in
-                    Heard.Note(
+                    let open = Int(track.tuning[note.string - 1])
+                    let harmonic = note.effects?.harmonic
+                    return Heard.Note(
                         string: note.string,
-                        midi: Int(track.tuning[note.string - 1])
-                            + Self.semitones(note.effects?.harmonic, fret: fret) + 12,
-                        isHeld: note.value?.isTie == true, isDead: note.value?.isDead == true)
+                        midi: open + Self.semitones(harmonic, fret: fret, openPitch: open) + 12,
+                        isHeld: note.value?.isTie == true, isDead: note.value?.isDead == true,
+                        isHarmonic: harmonic != nil)
                 }
                 line.append(
                     Heard(
@@ -98,14 +102,16 @@ public struct StaffNotes: Equatable, Sendable {
             }
         }
         // What was last struck on each string: a held note stays that note, spelled the same.
-        var struck: [Int: WrittenPitch] = [:]
+        var struck: [Int: (pitch: WrittenPitch, isHarmonic: Bool)] = [:]
         for (position, beat) in line.enumerated() {
             let notes = beat.notes.map { note in
                 let held = note.isHeld ? struck[note.string] : nil
-                let pitch = held ?? self.pitch(of: note, at: position, in: line)
-                struck[note.string] = pitch
+                let pitch = held?.pitch ?? self.pitch(of: note, at: position, in: line)
+                let isHarmonic = held?.isHarmonic ?? note.isHarmonic
+                struck[note.string] = (pitch, isHarmonic)
                 return Note(
-                    string: note.string, pitch: pitch, isHeld: note.isHeld, isDead: note.isDead)
+                    string: note.string, pitch: pitch, isHeld: note.isHeld, isDead: note.isDead,
+                    isHarmonic: isHarmonic)
             }
             bars[beat.bar].append(
                 Beat(
@@ -116,13 +122,13 @@ public struct StaffNotes: Equatable, Sendable {
         }
     }
 
-    /// How far above its open string a note is written: its fret, or for a natural harmonic what
-    /// is heard.
-    private static func semitones(_ harmonic: Harmonic?, fret: Int) -> Int {
-        guard case .natural = harmonic,
-            let part = Harmonic.stringPart(fretsAbove: fret)
-        else { return fret }
-        return Int((12 * log2(Double(part))).rounded())
+    /// How far above its open string a note is written: its fret, or for a harmonic what is
+    /// heard.
+    private static func semitones(_ harmonic: Harmonic?, fret: Int, openPitch: Int) -> Int {
+        guard let harmonic else { return fret }
+        let overtone = harmonic.overtone(fret: fret, openPitch: openPitch)
+        let above = Int((12 * log2(Double(overtone))).rounded())
+        return harmonic == .natural && overtone > 1 ? above : fret + above
     }
 
     /// A note outside the key is a sharp when its voice next steps up, a flat when it steps down

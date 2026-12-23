@@ -1,11 +1,10 @@
-# Tab Editor handoff · 23 December 2026 (M5 Playback is built; S6.2 done, S6.3 started)
+# Tab Editor handoff · 23 December 2026 (M5 Playback is built; M6 Standard notation is built; M7 PDF export is next)
 
 ## 1. Goal
-**S6.3 Techniques on the staff + View switch** (plan.md §3): the user picks a design first, then `NotationTechniqueTests`, then code.
-Accepted when the tests pass and the user approves the snapshot.
+**S7.1 PDF pages** (plan.md §3): ask the user before starting; design options first, then `PaginationTests`, then code.
 
 ## 2. Status
-M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab share one spacing, and the staff ignores the capo (both in plan.md S6.0). S6.1 is done (the staff's pitches, only in `tabtool render --notation` and snapshots). S6.2 is done (rhythm on the staff, same places). S6.3 has the user's yes.
+M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab share one spacing, and the staff ignores the capo (both in plan.md S6.0). S6.1 is done (the staff's pitches, only in `tabtool render --notation` and snapshots). S6.2 is done (rhythm on the staff, same places). S6.3 is done: techniques on the staff, and the Tab / Staff + Tab switch (⇧⌘N).
 
 ## 3. Done this session (all on `main`, all pushed)
 - `adb8099` S5.0 spikes · `aabd2f0` S5.1 events · `87894d7` S5.2 bar order · `a279a82` S5.3 how the hands play.
@@ -14,7 +13,7 @@ M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab shar
 - `5c00181` S5.6 recordings copied into the app at build time (`project.yml`, `scripts/build-app.sh`, `SoundLoadingTests`). `~/Applications/Tab Editor.app` is this version.
 
 ## 4. In progress
-- No code is half finished. The S6.0 spike is throwaway code in `out/s60/` (not in git).
+- No code is half finished. S6.3's code: engine `StaffTechniques.swift`, `StaffTechniqueMeasuring.swift`, `StaffTechniqueLayout.swift`; app `TechniqueSetting.showStaff`, `DocumentWindowController.staffControl`. The S6.0 spike is throwaway code in `out/s60/` (not in git).
 - `references/` is the user's: leave it untracked.
 
 ## 5. Verification (rerun at handoff, code as in `5c00181`)
@@ -52,7 +51,7 @@ M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab shar
 - zsh: unmatched globs abort; `ls` is aliased (`command ls`); the zoxide notice is harmless.
 
 ## 9. Next steps
-1. S6.3: design options first (it changes what the user sees), then `NotationTechniqueTests`, then code. S6.0–S6.2 are committed but not pushed; pushing needs the user's word.
+1. S7.1: ask before starting; design options first. S6.0–S6.3 are committed but not pushed; pushing needs the user's word.
 2. Fix anything the user reports by ear about S5.5 or S5.6 first, starting with a failing test.
 
 ## 10. Questions for the user

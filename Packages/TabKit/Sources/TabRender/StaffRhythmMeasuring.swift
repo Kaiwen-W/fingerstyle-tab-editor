@@ -164,7 +164,13 @@ extension StaffGlyph {
 
     /// Where a stem meets this head: this far above its middle on the right side, and as far
     /// below it on the left.
-    var stemAnchor: CGFloat { self == .deadHead ? 0.444 : 0.168 }
+    var stemAnchor: CGFloat {
+        switch self {
+        case .deadHead: 0.444
+        case .halfDiamond, .blackDiamond: 0
+        default: 0.168
+        }
+    }
 
     /// How far this flag's own zero is from the end of its stem.
     var flagAnchor: CGFloat {

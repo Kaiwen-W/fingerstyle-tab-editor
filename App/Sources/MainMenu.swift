@@ -97,6 +97,11 @@ enum MainMenu {
             keyEquivalent: "s"
         ).keyEquivalentModifierMask = [.control, .command]
         menu.addItem(.separator())
+        menu.addItem(
+            withTitle: "Show Staff Above Tab",
+            action: #selector(DocumentWindowController.toggleStaff(_:)), keyEquivalent: "n"
+        ).keyEquivalentModifierMask = [.shift, .command]
+        menu.addItem(.separator())
         let rhythm = NSMenu(title: "Rhythm")
         for (index, style) in RhythmStyle.allCases.enumerated() {
             rhythm.addItem(

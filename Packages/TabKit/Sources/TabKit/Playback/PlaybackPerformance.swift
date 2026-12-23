@@ -393,24 +393,11 @@ public struct PlaybackPerformance: Equatable, Sendable {
         of note: PlaybackEvents.Note, _ harmonic: Harmonic?, on track: Track
     ) -> (pitch: Double, overtone: Int) {
         var base = Double(note.pitch)
-        let overtone: Int
-        switch harmonic {
-        case .natural:
-            overtone = Harmonic.stringPart(fretsAbove: note.fret) ?? 1
-            // Counted from the open string, or the capo.
-            if overtone > 1 { base -= Double(note.fret) }
-        case .artificial(let semitone, let accidental, let octave):
-            let open =
-                track.tuning.indices.contains(note.string - 1) ? track.tuning[note.string - 1] : 0
-            let above = Harmonic.artificialFretsAbove(
-                semitone: semitone, accidental: accidental, octave: octave,
-                playedPitch: Int(open) + note.fret)
-            overtone = Harmonic.stringPart(fretsAbove: above) ?? 2
-        case .tapped(let touched):
-            overtone = Harmonic.stringPart(fretsAbove: Int(touched) - note.fret) ?? 2
-        case .pinch: overtone = 2
-        case .semi, nil: overtone = 1
-        }
+        let open =
+            track.tuning.indices.contains(note.string - 1) ? track.tuning[note.string - 1] : 0
+        let overtone = harmonic?.overtone(fret: note.fret, openPitch: Int(open)) ?? 1
+        // A natural one counts from the open string, or the capo.
+        if harmonic == .natural, overtone > 1 { base -= Double(note.fret) }
         return (base + 12 * log2(Double(overtone)), overtone)
     }
 

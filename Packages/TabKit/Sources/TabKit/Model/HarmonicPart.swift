@@ -13,4 +13,20 @@ extension Harmonic {
         }
         return nil
     }
+
+    /// Which overtone of its string a harmonic is: 2 an octave up, 1 the note itself. A natural
+    /// one counts from the open string, the others from the fret held. `openPitch`: the string's.
+    func overtone(fret: Int, openPitch: Int) -> Int {
+        switch self {
+        case .natural: Harmonic.stringPart(fretsAbove: fret) ?? 1
+        case .artificial(let semitone, let accidental, let octave):
+            Harmonic.stringPart(
+                fretsAbove: Harmonic.artificialFretsAbove(
+                    semitone: semitone, accidental: accidental, octave: octave,
+                    playedPitch: openPitch + fret)) ?? 2
+        case .tapped(let touched): Harmonic.stringPart(fretsAbove: Int(touched) - fret) ?? 2
+        case .pinch: 2
+        case .semi: 1
+        }
+    }
 }

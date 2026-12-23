@@ -13,6 +13,9 @@ final class VoiceSwitch: NSSegmentedControl {
         didSet { if isActive != oldValue { needsDisplay = true } }
     }
 
+    /// The toolbar draws a capsule around it, so it has no outline of its own there.
+    var isInToolbar = false
+
     convenience init() {
         self.init(
             ["Melody", "Thumb"], segmentWidth: 58, label: "Voice",
@@ -60,10 +63,13 @@ private final class VoiceSwitchCell: NSSegmentedCell {
         let isActive = (controlView as? VoiceSwitch)?.isActive ?? true
         let outline = NSBezierPath(
             roundedRect: cellFrame.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
-        NSColor.controlBackgroundColor.setFill()
-        outline.fill()
-        NSColor.separatorColor.setStroke()
-        outline.stroke()
+        let isInToolbar = (controlView as? VoiceSwitch)?.isInToolbar ?? false
+        if !isInToolbar {
+            NSColor.controlBackgroundColor.setFill()
+            outline.fill()
+            NSColor.separatorColor.setStroke()
+            outline.stroke()
+        }
         let width = cellFrame.width / CGFloat(max(1, segmentCount))
         for segment in 0..<segmentCount {
             let part = NSRect(
@@ -72,8 +78,9 @@ private final class VoiceSwitchCell: NSSegmentedCell {
             let isOn = segment == selectedSegment
             if isOn {
                 (isActive ? NSColor.controlAccentColor : .quaternaryLabelColor).setFill()
-                NSBezierPath(roundedRect: part.insetBy(dx: 2, dy: 2), xRadius: 3.5, yRadius: 3.5)
-                    .fill()
+                let choice = isInToolbar ? part.insetBy(dx: 4, dy: 0) : part.insetBy(dx: 2, dy: 2)
+                let radius = isInToolbar ? choice.height / 2 : 3.5
+                NSBezierPath(roundedRect: choice, xRadius: radius, yRadius: radius).fill()
             }
             let words = NSAttributedString(
                 string: label(forSegment: segment) ?? "",

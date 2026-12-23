@@ -23,10 +23,17 @@ final class TechniqueSetting {
         set { set(newValue, for: "showTabFingering") }
     }
 
+    /// The staff above the tab.
+    var showStaff: Bool {
+        get { defaults.bool(forKey: "showStaff") }
+        set { set(newValue, for: "showStaff") }
+    }
+
     var style: TabStyle {
         var style = TabStyle.standard
         style.boxedHits = boxedHits
         style.showTabFingering = showTabFingering
+        style.showNotation = showStaff
         return style
     }
 

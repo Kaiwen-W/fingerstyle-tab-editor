@@ -12,6 +12,8 @@ import TabRender
 ///     --jump <bar>              with --open: jump to this bar (1 = the first), as a section click does
 ///     --rhythm under|split|numbers  with --open: draw rhythm in that style (the saved setting
 ///                               is left alone)
+///     --staff                   with --open or --new: the staff above the tab (the saved setting is
+///                               left alone)
 ///     --bar-lengths quiet|ruler with --open or --new: show bars that don't add up this way
 ///                               (the saved setting is left alone)
 ///     --new                     with --screenshot: a new song's window (as File › New makes)
@@ -60,6 +62,7 @@ struct LaunchOptions: Equatable {
     var jumpBar: Int?
     var rhythm: RhythmStyle?
     var barLengths: BarLengthStyle?
+    var showsStaff = false
     var keys: [KeyStroke] = []
     var newSong = false
     var playSeconds: Double?
@@ -110,6 +113,8 @@ struct LaunchOptions: Equatable {
                 index += 1
             case "--new":
                 options.newSong = true
+            case "--staff":
+                options.showsStaff = true
             case "--practice":
                 options.showsPracticeStrip = true
             case "--play":

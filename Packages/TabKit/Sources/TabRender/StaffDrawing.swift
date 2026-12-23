@@ -57,6 +57,8 @@ extension TabDrawing {
             draw(sign.glyph, in: sign.frame)
         }
         drawRhythm(staff.rhythm, font: font, style: style, color: colors.ink, in: context)
+        drawTechniques(
+            staff.techniques, fonts: fonts, style: style, color: colors.ink, in: context)
         for sign in staff.signs where sign.isReminder {
             let scale = style.staffSpace * LayoutBuilder.reminderScale
             let y = sign.frame.maxY + LayoutBuilder.reminderBox(sign.glyph).minY * style.staffSpace
@@ -110,19 +112,76 @@ extension TabDrawing {
         context.setFillColor(color)
         context.setLineWidth(0.3)
         for tie in rhythm.ties {
-            // Thick in the middle, pointed at the ends; the fine outline keeps short ones visible.
             let inset = (tie.end.x - tie.start.x) * StaffRhythm.Tie.shoulder
-            let outer = tie.bend * 4 / 3
-            let inner = outer - (tie.bend < 0 ? -1 : 1) * 0.2 * space * 4 / 3
-            context.move(to: tie.start)
-            context.addCurve(
-                to: tie.end, control1: CGPoint(x: tie.start.x + inset, y: tie.start.y + outer),
-                control2: CGPoint(x: tie.end.x - inset, y: tie.end.y + outer))
-            context.addCurve(
-                to: tie.start, control1: CGPoint(x: tie.end.x - inset, y: tie.end.y + inner),
-                control2: CGPoint(x: tie.start.x + inset, y: tie.start.y + inner))
-            context.closePath()
-            context.drawPath(using: .fillStroke)
+            let pull = tie.bend * 4 / 3
+            curve(
+                [
+                    tie.start, CGPoint(x: tie.start.x + inset, y: tie.start.y + pull),
+                    CGPoint(x: tie.end.x - inset, y: tie.end.y + pull), tie.end,
+                ], isAbove: tie.bend < 0, thickness: 0.2 * space, in: context)
+        }
+    }
+
+    /// A tie or slur: thick in the middle, pointed at the ends; the fine outline keeps short ones
+    /// visible.
+    private static func curve(
+        _ points: [CGPoint], isAbove: Bool, thickness: CGFloat, in context: CGContext
+    ) {
+        let back = (isAbove ? 1 : -1) * thickness * 4 / 3
+        context.move(to: points[0])
+        context.addCurve(to: points[3], control1: points[1], control2: points[2])
+        context.addCurve(
+            to: points[0], control1: CGPoint(x: points[2].x, y: points[2].y + back),
+            control2: CGPoint(x: points[1].x, y: points[1].y + back))
+        context.closePath()
+        context.setLineWidth(0.3)
+        context.drawPath(using: .fillStroke)
+    }
+
+    /// Slurs, slides, grace notes, accents, staccato and fingering.
+    private static func drawTechniques(
+        _ marks: StaffTechniques, fonts: TabFonts, style: TabStyle, color: CGColor,
+        in context: CGContext
+    ) {
+        let space = style.staffSpace
+        let font = fonts.symbols(size: 4 * space)
+        let small = fonts.symbols(size: 4 * space * LayoutBuilder.graceSignScale)
+        func draw(_ glyph: StaffGlyph, in frame: CGRect, font: CTFont, scale: CGFloat = 1) {
+            self.glyph(
+                glyph.code, font: font, color: color,
+                origin: CGPoint(
+                    x: frame.minX, y: frame.maxY + glyph.box.minY * space * scale), in: context)
+        }
+        func line(_ start: CGPoint, _ end: CGPoint) {
+            context.setLineWidth(0.16 * space)
+            context.move(to: start)
+            context.addLine(to: end)
+            context.strokePath()
+        }
+        context.setFillColor(color)
+        context.setStrokeColor(color)
+        for slur in marks.slurs {
+            curve(slur.points, isAbove: slur.isAbove, thickness: 0.22 * space, in: context)
+        }
+        for slide in marks.slides { line(slide.start, slide.end) }
+        for grace in marks.graces {
+            for ledger in grace.ledgerLines { context.fill(ledger) }
+            if grace.join.count == 4 {
+                curve(grace.join, isAbove: false, thickness: 0.12 * space, in: context)
+            } else if grace.join.count == 2 {
+                line(grace.join[0], grace.join[1])
+            }
+            draw(grace.glyph, in: grace.frame, font: font)
+            if let sign = grace.sign {
+                draw(
+                    sign, in: grace.signFrame, font: small, scale: LayoutBuilder.graceSignScale)
+            }
+        }
+        for mark in marks.articulations { draw(mark.glyph, in: mark.frame, font: font) }
+        for finger in marks.fingers {
+            symbols(
+                finger.text, font: fonts.staffFinger(finger.isPicking), color: color,
+                centeredAt: CGPoint(x: finger.frame.midX, y: finger.frame.midY), in: context)
         }
     }
 }

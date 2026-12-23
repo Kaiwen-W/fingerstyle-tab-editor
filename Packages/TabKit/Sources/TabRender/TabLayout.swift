@@ -280,9 +280,13 @@ struct LayoutBuilder {
         guard stringCount > 0 else { return [] }
         let frets = track.resolvedFrets()
         let count = min(song.measureHeaders.count, track.measures.count)
-        var bars = (0..<count).map { measure(bar: $0, frets: frets[$0]) }
-        let links = Dictionary(
-            grouping: techniqueLinks(frets: frets, count: count), by: \.from.bar)
+        let allLinks = techniqueLinks(frets: frets, count: count)
+        let links = Dictionary(grouping: allLinks, by: \.from.bar)
+        // The staff also draws what arrives from the line before.
+        let arriving = Dictionary(grouping: allLinks, by: \.to.bar)
+        var bars = (0..<count).map {
+            measure(bar: $0, frets: frets[$0], links: links[$0] ?? [])
+        }
         let plans = barPlans(count: count)
         for (index, plan) in plans.enumerated() {
             bars[index].spacing.reserve(lead: plan.lead, tail: plan.tail, width: plan.width)
@@ -302,7 +306,10 @@ struct LayoutBuilder {
             }
             let line = place(
                 measured, plans: plans,
-                links: group.flatMap { links[$0] ?? [] }, top: top, available: available,
+                links: group.flatMap { links[$0] ?? [] },
+                arriving: group.flatMap { arriving[$0] ?? [] }.filter {
+                    !group.contains($0.from.bar)
+                }, top: top, available: available,
                 isFirstLine: lines.isEmpty)
             lines.append(line)
             top += line.height
@@ -314,7 +321,9 @@ struct LayoutBuilder {
 
     /// The bar's columns: every moment a beat starts, in either voice. Held (tied) notes are not
     /// drawn; where both voices play the same string at once, voice 1's note is shown.
-    private mutating func measure(bar index: Int, frets: [[[Int]]]) -> MeasuredBar {
+    private mutating func measure(
+        bar index: Int, frets: [[[Int]]], links: [Link]
+    ) -> MeasuredBar {
         let signature = song.timeSignature(ofBar: index)
         let barDuration = Int(signature.numerator) * 3840 / max(1, Int(signature.denominator))
         var notesByTick: [Int: [Int: MeasuredBar.Note]] = [:]  // tick -> string -> note
@@ -388,15 +397,19 @@ struct LayoutBuilder {
         reserveChords(in: &spacing, ticks: ticks, voices: voices)
         reserveWords(in: &spacing, ticks: ticks, bar: index)
         let groupEnds = beamGroupEnds(bar: index, length: barDuration, last: ticks.last ?? 0)
-        let staff = notation.map {
-            staffBar(
-                $0.bars[index],
+        let staff = notation.map { notation in
+            var staff = staffBar(
+                notation.bars[index],
                 events: Self.staffEvents(
-                    $0.bars[index], voices: voices, beamGroupEnds: groupEnds))
+                    notation.bars[index], voices: voices, beamGroupEnds: groupEnds))
+            addTechniques(
+                struckNotes(bar: index, frets: frets), to: &staff, key: notation.keys[index])
+            return staff
         }
         if let staff {
             share(&spacing, with: staff, ticks: ticks)
             shareTies(&spacing, with: staff, ticks: ticks)
+            shareSlides(&spacing, with: staff, index: index, ticks: ticks, links: links)
         }
         return MeasuredBar(
             index: index, columns: columns, ticks: ticks,
@@ -495,7 +508,7 @@ struct LayoutBuilder {
     // MARK: Placing a line
 
     private mutating func place(
-        _ group: [MeasuredBar], plans: [BarPlan], links: [Link], top: CGFloat,
+        _ group: [MeasuredBar], plans: [BarPlan], links: [Link], arriving: [Link], top: CGFloat,
         available: CGFloat, isFirstLine: Bool, separateHarmonics: Bool = false
     ) -> TabLayout.Line {
         // The clef and key signature stand in front of the first bar.
@@ -534,9 +547,13 @@ struct LayoutBuilder {
                     measured: measured, left: x, width: placed.width, positions: placed.positions))
             x += placed.width
         }
-        let staffRhythm = staffRhythm(placedBars, right: x)
+        let onStaff = staffMarks(
+            placedBars, links: arriving + links, left: staffLeft + header, right: x)
         let notationRoom =
-            notation == nil ? (above: 0, below: 0) : staffRoom(group, rhythm: staffRhythm)
+            notation == nil
+            ? (above: 0, below: 0)
+            : staffRoom(
+                group, marks: onStaff.rhythm.bounds.union(onStaff.techniques.bounds))
         let rhythmTop = notationTop + notationRoom.above + notationRoom.below
         let staffTop = rhythmTop + room.above + techniqueHeightTotal
         let thumpTop =
@@ -599,8 +616,8 @@ struct LayoutBuilder {
         {
             // Keep the regular row's height unless a mark actually occupies the AH span.
             return place(
-                group, plans: plans, links: links, top: top, available: available,
-                isFirstLine: isFirstLine, separateHarmonics: true)
+                group, plans: plans, links: links, arriving: arriving, top: top,
+                available: available, isFirstLine: isFirstLine, separateHarmonics: true)
         }
         if hasThumps {
             placeThumps(placedBars, top: thumpTop, into: &techniques)
@@ -643,7 +660,7 @@ struct LayoutBuilder {
         line.techniques = techniques
         line.staff = placeStaff(
             placedBars, plans: plans, line: line, top: notationTop, room: notationRoom,
-            rhythm: staffRhythm)
+            rhythm: onStaff.rhythm, techniques: onStaff.techniques)
         if hasWords { line.lyrics = lyrics(bars, staffRight: x, bottom: top + line.height) }
         if let rhythm {
             line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)

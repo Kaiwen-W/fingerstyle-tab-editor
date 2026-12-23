@@ -39,9 +39,9 @@ struct StaffRhythmBuilder {
     let space: CGFloat
     /// A tuplet number's size.
     let numberSize: (Int) -> CGSize
-    private let heads: [Head]
-    private let signs: [CGRect]
-    private let headsByBeat: [Beat: [Head]]
+    let heads: [Head]
+    let signs: [CGRect]
+    let headsByBeat: [Beat: [Head]]
     private var marks = StaffRhythm()
 
     init(bars: [Bar], right: CGFloat, space: CGFloat, numberSize: @escaping (Int) -> CGSize) {
@@ -619,9 +619,12 @@ extension StaffRhythm {
 }
 
 extension LayoutBuilder {
-    /// The rhythm of a line's bars, in staff spaces above the bottom line.
-    func staffRhythm(_ bars: [PlacedBar], right: CGFloat) -> StaffRhythm {
-        guard notation != nil else { return StaffRhythm() }
+    /// The rhythm and techniques of a line's bars, in staff spaces above the bottom line.
+    /// `left`: where the music starts, after the clef and key.
+    func staffMarks(
+        _ bars: [PlacedBar], links: [Link], left: CGFloat, right: CGFloat
+    ) -> (rhythm: StaffRhythm, techniques: StaffTechniques) {
+        guard notation != nil else { return (StaffRhythm(), StaffTechniques()) }
         let space = style.staffSpace
         let font = fonts.symbols(size: 4 * space)
         var builder = StaffRhythmBuilder(
@@ -639,7 +642,15 @@ extension LayoutBuilder {
                 let size = CTLineGetBoundsWithOptions(text, .useGlyphPathBounds).size
                 return CGSize(width: size.width / space, height: size.height / space)
             })
-        return builder.rhythm(ties: staffTies)
+        let rhythm = builder.rhythm(ties: staffTies)
+        var techniques = StaffTechniqueBuilder(
+            staff: builder, rhythm: rhythm, links: links, left: left / space,
+            fingerSize: { text, isPicking in
+                let line = TabFonts.line(text, font: fonts.staffFinger(isPicking), color: nil)
+                let size = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds).size
+                return CGSize(width: size.width / space, height: size.height / space)
+            })
+        return (rhythm, techniques.techniques())
     }
 
     /// Bravura's slanted tuplet digits.
