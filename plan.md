@@ -658,7 +658,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
   - an accent is one dynamic louder, a heavy accent two, a ghost note two softer
   - one thump and one slap for each moment, also on rests and held notes; dead notes in a slapped beat are the slap itself
 - Not played specially: rasgueado, trills, tremolo picking, the tremolo bar and fade in. The app can add only the first; it plays as a plain chord unless it also has a brush.
-- Open: a slap doesn't stop strings that are ringing.
+- A slap silences the two lowest strings (low E and A), where the hand lands; the others ring on. A note played together with the slap sounds (your rule, 2026-12-23). A thump silences nothing.
 - Left for the player (S5.4): the small random variations, alternating recordings, reverb, and how each kind of note sounds (tried in `out/s53/play.py`; harmonics are made from the open string's recording by keeping every n-th overtone).
 - Checked against PyGuitarPro's reading: 32 and 99 joined notes in the two real songs, the same as ours. They have no bends, grace notes, slaps or thumps, so those are covered by small test songs only.
 - Prove: `scripts/test.sh PlaybackTechniqueTests` · `scripts/tabtool events --played gp5-examples/soft-spot.gp5`

@@ -207,10 +207,11 @@ _Last updated: 2026-12-23_
 - `swift format lint` crashes (exit 133) on `var (a, b): (T, T)` in a type that has its own `init`: write such variables out.
 - `scripts/check.sh`: `ALL CHECKS PASSED`, 539 engine tests, 260 app passes (`out/s54/check.log`).
 
+- Slaps, after S5.4: they silence what rings on the low E and A only (the user's rule). Red first: `out/s55/red/slap.log`.
+
 ## Next
-- Open from S5.3: does a slap also silence the ringing strings? They ring on for now.
+- S5.5, practice controls (tempo, loop, metronome, count-in): started; the user picks a design first.
 - S5.4, play and pause with a following cursor: done; the user tried it in the real app and it all works (2026-12-23).
-- Unanswered: should a slap silence strings that are ringing? They ring on for now.
 - Optional later: MDM Acoustic Guitar (needs the user's Pianobook login) for real palm mutes and harmonics.
 - Your check for S5.0: listen to `out/s50/listen-1-built-in.wav` and `out/s50/listen-2-GeneralUser.wav`.
 - Your checks for S4.4 in the real app, on a copy of a song: ⌥L on the real keyboard, typing, ⌘Z in the box, pasting words from a web page, clicking notes while the box is open, ⌘Return, Esc, and ⌘F ⌘L.

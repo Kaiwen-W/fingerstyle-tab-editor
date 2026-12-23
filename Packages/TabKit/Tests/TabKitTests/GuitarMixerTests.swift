@@ -29,7 +29,7 @@ import Testing
         Sound(
             bar: 0, tick: 0, voice: 0, string: string, fret: 0, pitch: pitch, overtone: 1,
             velocity: velocity, attack: attack, tone: tone, isGrace: false, start: start,
-            stop: stop, isReplayed: false, bend: bend)
+            stop: stop, isCutOff: false, bend: bend)
     }
 
     /// Plays in blocks of 512 as the audio system does, from `clock` 100.

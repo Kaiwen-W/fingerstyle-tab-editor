@@ -92,7 +92,7 @@ import Testing
         let list = try play([beat(0, note(2, 3)), rest(0), beat(-1, note(2, 5))])
         try #require(list.sounds.count == 2)
         #expect(isClose(list.sounds[0].start, 0) && isClose(list.sounds[0].stop, 0.5))
-        #expect(!list.sounds[0].isReplayed)
+        #expect(!list.sounds[0].isCutOff)
         #expect(list.sounds[0].attack == .plucked && list.sounds[0].tone == .normal)
         #expect(list.sounds[0].bend.isEmpty && list.sounds[0].vibrato == nil)
     }
@@ -102,10 +102,10 @@ import Testing
         for ringing in [note(2, 3, letRing), note(2, 0)] {
             let replayed = try play([beat(0, ringing), rest(0), beat(-1, note(2, 5))])
             #expect(isClose(replayed.sounds.first?.stop, 1))
-            #expect(replayed.sounds.first?.isReplayed == true)
+            #expect(replayed.sounds.first?.isCutOff == true)
             let alone = try play([beat(0, ringing), rest(0), rest(-1)])
             #expect(isClose(alone.sounds.first?.stop, 1.7))
-            #expect(alone.sounds.first?.isReplayed == false)
+            #expect(alone.sounds.first?.isCutOff == false)
         }
     }
 
@@ -347,7 +347,7 @@ import Testing
             beat(-1, note(1, 3), note(4, 3), change: strum),
         ])
         #expect(isClose(list.sounds.first { $0.string == 1 }?.stop, 1.039))
-        #expect(list.sounds.first { $0.string == 1 }?.isReplayed == true)
+        #expect(list.sounds.first { $0.string == 1 }?.isCutOff == true)
     }
 
     // MARK: Loudness and the picking hand
@@ -399,6 +399,45 @@ import Testing
         #expect(list.hits.map(\.kind) == [.slap, .slap])
         #expect(list.hits.map(\.start) == [0, 1])
         #expect(list.sounds.map(\.string) == [2])
+    }
+
+    /// The hand lands on the low E and A strings, so it stops those and no others.
+    @Test func aSlapSilencesOnlyTheTwoLowestStrings() throws {
+        let slap = effects { $0.slap = 2 }
+        let ringing = (1...6).map { note($0, 3, letRing) }
+        var chord = Beat(duration: 0, notes: ringing)
+        chord.effects = nil
+        let list = try play([chord, beat(0, note(2, 5), change: slap), rest(-1)])
+        #expect(list.hits.map(\.start) == [0.5])
+        for sound in list.sounds where sound.start == 0 {
+            switch sound.string {
+            case 5, 6: #expect(sound.stop == 0.5 && sound.isCutOff)
+            case 2: #expect(sound.stop == 0.5)  // played again
+            default: #expect(sound.stop > 1)
+            }
+        }
+        // A thump on the body stops nothing.
+        let thumped = try play([chord, beat(0, note(2, 5)) { $0.text = "(T)" }, rest(-1)])
+        #expect(thumped.sounds.filter { $0.string > 2 }.allSatisfy { $0.stop > 1 })
+    }
+
+    @Test func aLowNotePlayedWithTheSlapRings() throws {
+        let slap = effects { $0.slap = 2 }
+        let list = try play([
+            beat(0, note(6, 3, letRing), note(5, 2, letRing), change: slap), rest(0),
+            beat(-1, note(1, 0), change: slap),
+        ])
+        // It starts with the first slap and stops at the second.
+        #expect(list.sounds.filter { $0.string >= 5 }.map(\.stop) == [1, 1])
+    }
+
+    /// Held through the slap or not, the string is silent afterwards; also when the thumb wrote it.
+    @Test func aHeldLowNoteStaysSilentAfterTheSlap() throws {
+        let slap = effects { $0.slap = 2 }
+        let list = try play(
+            [rest(0), beat(0, note(1, 3), change: slap), rest(-1)],
+            [beat(-1, note(6, 3)), beat(-1, note(6, 3, kind: 2))])
+        #expect(list.sounds.filter { $0.string == 6 }.map(\.stop) == [0.5])
     }
 
     // MARK: The readable list

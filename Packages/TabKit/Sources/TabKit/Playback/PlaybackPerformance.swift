@@ -47,8 +47,8 @@ public struct PlaybackPerformance: Equatable, Sendable {
         public var isGrace: Bool
         public var start: Double
         public var stop: Double
-        /// It stops because its string is played again, not because it is let go.
-        public var isReplayed: Bool
+        /// It stops because its string is played again or slapped, not because it is let go.
+        public var isCutOff: Bool
         /// How the pitch moves: straight lines between the points. Empty when it doesn't.
         public var bend: [PitchPoint]
         public var vibrato: Vibrato?
@@ -96,6 +96,7 @@ public struct PlaybackPerformance: Equatable, Sendable {
             grouping: events.notes.compactMap { Played($0, on: guitar, events: events) },
             by: \.note.string)
         for played in strings.values { sounds += Self.sounds(of: played, on: guitar) }
+        silenceSlappedStrings(of: guitar)
         sounds.sort { ($0.start, $0.voice, $0.string) < ($1.start, $1.voice, $1.string) }
     }
 
@@ -265,7 +266,7 @@ public struct PlaybackPerformance: Equatable, Sendable {
             string: played.note.string,
             fret: played.note.fret, pitch: pitch, overtone: overtone,
             velocity: loudness(played.note.velocity, stored), attack: attack, tone: tone,
-            isGrace: false, start: played.start, stop: played.end, isReplayed: false, bend: [])
+            isGrace: false, start: played.start, stop: played.end, isCutOff: false, bend: [])
         guard tone != .dead else { return sound }
 
         for part in played.parts where sound.vibrato == nil {
@@ -321,7 +322,7 @@ public struct PlaybackPerformance: Equatable, Sendable {
         }
         if let next, sound.stop >= next {
             sound.stop = next
-            sound.isReplayed = true
+            sound.isCutOff = true
         }
         guard sound.tone != .dead else { return sound }
 
@@ -366,7 +367,7 @@ public struct PlaybackPerformance: Equatable, Sendable {
             fret: fret, pitch: Double(played.note.pitch + fret - played.note.fret),
             velocity: PlaybackEvents.velocity(Int8(clamping: grace.dynamic)), attack: .plucked,
             tone: isDead ? .dead : .normal, isGrace: true, start: start, stop: start + length,
-            isReplayed: true, bend: [])
+            isCutOff: true, bend: [])
         if grace.transition == GraceJoin.slide.rawValue, !isDead {
             sound.glide(
                 from: start + length / 4, until: start + length * 3 / 4,
@@ -426,6 +427,22 @@ public struct PlaybackPerformance: Equatable, Sendable {
     }
 
     // MARK: Thumps and slaps
+
+    /// A slap lands on the two lowest strings (low E and A) and stops what rings on them. Notes
+    /// played together with it sound.
+    private mutating func silenceSlappedStrings(of track: Track) {
+        let slaps = hits.filter { $0.kind == .slap }.map(\.start)
+        guard !slaps.isEmpty else { return }
+        for index in sounds.indices where sounds[index].string > Int(track.stringCount) - 2 {
+            let sound = sounds[index]
+            guard
+                let slap = slaps.first(where: { $0 > sound.start + 1e-6 }),
+                slap < sound.stop
+            else { continue }
+            sounds[index].stop = slap
+            sounds[index].isCutOff = true
+        }
+    }
 
     /// One of each for a moment, whichever voices store it.
     private static func hits(in track: Track, events: PlaybackEvents) -> [Hit] {

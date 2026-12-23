@@ -83,7 +83,7 @@ struct SoundCues {
         var cue = SoundCue(start: sound.start + lead, stop: sound.stop + lead, recording: choice)
         cue.speed = step * pow(2, (base - recording.pitch + chance.next() * 0.018) / 12)
         cue.cutoff = 900 + pow(velocity / 95, 2) * 11_000
-        cue.release = sound.isReplayed ? 0.012 : 0.055
+        cue.release = sound.isCutOff ? 0.012 : 0.055
         cue.vibrato = sound.vibrato
         var gain = 0.095 * pow(velocity / 79, 1.3)
         switch sound.tone {
