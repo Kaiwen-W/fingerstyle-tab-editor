@@ -357,7 +357,7 @@ public struct NoteEditor: Sendable {
     }
 
     /// The loudness for a new note: the voice's previous played note, else its next one.
-    private static func neighbourDynamic(
+    static func neighbourDynamic(
         bar: Int, index: Int, voice: Int, in track: Track
     ) -> Int8? {
         var before: [Note] = []

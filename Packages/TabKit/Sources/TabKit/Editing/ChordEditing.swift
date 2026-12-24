@@ -135,7 +135,7 @@ extension Beat {
 
     /// Names the beat's chord; empty takes the chord away. A name in the text goes, other text
     /// stays.
-    fileprivate mutating func setChordName(_ name: String) {
+    mutating func setChordName(_ name: String) {
         chord = name.isEmpty ? nil : named(name)
         if textChordName != nil { removeTextBesideHits() }
     }
@@ -214,7 +214,7 @@ extension NoteEditor {
         return EditOutcome(song: song, cursor: after, changed: true, message: message)
     }
 
-    private static func refusal(ofChordName name: String) -> String? {
+    static func refusal(ofChordName name: String) -> String? {
         if name.unicodeScalars.contains(
             where: CharacterSet.newlines.union(.controlCharacters).contains)
         {

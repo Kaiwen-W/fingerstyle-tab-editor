@@ -84,6 +84,7 @@ Both real songs were used. Each edit figure is 18 runs: thumps, simplify and rin
 | File | What it does |
 |---|---|
 | `SongText.swift` | The song, or some bars, as the text in tested-prompt.md. Only title and artist from the header; never the file's name or path, or who made the tab. |
+| `WrittenBeat.swift` | Everything that text says about one beat: writes it and reads it. |
 | `BarText.swift` | Reads that text back into bars. Merges with the old beats at the same place, so data the text doesn't show is kept. |
 | `AssistantCommand.swift` | The commands, run through `NoteEditor` on a copy. Marks are **set** or **removed**, never toggled (the editor's own methods toggle). |
 | `RingOn.swift` | Holds each bass note until its string is played again, the chord changes, the bar ends, or the hand would stretch over more than 4 frets. |
@@ -160,12 +161,12 @@ OpenAI's own error text can repeat part of the key, so it is never shown or logg
 
 **Live checks** send songs to OpenAI and cost money. They are never part of `scripts/check.sh`. Ask before each run and say its spending limit.
 
-### S9.1 Song as text, and back (engine)
+### S9.1 Song as text, and back (engine) — done 2026-12-24
 Rewriting is where data could be lost, so it comes first. Covers R1, R3, R17.
-- [ ] Every bar of both real songs and all of `Fixtures/generated/` can be written as text, read back and swapped in, and the song is **equal** to the original. This includes the fret under a dead note.
-- [ ] These are refused with a reason, and nothing changes: a bar that doesn't fill; a tie with nothing before it; two notes on a string; a string the other voice is using; a fret the guitar doesn't have; an unknown mark; a bar that isn't there; text GP5 can't store (`♯`).
-- [ ] Rewriting one bar leaves every other bar and track equal, and keeps chord names, loudness, fingering, tempo changes and lyrics of beats that stay.
-- [ ] The text contains no file name, path or tab author.
+- [x] Every bar of both real songs and all of `Fixtures/generated/` can be written as text, read back and swapped in, and the song is **equal** to the original. This includes the fret under a dead note.
+- [x] These are refused with a reason, and nothing changes: a bar that doesn't fill; a tie with nothing before it; two notes on a string; a string the other voice is using; a fret the guitar doesn't have; an unknown mark; a bar that isn't there; text GP5 can't store (`♯`).
+- [x] Rewriting one bar leaves every other bar and track equal, and keeps chord names, loudness, fingering, tempo changes and lyrics of beats that stay.
+- [x] The text contains no file name, path or tab author.
 - Tests first: `AssistantTextTests`
 - Prove: `scripts/test.sh AssistantTextTests` · `scripts/tabtool ai-text gp5-examples/soft-spot.gp5`
 

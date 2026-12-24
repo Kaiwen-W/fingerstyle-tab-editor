@@ -414,7 +414,7 @@ extension NoteEditor {
         set(technique, isOn, on: &note)
     }
 
-    private static func set(_ technique: Technique, _ isOn: Bool, on note: inout Note) {
+    static func set(_ technique: Technique, _ isOn: Bool, on note: inout Note) {
         func slide(_ bit: UInt8, replacing other: UInt8 = 0) {
             note.changeEffects { effects in
                 let bits = (effects.slide ?? 0) & ~bit & ~(isOn ? other : 0) | (isOn ? bit : 0)
@@ -509,7 +509,7 @@ extension NoteEffects {
 extension Beat {
     /// One of the techniques for the whole beat. Those of its kind replace each other; held notes
     /// don't get any.
-    fileprivate mutating func set(_ technique: Technique, _ isOn: Bool) {
+    mutating func set(_ technique: Technique, _ isOn: Bool) {
         var after = effects ?? BeatEffects()
         switch technique {
         case .palmMute, .letRing:
@@ -543,7 +543,7 @@ extension Beat {
         }
     }
 
-    fileprivate mutating func setWideVibrato(_ isOn: Bool) {
+    mutating func setWideVibrato(_ isOn: Bool) {
         guard (effects?.isVibrato ?? false) != isOn else { return }
         var after = effects ?? BeatEffects()
         after.flags1 = after.flags1 & ~0x02 | (isOn ? 0x02 : 0)

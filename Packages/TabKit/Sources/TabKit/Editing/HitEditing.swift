@@ -68,6 +68,12 @@ extension Beat {
         text = codes.isEmpty ? nil : codes.joined(separator: " ")
     }
 
+    /// Stores these hits and this text beside them, and nothing else.
+    mutating func setText(hits: Set<GuitarHit>, beside words: String?) {
+        let parts = GuitarHit.allCases.filter(hits.contains).map(\.code) + [words].compactMap { $0 }
+        text = parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
     /// Returns false, and changes nothing, when the text would be too long for the file.
     fileprivate mutating func set(_ hit: GuitarHit, _ isOn: Bool) -> Bool {
         var (hits, rest) = hitsAndText

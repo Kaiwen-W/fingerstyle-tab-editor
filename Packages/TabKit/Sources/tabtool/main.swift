@@ -11,6 +11,7 @@ let usage = """
            tabtool sound <file.gp5> --out <out.wav> [--from <seconds>] [--seconds <n>]
                                                             what the app's guitar plays, without the
                                                             room (needs the SoundBanks folder)
+           tabtool ai-text <file.gp5>                       the song as the AI assistant reads it
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -81,6 +82,18 @@ case "events":
             asPlayed
                 ? PlaybackPerformance.text(song, track: track)
                 : PlaybackEvents.text(song, track: track))
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+case "ai-text":
+    guard arguments.count == 2 else { fail(usage, code: 2) }
+    do {
+        let song = try GP5.read(readBytes(path))
+        guard let guitar = SongOverview(song, fileName: "").guitarTracks.first else {
+            fail("error: \(path): no six-string guitar track", code: 1)
+        }
+        print(SongText.song(song, track: guitar.trackIndex))
     } catch {
         fail("error: \(path): \(error)", code: 1)
     }
