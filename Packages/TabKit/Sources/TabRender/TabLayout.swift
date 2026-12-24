@@ -348,7 +348,7 @@ struct LayoutBuilder {
                 var column = notesByTick[tick] ?? [:]
                 let marks = BeatMarks(beat)
                 var extra = room[tick] ?? (0, 0, 0)
-                extra.label = max(extra.label, marks.labelWidth(fonts))
+                extra.label = max(extra.label, marks.labelWidth(fonts, style.hitLook))
                 room[tick] = extra
                 for (note, fret) in zip(beat.notes, beatFrets)
                 where (1...stringCount).contains(note.string) && column[note.string] == nil
@@ -577,13 +577,16 @@ struct LayoutBuilder {
             hasOtherTechniques
             ? style.techniqueRowHeight : (hasHarmonics ? style.harmonicRowHeight : 0)
         let harmonicHeight = separateHarmonics ? style.harmonicRowHeight : 0
-        // Alone, the thumps' row is as high as the technique row, to clear the top string's numbers.
-        let hasThumps = hasThumps(group)
-        let thumpHeight =
-            !hasThumps ? 0 : (techniqueHeight > 0 ? style.thumpRowHeight : style.techniqueRowHeight)
+        // Alone, the hits' row is as high as the technique row, to clear the top string's numbers.
+        let mostHits = mostHits(group)
+        let stacked = CGFloat(max(0, mostHits - 1)) * style.hitSpacing
+        let hitsHeight =
+            mostHits == 0
+            ? 0
+            : stacked + (techniqueHeight > 0 ? style.thumpRowHeight : style.techniqueRowHeight)
         let rowsTop = labelTop + style.labelRowHeight
         let extra = techniqueRows(group)
-        let techniqueHeightTotal = thumpHeight + techniqueHeight + harmonicHeight
+        let techniqueHeightTotal = hitsHeight + techniqueHeight + harmonicHeight
         let warningTop = rowsTop + extra.above
         let warningHeight = group.compactMap { warningRows[$0.index] }.max() ?? 0
         let notationTop = warningTop + warningHeight
@@ -611,13 +614,13 @@ struct LayoutBuilder {
         let dynamicsAbove = notation == nil ? 0 : dynamicsHeight
         let rhythmTop = notationTop + notationRoom.above + notationRoom.below + dynamicsAbove
         let staffTop = rhythmTop + room.above + techniqueHeightTotal
-        let thumpTop =
+        let hitsTop =
             rhythm == .onNumbers ? rhythmTop : staffTop - techniqueHeightTotal
-        let rowTop = thumpTop + thumpHeight
+        let rowTop = hitsTop + hitsHeight
         let harmonicRow = harmonicHeight > 0 ? rowTop...(rowTop + harmonicHeight) : nil
         let row =
             techniqueHeight > 0
-            ? (rowTop + harmonicHeight)...(thumpTop + techniqueHeightTotal) : nil
+            ? (rowTop + harmonicHeight)...(hitsTop + techniqueHeightTotal) : nil
         let stringYs = (0..<stringCount).map { staffTop + CGFloat($0) * style.stringSpacing }
         let digitHeight = CTFontGetCapHeight(fonts.fret)
         let touchHeight = CTFontGetCapHeight(fonts.harmonicTouch)
@@ -674,9 +677,10 @@ struct LayoutBuilder {
                 group, plans: plans, links: links, arriving: arriving, top: top,
                 available: available, isFirstLine: isFirstLine, separateHarmonics: true)
         }
-        if hasThumps {
-            placeThumps(placedBars, top: thumpTop, into: &techniques)
-            techniques.row = thumpTop...(techniques.row?.upperBound ?? rowTop)
+        if mostHits > 0 {
+            placeHits(
+                placedBars, y: hitsTop + stacked + style.thumpRowHeight / 2, into: &techniques)
+            techniques.row = hitsTop...(techniques.row?.upperBound ?? rowTop)
         }
         let marks = placeMarks(
             plans, bars: placedBars, placed: bars, top: top, rows: rows, stringYs: stringYs,

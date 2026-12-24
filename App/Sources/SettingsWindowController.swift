@@ -8,7 +8,7 @@ import TabRender
 final class SettingsWindowController: NSWindowController {
     /// The settings with a list of choices.
     enum Row: CaseIterable {
-        case show, rhythm, newSections, barLengths, hits
+        case show, rhythm, newSections, barLengths, hits, guitarHits
     }
 
     private static let sampleSize = NSSize(width: 396, height: 560)
@@ -82,6 +82,7 @@ final class SettingsWindowController: NSWindowController {
         case .newSections: techniques.sectionsRunOn ? 1 : 0
         case .barLengths: BarLengthStyle.allCases.firstIndex(of: barLengths.style)
         case .hits: techniques.boxedHits ? 1 : 0
+        case .guitarHits: HitLook.allCases.firstIndex(of: techniques.hitLook)
         }
     }
 
@@ -120,6 +121,7 @@ final class SettingsWindowController: NSWindowController {
         case .newSections: techniques.sectionsRunOn = index == 1
         case .barLengths: barLengths.style = BarLengthStyle.allCases[index]
         case .hits: techniques.boxedHits = index == 1
+        case .guitarHits: techniques.hitLook = HitLook.allCases[index]
         }
     }
 
@@ -156,6 +158,7 @@ final class SettingsWindowController: NSWindowController {
             .newSections: DocumentWindowController.newSectionTitles,
             .barLengths: BarLengthStyle.allCases.map(\.title),
             .hits: DocumentWindowController.hitTitles,
+            .guitarHits: ["Shapes", "Letters in a ring", "Words"],
         ]
         choices = titles.mapValues { titles in
             titles.enumerated().map { index, title in
@@ -226,6 +229,7 @@ final class SettingsWindowController: NSWindowController {
                         + [Self.note("How bars that don’t add up are shown.")])
             ),
             ("Tap, slap & pop:", Self.stack(choices[.hits] ?? [])),
+            ("Guitar hits:", Self.stack(choices[.guitarHits] ?? [])),
             ("Dynamics:", dynamicsBox),
             ("Fingering:", fingeringBox),
         ])

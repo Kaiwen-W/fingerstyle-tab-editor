@@ -346,9 +346,9 @@ final class ScoreView: NSView {
             let end = line.staff == nil ? .infinity : line.top + line.height
             return (line.staffBottom + 6, min(line.staffBottom + 30, end))
         }
-        // Its hooks end above a wrist thump's ring.
-        let ring = line.techniques.thumps.first { abs($0.center.x - x) < 1.5 }
-        let top = ring.map { $0.frame.minY - 6 } ?? .infinity
+        // Its hooks end above the hits on the guitar.
+        let hits = line.techniques.hits.filter { abs($0.center.x - x) < 1.5 }
+        let top = hits.map { $0.frame.minY - 6 }.min() ?? .infinity
         // Under the staff it starts below the stems that hang there.
         let stems = line.staff?.rhythm.stems.map(\.frame) ?? []
         let hanging = stems.filter { abs($0.midX - x) < 7 }.map(\.maxY).max() ?? -.infinity

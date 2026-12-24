@@ -315,7 +315,7 @@ extension ScoreViewController {
 
     func openTuningBox(at row: Int) {
         playback.pauseToEdit()
-        stopAskingForFinger()
+        stopAsking()
         tuningBox.show(editor.trackSettings)
         placeTuningBox()
         tuningBox.open(at: row)

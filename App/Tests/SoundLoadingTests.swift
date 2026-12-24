@@ -36,7 +36,7 @@ struct SoundLoadingTests {
         let folder = GuitarPlayer.recordingsFolder
         #expect(folder.path.hasPrefix(Bundle.main.bundlePath + "/"))
         let names = try recordings(in: TestFiles.url("SoundBanks"))
-        #expect(names.count == 23)
+        #expect(names.count == 35)
         try #require(FileManager.default.fileExists(atPath: folder.path))
         #expect(try recordings(in: folder) == names)
         for name in names {
@@ -57,7 +57,7 @@ struct SoundLoadingTests {
         let folder = try copy()
         defer { try? FileManager.default.removeItem(at: folder) }
         let names = try recordings(in: folder)
-        try #require(names.count == 23)
+        try #require(names.count == 35)
         for name in names {
             let file = folder.appendingPathComponent(name)
             let whole = try Data(contentsOf: file)

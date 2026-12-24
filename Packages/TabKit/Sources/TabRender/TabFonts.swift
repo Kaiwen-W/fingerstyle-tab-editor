@@ -27,6 +27,8 @@ struct TabFonts {
     let technique: CTFont
     let techniqueItalic: CTFont
     let hitInitial: CTFont
+    /// W, K, G and N in their rings.
+    let hitLetter: CTFont
     let grace: CTFont
     let harmonicTouch: CTFont
     let finger: CTFont
@@ -45,6 +47,7 @@ struct TabFonts {
         direction = Self.times(\.boldItalic, size: style.expressionFontSize)
         technique = Self.times(\.regular, size: style.techniqueFontSize)
         hitInitial = Self.resized(Typefaces.shared.arialBold, size: style.techniqueFontSize)
+        hitLetter = Self.resized(Typefaces.shared.arialBold, size: 7)
         techniqueItalic = Self.times(\.italic, size: style.techniqueFontSize)
         grace = Self.arial(size: style.graceFontSize)
         harmonicTouch = Self.arial(size: style.fretFontSize * 0.72)

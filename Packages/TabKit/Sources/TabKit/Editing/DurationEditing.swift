@@ -172,8 +172,8 @@ extension NoteEditor {
         if let word = beat.word.syllable?.text, !word.isEmpty {
             things.append("the word “\(word)”")
         }
-        if beat.hasThump { things.append("the wrist thump") }
-        if let text = beat.textBesideThump, !text.isEmpty { things.append("the text “\(text)”") }
+        things += beat.hits.map { "the \($0.title.lowercased())" }
+        if let text = beat.textBesideHits, !text.isEmpty { things.append("the text “\(text)”") }
         if beat.mixTableChange != nil { things.append("a tempo or sound change") }
         guard !things.isEmpty else { return nil }
         return "Deleted with this beat: \(things.joined(separator: ", ")). ⌘Z brings it back."

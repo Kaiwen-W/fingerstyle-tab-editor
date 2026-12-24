@@ -8,7 +8,7 @@ struct SoundCue {
     /// The hand's few milliseconds, the same at any tempo: how much later it starts, and stops.
     var late = 0.0
     var stopsLate = 0.0
-    /// Among the mixer's recordings: notes, then thumps, then slaps.
+    /// Among the mixer's recordings: notes, then the takes of each kind of hit.
     var recording = 0
     /// Where in the recording it starts (after the pluck, for a joined note).
     var offset = 0.0
@@ -144,23 +144,26 @@ struct SoundCues {
     private mutating func addHits(
         of performance: PlaybackPerformance, _ recordings: GuitarRecordings, step: Double
     ) {
-        var last: [Int: Int] = [:]
+        var last: [PlaybackPerformance.Hit.Kind: Int] = [:]
+        var first: [PlaybackPerformance.Hit.Kind: Int] = [:]
+        var count = recordings.notes.count
+        for kind in PlaybackPerformance.Hit.Kind.allCases {
+            first[kind] = count
+            count += recordings.hits[kind]?.count ?? 0
+        }
         for (index, hit) in performance.hits.enumerated() {
-            let isThump = hit.kind == .thump
-            let takes = isThump ? recordings.thumps : recordings.slaps
-            guard !takes.isEmpty else { continue }
+            guard let takes = recordings.hits[hit.kind], !takes.isEmpty else { continue }
             var chance = Chance(seed: UInt64(index) + 1 << 32)
             // Never the same take twice running.
-            let previous = last[isThump ? 0 : 1]
+            let previous = last[hit.kind]
             let free = takes.indices.filter { $0 != previous || takes.count == 1 }
             let take = free[Int(chance.bits() % UInt64(free.count))]
-            last[isThump ? 0 : 1] = take
+            last[hit.kind] = take
             var cue = SoundCue(start: hit.start, stop: .infinity)
-            cue.recording =
-                recordings.notes.count + (isThump ? 0 : recordings.thumps.count) + take
+            cue.recording = (first[hit.kind] ?? 0) + take
             cue.speed = step * pow(2, chance.next() * 0.12 / 12)
             let gain =
-                Self.volume * 0.16 * (isThump ? 1 : 0.95) / takes[take].level
+                Self.volume * 0.16 * (hit.kind == .slap ? 0.95 : 1) / takes[take].level
                 * pow(Double(hit.velocity) / 95, 1.3) * pow(10, chance.next() * 0.8 / 20)
             (cue.left, cue.right) = (Float(gain), Float(gain))
             cues.append(cue)

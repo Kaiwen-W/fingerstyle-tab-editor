@@ -79,6 +79,10 @@ import Testing
                 == ["Start on a new line", "Run on in the same line"])
         #expect(try buttons(.barLengths, settings).map(\.title) == ["Quiet", "Beat Ruler"])
         #expect(try buttons(.hits, settings).map(\.title) == ["Full words", "Boxed initials"])
+        #expect(
+            try buttons(.guitarHits, settings).map(\.title)
+                == ["Shapes", "Letters in a ring", "Words"])
+        #expect(try isOn(buttons(.guitarHits, settings)) == [false, true, false])
         #expect(settings.fingeringBox.title == "Show fingering on tab")
         #expect(settings.dynamicsBox.title == "Show dynamics")
         #expect(
@@ -117,6 +121,10 @@ import Testing
         #expect(sample.barFlags.count == 1)
         click(try buttons(.hits, settings)[1])
         #expect(techniques.boxedHits)
+        for (index, look) in [(0, HitLook.shapes), (2, .words), (1, .letters)] {
+            click(try buttons(.guitarHits, settings)[index])
+            #expect(techniques.hitLook == look && sample.tabStyle.hitLook == look)
+        }
         click(settings.fingeringBox)
         #expect(techniques.showTabFingering)
         click(settings.dynamicsBox)
@@ -145,6 +153,7 @@ import Testing
         techniques.showTabFingering = true
         techniques.showDynamics = false
         techniques.boxedHits = true
+        techniques.hitLook = .words
         techniques.sectionsRunOn = true
         rhythm.style = .onNumbers
         barLengths.style = .ruler
@@ -153,6 +162,7 @@ import Testing
         #expect(settings.fingeringBox.state == .on)
         #expect(settings.dynamicsBox.state == .off)
         #expect(try isOn(buttons(.hits, settings)) == [false, true])
+        #expect(try isOn(buttons(.guitarHits, settings)) == [false, false, true])
         #expect(try isOn(buttons(.newSections, settings)) == [false, true])
         #expect(try isOn(buttons(.rhythm, settings)) == [false, false, true])
         #expect(try isOn(buttons(.barLengths, settings)) == [false, true])
@@ -227,6 +237,7 @@ import Testing
                     techniques.sectionsRunOn = runOn
                     techniques.showTabFingering = runOn
                     techniques.boxedHits = ruler
+                    techniques.hitLook = runOn ? .words : .letters
                     barLengths.style = ruler ? .ruler : .quiet
                     rhythm.style = style
                     window.layoutIfNeeded()
@@ -248,6 +259,7 @@ import Testing
                 techniques.showTabFingering = staff
                 barLengths.style = .quiet
                 techniques.boxedHits = false
+                techniques.hitLook = .letters
                 try WindowSnapshot.write(
                     window,
                     to: TestFiles.url("out/s75/settings-\(staff ? "staff" : "tab")-\(name).png"))
@@ -256,6 +268,7 @@ import Testing
             techniques.sectionsRunOn = true
             techniques.showTabFingering = true
             techniques.boxedHits = true
+            techniques.hitLook = .words
             barLengths.style = .ruler
             rhythm.style = .underTab
             try WindowSnapshot.write(

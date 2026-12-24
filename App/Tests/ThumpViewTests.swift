@@ -120,7 +120,7 @@ import Testing
         let panel = controller.sidePanel
         panel.onTab?(.left)
         window.layoutIfNeeded()
-        let button = panel.techniques.thumpButton
+        let button = try #require(panel.techniques.hitButtons[.thump])
         #expect(button.isHiddenOrHasHiddenAncestor)
         panel.onTab?(.right)
         window.layoutIfNeeded()

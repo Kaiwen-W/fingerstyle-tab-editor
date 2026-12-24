@@ -1,4 +1,5 @@
 import CoreGraphics
+import TabKit
 
 extension TabLayout {
     /// A line's playing techniques (S2.6, option A of the mockups, as in the user's reference):
@@ -82,15 +83,20 @@ extension TabLayout {
             public var center: CGPoint
         }
 
-        /// A wrist thump: a ring above its beat (S4.1).
-        public struct Thump: Sendable, Equatable {
+        /// The hand hitting the guitar, above its beat: a shape (a ring for a
+        /// wrist thump, S4.1), a letter in a ring or a word (S8.3).
+        public struct Hit: Sendable, Equatable {
+            public var kind: GuitarHit
+            /// The letter or word; nil for a shape.
+            public var text: String?
             public var center: CGPoint
-            public var radius: CGFloat
+            public var size: CGSize
 
+            public var radius: CGFloat { size.height / 2 }
             public var frame: CGRect {
                 CGRect(
-                    x: center.x - radius, y: center.y - radius, width: radius * 2,
-                    height: radius * 2)
+                    x: center.x - size.width / 2, y: center.y - size.height / 2,
+                    width: size.width, height: size.height)
             }
         }
 
@@ -149,7 +155,8 @@ extension TabLayout {
         public var vibratos: [Vibrato] = []
         public var bends: [Bend] = []
         public var articulations: [Articulation] = []
-        public var thumps: [Thump] = []
+        public var hits: [Hit] = []
+        public var thumps: [Hit] { hits.filter { $0.kind == .thump } }
 
         public init() {}
     }

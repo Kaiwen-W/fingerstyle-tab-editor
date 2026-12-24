@@ -1,5 +1,6 @@
 import AppKit
 import TabKit
+import TabRender
 
 /// The techniques in the panel (S3.7, S3.8, look B), a list for each hand: symbol, name and key, in
 /// groups, with the hand's fingers at the end; those the note at the cursor has are filled in. It follows the cursor.
@@ -13,10 +14,23 @@ final class TechniquePanelViewController: NSViewController {
     /// The rows that ask for a finger, and the fingers themselves.
     private(set) var fingerRows: [Technique.Hand: PanelButton] = [:]
     private(set) var fingerButtons: [Finger: PanelButton] = [:]
-    /// The wrist thump's row, after Pop (S4.1).
-    private(set) lazy var thumpButton = PanelButton(
-        WristThump.title, key: WristThump.keyLabel, symbol: .thump
-    ) { [weak self] in self?.onThump?() }
+    /// The hits on the guitar, after Pop (S4.1, S8.3).
+    private(set) lazy var hitButtons: [GuitarHit: PanelButton] = Dictionary(
+        uniqueKeysWithValues: GuitarHit.allCases.map { hit in
+            (
+                hit,
+                PanelButton(hit.title, key: hit.keyLabel, symbol: .hit(hit, hitLook)) {
+                    [weak self] in self?.onHit?(hit)
+                }
+            )
+        })
+    /// Their symbols are the signs on the tab.
+    var hitLook = HitLook.letters {
+        didSet {
+            guard hitLook != oldValue else { return }
+            for (hit, button) in hitButtons { button.symbol = .hit(hit, hitLook) }
+        }
+    }
     /// pp to ff, in the right hand's list (S8.1).
     private(set) var dynamicButtons: [Dynamic: PanelButton] = [:]
     /// Whose list is shown.
@@ -34,7 +48,7 @@ final class TechniquePanelViewController: NSViewController {
     private let list = PanelListView()
 
     var onUse: ((Technique) -> Void)?
-    var onThump: (() -> Void)?
+    var onHit: ((GuitarHit) -> Void)?
     var onDynamic: ((Dynamic) -> Void)?
     var onBendSize: ((Int) -> Void)?
     var onHarmonicPlace: ((Technique, Int) -> Void)?
@@ -47,7 +61,7 @@ final class TechniquePanelViewController: NSViewController {
     var detail = PanelDetail.namesAndKeys {
         didSet {
             guard detail != oldValue else { return }
-            for button in Array(buttons.values) + fingerRows.values + [thumpButton] {
+            for button in Array(buttons.values) + fingerRows.values + hitButtons.values {
                 button.detail = detail
             }
             viewIfLoaded?.needsLayout = true
@@ -56,7 +70,7 @@ final class TechniquePanelViewController: NSViewController {
 
     /// `asking`: the next key is a finger of this hand, so its row is filled in.
     func show(
-        _ techniques: NoteTechniques?, hasThump: Bool, dynamic: Dynamic?, title: String,
+        _ techniques: NoteTechniques?, hits: [GuitarHit], dynamic: Dynamic?, title: String,
         isActive: Bool,
         asking: Technique.Hand? = nil
     ) {
@@ -66,7 +80,7 @@ final class TechniquePanelViewController: NSViewController {
         for (technique, button) in buttons {
             button.state = has.on.contains(technique) ? .on : .off
         }
-        thumpButton.state = hasThump ? .on : .off
+        for (hit, button) in hitButtons { button.state = hits.contains(hit) ? .on : .off }
         for (level, button) in dynamicButtons {
             button.state = level == dynamic ? .on : .off
         }
@@ -91,7 +105,7 @@ final class TechniquePanelViewController: NSViewController {
 
     private var allButtons: [PanelButton] {
         Array(buttons.values) + bendButtons.values + harmonicButtons.values + fingerRows.values
-            + fingerButtons.values + dynamicButtons.values + [thumpButton]
+            + fingerButtons.values + dynamicButtons.values + hitButtons.values
     }
 
     private static func heading(_ text: String) -> NSTextField {
@@ -194,7 +208,9 @@ final class TechniquePanelViewController: NSViewController {
             start(headings[index], dividers[index], isFirst: index == 0)
             headings[index].stringValue = group.title
             var rows = group.techniques.map { (technique: Optional($0), button: buttons[$0]) }
-            if group.techniques.contains(.pop) { rows.append((nil, thumpButton)) }
+            if group.techniques.contains(.pop) {
+                rows += GuitarHit.allCases.map { (nil, hitButtons[$0]) }
+            }
             for (number, (technique, button)) in rows.enumerated() {
                 let column = number % columns
                 if let button {

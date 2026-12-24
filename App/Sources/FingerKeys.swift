@@ -29,6 +29,22 @@ extension Finger {
     }
 }
 
+/// What the next key is, after a key that asks for another.
+enum WaitingKey: Equatable {
+    /// F or ⇧F was pressed (S3.8).
+    case finger(Technique.Hand)
+    /// ⇧W was pressed (S8.3).
+    case hit
+
+    /// Shown in the status bar meanwhile.
+    var prompt: String {
+        switch self {
+        case .finger(let hand): hand.fingerPrompt
+        case .hit: GuitarHit.prompt
+        }
+    }
+}
+
 /// F or ⇧F, then a finger, marks one note (S3.8, 4a).
 extension ScoreViewController {
     /// The next key is a finger of this hand; asking again for the same hand cancels.
@@ -37,30 +53,36 @@ extension ScoreViewController {
         if view.window?.firstResponder !== scoreView {
             view.window?.makeFirstResponder(scoreView)
         }
-        guard waitingHand != hand else { return stopAskingForFinger() }
-        stopAskingForFinger()
+        guard waitingHand != hand else { return stopAsking() }
+        stopAsking()
         if let refusal = editor.fingerRefusal(at: cursor) {
             show(refusal: refusal)
         } else {
             editor.stopTyping()
-            waitingHand = hand
+            waiting = .finger(hand)
         }
         refreshStatus()
     }
 
-    func stopAskingForFinger() {
-        guard waitingHand != nil else { return }
-        waitingHand = nil
+    /// The hand whose finger is asked for.
+    var waitingHand: Technique.Hand? {
+        if case .finger(let hand) = waiting { hand } else { nil }
+    }
+
+    func stopAsking() {
+        guard waiting != nil else { return }
+        waiting = nil
         refreshStatus()
     }
 
     /// While a finger is asked for, letters and numbers are fingers or nothing, so a slip never
     /// changes a fret. Any other key cancels and does what it always does (returns false).
-    func handleFingerKey(_ key: KeyStroke) -> Bool {
+    func handleWaitedForKey(_ key: KeyStroke) -> Bool {
+        if waiting == .hit { return handleKeyAfterAskingForHit(key) }
         guard let hand = waitingHand else { return false }
         switch key.key {
         case .escape:
-            stopAskingForFinger()
+            stopAsking()
             return true
         case .character(let character) where key.modifiers.isSubset(of: .shift):
             if character == "f" {
@@ -72,7 +94,7 @@ extension ScoreViewController {
             }
             return true
         default:
-            stopAskingForFinger()
+            stopAsking()
             return false
         }
     }

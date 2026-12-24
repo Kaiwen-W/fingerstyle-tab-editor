@@ -193,7 +193,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         }
         techniques.onUse = { technique in act { $0.use(technique) } }
         techniques.onDynamic = { level in act { $0.useDynamic(level) } }
-        techniques.onThump = { act { $0.useThump() } }
+        techniques.onHit = { hit in act { $0.use(hit) } }
         techniques.onBendSize = { size in act { $0.setBend(quarterTones: size) } }
         techniques.onHarmonicPlace = { technique, frets in
             act { $0.setHarmonic(technique, fretsAbove: frets) }
@@ -300,7 +300,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         staffControl.isActive = score.scoreView.isActive
         sidePanel.techniques.show(
             score.editor.techniques(at: score.cursor),
-            hasThump: score.editor.hasThump(at: score.cursor),
+            hits: score.editor.hits(at: score.cursor),
             dynamic: score.editor.dynamic(at: score.cursor),
             title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive,
             asking: score.waitingHand)
@@ -366,6 +366,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     /// The staff shows the rhythm itself, so the tab's rhythm styles are off beside it.
     private func showTechniqueSetting() {
         score.tabStyle = techniqueSetting.style
+        sidePanel.techniques.hitLook = techniqueSetting.hitLook
         staffControl.selectedSegment = techniqueSetting.showStaff ? 1 : 0
         rhythmControl.isEnabled = !techniqueSetting.showStaff
     }

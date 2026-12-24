@@ -100,7 +100,7 @@ Raw           byte blobs for any section we read but don't interpret
 ### Open questions
 1. OK to commit `gp5-examples/` (your two real files) to the local repo as test fixtures? More real files are welcome at any time; they improve coverage.
 2. ~~PDF paper size~~ **Decided 2026-12-23** (S7.1): the size and margins saved in each song; A4 for new songs.
-3. Codes for the M8 hits, in the same style as `(T)` (knock, golpe, thumb slap, nail snare): settled before S8.3.
+3. ~~Codes for the M8 hits~~ **Decided 2026-12-24** (S8.3): `(knock)`, `(golpe)`, `(nail)`; no thumb slap.
 4. ~~Keyboard shortcut map~~ **Decided 2026-12-21:** see §5 (proposed in S3.1, approved by you with ⌘F Go to added).
 5. ~~Lyrics rule (do syllables skip rests and tied notes?)~~ **Settled 2026-12-22** from MuseScore's output (S4.4): yes, both are skipped, and so are thumb-only notes.
 6. ~~Playback scheduling (`AVAudioSequencer` or our own scheduler)~~ **Decided 2026-12-22:** our own small player (S5.0c), which replaces S5.0's `AVAudioSequencer`.
@@ -841,8 +841,14 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Tests first: `SwingTests` (editing, event times, places); in the app `SwingViewTests`, `BarPanelTests`.
 - Prove: `scripts/test.sh SwingTests` · `scripts/test-app.sh` · `scripts/tabtool events <file.gp5>`
 
-**S8.3 Extra hits:** knock, golpe, thumb slap and nail snare get codes (open question 3), symbols, shortcuts and percussion sounds.
-- Tests first: `PercussiveHitTests` (same shape as `ThumpTests`).
+**S8.3 Extra hits:** knock, golpe and nail snare, beside the wrist thump, with signs, shortcuts and sounds. Chosen by you on 2026-12-24: 1b 2b 3b 4b, all three looks, and the thump in the setting too (`out/s83/site/index.html`):
+  - a setting, Guitar hits, switches all four between shapes (○ ● □ △), letters in a ring (W K G N, to start with) and words (Thump, Knock, Golpe, Nail)
+  - 1b: words in the file, at the start of the beat's text: `(knock)` `(golpe)` `(nail)`, after `(T)` when there is one
+  - 2b: a beat can have several, stacked with the thump nearest the strings; the row grows by as many as are needed
+  - 3b: no thumb slap: it is too close to Slap
+  - 4b: stand-in sounds made from your thumps and slaps (`scripts/make-stand-in-hits.py`, which never replaces a file)
+- ⇧W asks for K, G or N, as F asks for a finger; the panel's Right list and the Technique menu have them after Wrist thump. Same rules as the thump: again takes it off, selections, rests, one of each for a moment.
+- Tests first: `PercussiveHitTests` (same shape as `ThumpTests`); in the app `HitViewTests`, `SettingsWindowTests`.
 - Prove: `scripts/test.sh PercussiveHitTests` · `scripts/review.sh`
 
 ## 4. Risks and unknowns
@@ -891,4 +897,4 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 | M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (⌘Return done · Esc cancel) |
 | M5 Playback | Space play/pause from the cursor · ⇧Space pause and go back to where play was pressed (S5.4) · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo (S5.5) · ⌘, settings (sound) |
 | M7 | ⇧⌘E export PDF |
-| M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe, T thumb slap or N nail snare |
+| M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe or N nail snare |

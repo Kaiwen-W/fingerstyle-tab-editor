@@ -17,10 +17,11 @@ let usage = """
            tabtool render <file.gp5> --out <folder> [--width <points>] [--dark]
                           [--notation]                      with the staff above the tab
                           [--dynamics]                      with dynamic letters
+                          [--hits shapes|letters|words]     how thumps, knocks, golpes and nail snares look
                           [--rhythm under|split|numbers]    the first guitar track's tab as a PNG
                                                             (width 760 = the window at 100%)
            tabtool pdf <file.gp5> --out <out.pdf> [--notation] [--dynamics] [--rhythm under|split|numbers]
-                          [--sections newline|flow]         the same track on pages; sections start
+                          [--hits shapes|letters|words] [--sections newline|flow]         the same track on pages; sections start
                                                             a new line (as in the window) or run on
     """
 
@@ -131,6 +132,8 @@ case "render":
         case "--dark": dark = true
         case "--notation": style.showNotation = true
         case "--dynamics": style.showDynamics = true
+        case "--hits" where HitLook(rawValue: options.first ?? "") != nil:
+            style.hitLook = HitLook(rawValue: options.removeFirst()) ?? style.hitLook
         case "--out" where !options.isEmpty: folder = options.removeFirst()
         case "--rhythm" where RhythmStyle(rawValue: options.first ?? "") != nil:
             rhythm = RhythmStyle(rawValue: options.removeFirst())
@@ -154,7 +157,9 @@ case "render":
         else { fail("error: \(path): nothing to draw", code: 1) }
         let suffix =
             (style.showNotation ? "-notation" : "") + (rhythm.map { "-" + $0.rawValue } ?? "")
-            + (style.showDynamics ? "-dynamics" : "") + (dark ? "-dark" : "")
+            + (style.showDynamics ? "-dynamics" : "")
+            + (style.hitLook == .shapes ? "" : "-" + style.hitLook.rawValue)
+            + (dark ? "-dark" : "")
         let out = (folder as NSString).appendingPathComponent(name + suffix + ".png")
         save(Array(png), to: out)
         let bars = layout.lines.map(\.bars.count).reduce(0, +)
@@ -175,6 +180,8 @@ case "pdf":
         switch option {
         case "--notation": style.showNotation = true
         case "--dynamics": style.showDynamics = true
+        case "--hits" where HitLook(rawValue: options.first ?? "") != nil:
+            style.hitLook = HitLook(rawValue: options.removeFirst()) ?? style.hitLook
         case "--out" where !options.isEmpty: out = options.removeFirst()
         case "--rhythm" where RhythmStyle(rawValue: options.first ?? "") != nil:
             rhythm = RhythmStyle(rawValue: options.removeFirst()) ?? rhythm

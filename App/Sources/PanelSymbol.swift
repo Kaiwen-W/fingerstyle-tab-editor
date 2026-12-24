@@ -1,5 +1,6 @@
 import AppKit
 import TabKit
+import TabRender
 
 /// The small pictures beside the names in the panel, on a 22 × 16 grid, drawn in the colour of
 /// the text they go with.
@@ -165,7 +166,21 @@ extension PanelSymbol {
     static let rightHand = PanelSymbol(parts: [.text("RH", size: 11, x: 11, y: 12)])
     static let frettingFingers = PanelSymbol(parts: [.text("1 2", size: 11, x: 11, y: 12)])
     static let pickingFingers = PanelSymbol(parts: [.italic("p i", size: 13, x: 11, y: 11.500)])
-    static let thump = PanelSymbol(parts: [.ring(11, 8, 4.5)])
+    /// As on the tab; the letters where the tab has words, which are too wide here.
+    static func hit(_ hit: GuitarHit, _ look: HitLook) -> PanelSymbol {
+        let parts: [Part] =
+            switch (hit, look) {
+            case (.thump, .shapes): [.ring(11, 8, 4.5)]
+            case (.thump, _): [.ring(11, 8, 7), .text("W", size: 8.5, x: 11, y: 11)]
+            case (.knock, .shapes): [.dot(11, 8, 5)]
+            case (.golpe, .shapes): [.line("M 7 4 L 15 4 L 15 12 L 7 12 L 7 4")]
+            case (.nailSnare, .shapes): [.line("M 11 3 L 16 12 L 6 12 L 11 3")]
+            case (.knock, _): [.ring(11, 8, 7), .text("K", size: 9, x: 11, y: 11.2)]
+            case (.golpe, _): [.ring(11, 8, 7), .text("G", size: 9, x: 11, y: 11.2)]
+            case (.nailSnare, _): [.ring(11, 8, 7), .text("N", size: 9, x: 11, y: 11.2)]
+            }
+        return PanelSymbol(parts: parts)
+    }
     static let bar = PanelSymbol(parts: [
         .line("M 3 2 L 3 14 M 19 2 L 19 14 M 3 4 L 19 4 M 3 8 L 19 8 M 3 12 L 19 12")
     ])

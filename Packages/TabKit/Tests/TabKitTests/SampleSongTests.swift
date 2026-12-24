@@ -36,6 +36,11 @@ import Testing
         #expect(layout(.underTab) != plain && layout(.onNumbers) != plain)
         #expect(layout { $0.boxedHits = true } != plain)
         #expect(layout { $0.showTabFingering = true } != plain)
+        // Each look of the hits on the guitar (S8.3).
+        let looks = HitLook.allCases.map { look in layout { $0.hitLook = look } }
+        #expect(looks[0] != looks[1] && looks[1] != looks[2] && looks[0] != looks[2])
+        #expect(
+            looks.allSatisfy { Set($0.lines.flatMap(\.techniques.hits).map(\.kind)).count == 4 })
         // The Verse and the Chorus have letters of their own (S8.1).
         let dynamics = layout { $0.showDynamics = true }
         #expect(dynamics.lines.flatMap(\.dynamics).map(\.level) == [.mf, .f])
@@ -44,13 +49,14 @@ import Testing
 
     /// Sections starting a line and running on look different whatever else is chosen.
     @Test(arguments: RhythmStyle.allCases) func newSectionsAlwaysShow(rhythm: RhythmStyle) {
-        for number in 0..<8 {
+        for number in 0..<24 {
             for startLines in [true, false] {
                 let lines = layout(rhythm) {
                     $0.sectionsStartLines = startLines
                     $0.showNotation = number & 1 != 0
                     $0.showTabFingering = number & 2 != 0
                     $0.boxedHits = number & 4 != 0
+                    $0.hitLook = HitLook.allCases[number / 8]
                 }.lines
                 #expect(
                     lines.map { $0.bars.map(\.index) }

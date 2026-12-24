@@ -40,8 +40,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// The page follows the pointer while it drags, not the cursor.
     private var isDragging = false
     var clipboard = TabClipboard.shared
-    /// F was pressed: the next key is a finger of this hand (S3.8).
-    var waitingHand: Technique.Hand?
+    /// F or ⇧W was pressed: the next key is a finger or a hit.
+    var waiting: WaitingKey?
     /// A finger was marked, so the tab should show fingers.
     var onFingerAdded: (() -> Void)?
     /// The sidebar's tuning line, which the tuning box opens beside.
@@ -58,7 +58,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             if !isEditing {
                 editor.stopTyping()
                 statusMessage = nil
-                waitingHand = nil
+                waiting = nil
                 selection = nil
             }
             chordField.close(returningKeyboard: true)  // it belonged to the old place
@@ -73,7 +73,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Seconds, to tell a quick second digit from a slow one (tests use their own).
     var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
     /// Why the last edit couldn't be made; shown instead of the description until the cursor moves.
-    private var statusMessage: String? {
+    var statusMessage: String? {
         didSet { if statusMessage != oldValue { offer([]) } }
     }
     /// Beside a message that offers something to do, at the right end of the status bar.
@@ -263,8 +263,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         voiceSwitch.isActive = scoreView.isActive
         let hint = editor.waitingHint(at: cursor, time: clock())
         statusBar.stringValue =
-            statusMessage ?? playback.status ?? lyricsPrompt ?? chordPrompt ?? waitingHand?
-            .fingerPrompt
+            statusMessage ?? playback.status ?? lyricsPrompt ?? chordPrompt ?? waiting?.prompt
             ?? selection.map(
                 cursorMap.status)
             ?? cursorMap.status(cursor)
@@ -281,7 +280,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             lyricsBox.focus()
             return !key.modifiers.contains(.command)
         }
-        if handleFingerKey(key) || handleSelectionKey(key) { return true }
+        if handleWaitedForKey(key) || handleSelectionKey(key) { return true }
         let modifiers = key.modifiers
         switch (key.key, modifiers) {
         case (.character("z"), [.command]):
@@ -303,7 +302,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             break
         }
         if handlePlayKey(key) || handleNoteKey(key) || handleTechniqueKey(key)
-            || handleThumpKey(key) || handleDynamicKey(key)
+            || handleHitKey(key) || handleDynamicKey(key)
             || handleChordKey(key) || handleLyricsKey(key) || handleBarKey(key)
         {
             return true
@@ -358,7 +357,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         guard new != nil || selection != nil else { return }
         editor.stopTyping()
         statusMessage = nil
-        waitingHand = nil
+        waiting = nil
         selection = new
         if let place, place != cursor {
             isEditing = true
@@ -411,7 +410,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     func edit(_ outcome: EditOutcome) {
         playback.pauseToEdit()
-        waitingHand = nil
+        waiting = nil
         statusMessage = outcome.message
         if outcome.changed { songChanged() }
         place(outcome.cursor)
@@ -507,7 +506,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         guard let cursor = editor.undo() else { return }
         playback.pauseToEdit()
         statusMessage = nil
-        waitingHand = nil
+        waiting = nil
         songChanged()
         place(cursor)
     }
@@ -518,7 +517,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         guard let cursor = editor.redo() else { return }
         playback.pauseToEdit()
         statusMessage = nil
-        waitingHand = nil
+        waiting = nil
         songChanged()
         place(cursor)
     }
@@ -548,7 +547,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             return validatePlayItem(menuItem) ?? validateSelectionItem(menuItem)
                 ?? validateNoteItem(menuItem)
                 ?? validateVoiceItem(menuItem)
-                ?? validateThumpItem(menuItem) ?? validateDynamicItem(menuItem)
+                ?? validateHitItem(menuItem) ?? validateDynamicItem(menuItem)
                 ?? validateChordItem(menuItem)
                 ?? validateLyricsItem(menuItem)
                 ?? validateTechniqueItem(menuItem)
@@ -570,7 +569,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     private func click(_ target: TabLayout.Target) {
         if lyricsBox.isOpen { return moveTextCursor(to: target) }
         select(nil)
-        stopAskingForFinger()
+        stopAsking()
         if let voice = target.voice {
             let there = cursorMap.cursor(
                 bar: target.bar, tick: target.tick, string: cursor.string, voice: voice)
@@ -599,7 +598,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         select(nil)
         editor.stopTyping()
         chordField.close(returningKeyboard: true)
-        stopAskingForFinger()
+        stopAsking()
     }
 
     /// The cursor goes along with the music, on its string and in its voice.
@@ -698,7 +697,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         playback.stop()
         tuningBox.close(returningKeyboard: true)
         chordField.close(returningKeyboard: true)
-        waitingHand = nil
+        waiting = nil
         selection = nil
         // Another track: its own cursor and undo list (one guitar track is edited at a time).
         editor = NoteEditor(song: editor.song, track: track.trackIndex)

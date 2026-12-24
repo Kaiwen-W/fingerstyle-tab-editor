@@ -121,7 +121,9 @@ public final class GuitarMixer: @unchecked Sendable {
                 samples: ClickSound.samples(isFirst: $0, sampleRate: recordings.sampleRate),
                 level: 1)
         }
-        let all = recordings.notes + recordings.thumps + recordings.slaps + clicks
+        let all =
+            recordings.notes
+            + PlaybackPerformance.Hit.Kind.allCases.flatMap { recordings.hits[$0] ?? [] } + clicks
         sampleCount = all.count
         samples = .allocate(capacity: max(1, all.count))
         for (index, recording) in all.enumerated() {

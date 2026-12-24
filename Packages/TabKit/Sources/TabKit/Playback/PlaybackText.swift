@@ -119,7 +119,7 @@ extension PlaybackPerformance {
         var rows = performance.hits.map { hit in
             (
                 hit.start, hit.bar,
-                "  \(List.clock(hit.start))  \(hit.kind == .thump ? "thump" : "slap")  "
+                "  \(List.clock(hit.start))  \(hit.kind == .nailSnare ? "nail snare" : "\(hit.kind)")  "
                     + List.dynamicName(hit.velocity)
             )
         }

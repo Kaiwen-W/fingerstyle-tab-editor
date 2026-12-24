@@ -17,14 +17,18 @@ public struct GuitarRecordings: Sendable {
 
     var sampleRate: Double
     var notes: [Recording]
-    var thumps: [Recording]
-    var slaps: [Recording]
+    /// Several takes of each.
+    var hits: [PlaybackPerformance.Hit.Kind: [Recording]]
 
-    init(sampleRate: Double, notes: [Recording], thumps: [Recording], slaps: [Recording]) {
+    init(sampleRate: Double, notes: [Recording], hits: [PlaybackPerformance.Hit.Kind: [Recording]])
+    {
         self.sampleRate = sampleRate
         self.notes = notes
-        self.thumps = thumps
-        self.slaps = slaps
+        self.hits = hits
+    }
+
+    init(sampleRate: Double, notes: [Recording], thumps: [Recording], slaps: [Recording]) {
+        self.init(sampleRate: sampleRate, notes: notes, hits: [.thump: thumps, .slap: slaps])
     }
 
     /// Reads them from the project's `SoundBanks` folder or the app's copy. All files are checked
@@ -37,16 +41,17 @@ public struct GuitarRecordings: Sendable {
             else { throw Failure(file: name) }
             return file
         }
-        func hits(_ name: String) throws(Failure) -> [WaveFile] {
-            var files: [WaveFile] = []
-            for take in 1...4 { files.append(try read("My-guitar-hits/\(name)\(take).wav")) }
-            return files
-        }
         var files: [WaveFile] = []
         for note in Self.martin {
             files.append(try read("Martin-HD28/MartinGM2_\(note.file)_1.wav"))
         }
-        let (thumps, slaps) = (try hits("thump"), try hits("slap"))
+        var hits: [PlaybackPerformance.Hit.Kind: [WaveFile]] = [:]
+        for kind in PlaybackPerformance.Hit.Kind.allCases {
+            let name = kind == .nailSnare ? "nail-snare" : "\(kind)"
+            for take in 1...4 {
+                hits[kind, default: []].append(try read("My-guitar-hits/\(name)\(take).wav"))
+            }
+        }
         var notes: [Recording] = []
         for (note, file) in zip(Self.martin, files) {
             let samples = Self.lasting(file, hold: note.hold, decay: note.decay)
@@ -55,11 +60,11 @@ public struct GuitarRecordings: Sendable {
                     pitch: Double(note.key) - Double(note.centsFlat) / 100, samples: samples,
                     level: Self.level(samples[...])))
         }
-        let hit = { (file: WaveFile) in
-            Recording(samples: file.samples, level: Self.loudest(file.samples))
-        }
         self.init(
-            sampleRate: rate, notes: notes, thumps: thumps.map(hit), slaps: slaps.map(hit))
+            sampleRate: rate, notes: notes,
+            hits: hits.mapValues { files in
+                files.map { Recording(samples: $0.samples, level: Self.loudest($0.samples)) }
+            })
     }
 
     private static let sampleRate = 44_100.0

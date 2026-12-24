@@ -262,7 +262,6 @@ _Last updated: 2026-12-24_
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
-- From plan.md: M8 hit codes.
 
 ## Environment notes
 - `xcodebuild` prints "CoreSimulator is out of date" warnings: an iOS-simulator component on this Mac is older than Xcode 27.2 expects. Harmless for macOS builds; the scripts hide it. Fixing it means installing system components (ask the user first).
@@ -301,3 +300,10 @@ _Last updated: 2026-12-24_
 - An older test changed: `BarPanelTests.theBarMenuListsEverythingWithItsKey` lists the new Feel… item.
 - Pictures: `out/s82/app-*.png`. Clips for the user in `out/s82/sound/` as .wav (VS Code can't play .m4a). `out/s82/spike` is throwaway.
 - Next: S8.3 (extra hits), ask first. S8.1 and S8.2 are not pushed or installed.
+
+### S8.3 — Extra hits (done 2026-12-24; 6 pictures approved by the user)
+- The user chose 1b 2b 3b 4b and all three looks, with a setting (plan.md S8.3). Engine: `HitEditing.swift` (was `ThumpEditing`; `GuitarHit`, `Beat.hits`, `toggleHit`), `HitLayout.swift` (was `ThumpLayout`), `HitLook`, `TabStyle.hitLook` (shapes in the engine, letters in the app), `tabtool render|pdf --hits`. App: `HitKeys.swift` (was `ThumpKey`), `WaitingKey` in `FingerKeys.swift`, `TechniqueSetting.hitLook`, the Settings row Guitar hits.
+- `SoundBanks/My-guitar-hits` has 12 new files (35 recordings in all), not in git: a fresh clone runs `scripts/make-stand-in-hits.py`. Real takes can replace them under the same names.
+- Older tests changed: `SoundLoadingTests` counts 35 recordings, not 23; `ThumpViewTests` finds the button in `hitButtons`; the Settings and sample tests also check the new setting.
+- `out/s83/spike` and `out/s83/appsrc-before` are throwaway.
+- Full check: `out/s83/check.log`. S8.1 to S8.3 are not pushed or installed.

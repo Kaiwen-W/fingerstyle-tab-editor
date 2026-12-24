@@ -117,7 +117,7 @@ extension Beat {
 
     /// The name in the text, whether or not there is a chord as well.
     private var textChordName: String? {
-        guard let words = textBesideThump?.trimmed, ChordName.isChordName(words) else { return nil }
+        guard let words = textBesideHits?.trimmed, ChordName.isChordName(words) else { return nil }
         return words
     }
 
@@ -137,7 +137,7 @@ extension Beat {
     /// stays.
     fileprivate mutating func setChordName(_ name: String) {
         chord = name.isEmpty ? nil : named(name)
-        if textChordName != nil { removeTextBesideThump() }
+        if textChordName != nil { removeTextBesideHits() }
     }
 }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// How the written notes are played on the guitar: when each string is struck and stopped, how,
-/// and how its pitch moves, with the thumps and slaps. Times are in seconds from the start.
+/// and how its pitch moves, with the hits on the guitar. Times are in seconds from the start.
 public struct PlaybackPerformance: Equatable, Sendable {
     public enum Attack: Equatable, Sendable {
         case plucked
@@ -67,7 +67,19 @@ public struct PlaybackPerformance: Equatable, Sendable {
 
     /// The picking hand hitting the guitar.
     public struct Hit: Equatable, Sendable {
-        public enum Kind: Equatable, Sendable { case thump, slap }
+        public enum Kind: CaseIterable, Equatable, Sendable {
+            case thump, slap, knock, golpe, nailSnare
+
+            init(_ hit: GuitarHit) {
+                self =
+                    switch hit {
+                    case .thump: .thump
+                    case .knock: .knock
+                    case .golpe: .golpe
+                    case .nailSnare: .nailSnare
+                    }
+            }
+        }
 
         public var kind: Kind
         public var bar: Int
@@ -401,7 +413,7 @@ public struct PlaybackPerformance: Equatable, Sendable {
         return (base + 12 * log2(Double(overtone)), overtone)
     }
 
-    // MARK: Thumps and slaps
+    // MARK: Hits on the guitar
 
     /// A slap lands on the two lowest strings (low E and A) and stops what rings on them. Notes
     /// played together with it sound.
@@ -430,16 +442,15 @@ public struct PlaybackPerformance: Equatable, Sendable {
                 for beat in voice.beats where beat.status != 0 {
                     let swing = events.swings.indices.contains(bar) ? events.swings[bar] : nil
                     let heard = swing?.heard(start, voice: number) ?? start
-                    let kinds: [(Hit.Kind, Bool)] = [
-                        (.thump, beat.hasThump), (.slap, beat.effects?.slap == 2),
-                    ]
+                    let kinds =
+                        beat.hits.map(Hit.Kind.init) + (beat.effects?.slap == 2 ? [.slap] : [])
                     // As loud as what is played with it.
                     let struck =
                         beat.status == 2 ? [] : beat.notes.filter { $0.value?.isTie != true }
                     let velocity =
                         struck.map { loudness(PlaybackEvents.velocity($0.dynamic), $0) }.max()
                         ?? PlaybackEvents.velocity(nil)
-                    for (kind, isOn) in kinds where isOn {
+                    for kind in kinds {
                         if let same = found.firstIndex(where: {
                             $0.units == heard && $0.kind == kind
                         }) {

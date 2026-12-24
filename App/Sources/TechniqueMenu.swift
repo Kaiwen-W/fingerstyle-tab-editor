@@ -77,10 +77,16 @@ enum TechniqueMenu {
                 technique.setKey(of: item)
             }
             if group.techniques.contains(.pop) {
-                menu.addItem(
-                    withTitle: WristThump.title, action: #selector(Score.toggleThump(_:)),
-                    keyEquivalent: WristThump.keyLabel.lowercased()
-                ).keyEquivalentModifierMask = []
+                for hit in GuitarHit.allCases {
+                    // A menu can't show two keys in a row, so the others' are in their names.
+                    let isThump = hit == .thump
+                    let item = menu.addItem(
+                        withTitle: isThump ? hit.title : "\(hit.title) (\(hit.keyLabel))",
+                        action: #selector(Score.toggleHit(_:)),
+                        keyEquivalent: isThump ? String(hit.letter) : "")
+                    item.keyEquivalentModifierMask = []
+                    item.tag = hit.tag
+                }
             }
             if group.techniques.contains(.bend) {
                 let sizes = NSMenu(title: "Bend Size")

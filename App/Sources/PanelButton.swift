@@ -16,7 +16,9 @@ enum PanelDetail {
 final class PanelButton: NSButton {
     static let height: CGFloat = 21
 
-    private let symbol: PanelSymbol?
+    var symbol: PanelSymbol? {
+        didSet { needsDisplay = true }
+    }
     private let name: String
     private let keyLabel: String
     var detail = PanelDetail.namesAndKeys {

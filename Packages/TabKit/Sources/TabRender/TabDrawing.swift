@@ -424,7 +424,9 @@ public enum TabDrawing {
         context.strokePath()
 
         context.setLineWidth(style.thumpWidth)
-        for thump in techniques.thumps { context.strokeEllipse(in: thump.frame) }
+        for hit in techniques.hits {
+            draw(hit, fonts: fonts, style: style, color: color, in: context)
+        }
 
         for vibrato in techniques.vibratos {
             let (height, length) = vibrato.isWide ? (5, 7.5) : (3.6, 5) as (CGFloat, CGFloat)
@@ -470,6 +472,38 @@ public enum TabDrawing {
                 mark.kind == .slide || mark.kind == .rasgueado
                 ? fonts.techniqueItalic : fonts.technique
             text(mark.text, font: font, color: color, frame: mark.frame, in: context)
+        }
+    }
+
+    /// A shape (a wrist thump is a ring), a letter in a thinner ring, or a word.
+    private static func draw(
+        _ hit: TabLayout.Techniques.Hit, fonts: TabFonts, style: TabStyle, color: CGColor,
+        in context: CGContext
+    ) {
+        context.setLineWidth(style.thumpWidth)
+        let (c, box) = (hit.center, hit.frame)
+        if let word = hit.text {
+            guard style.hitLook == .letters else {
+                return text(word, font: fonts.technique, color: color, frame: box, in: context)
+            }
+            context.setLineWidth(style.thumpWidth * 0.75)
+            context.strokeEllipse(in: box)
+            let glyphs = TabFonts.outline(word, font: fonts.hitLetter)
+            let frame = CGRect(
+                x: c.x - glyphs.midX, y: c.y - glyphs.height / 2, width: glyphs.width,
+                height: glyphs.height)
+            return text(word, font: fonts.hitLetter, color: color, frame: frame, in: context)
+        }
+        switch hit.kind {
+        case .thump: context.strokeEllipse(in: box)
+        case .knock: context.fillEllipse(in: box.insetBy(dx: -0.4, dy: -0.4))
+        case .golpe: context.stroke(box.insetBy(dx: 0.5, dy: 0.5))
+        case .nailSnare:
+            context.move(to: CGPoint(x: c.x, y: box.minY))
+            context.addLine(to: CGPoint(x: box.maxX + 0.3, y: box.maxY - 0.6))
+            context.addLine(to: CGPoint(x: box.minX - 0.3, y: box.maxY - 0.6))
+            context.closePath()
+            context.strokePath()
         }
     }
 

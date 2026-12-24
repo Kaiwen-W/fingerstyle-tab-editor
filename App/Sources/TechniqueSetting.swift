@@ -23,6 +23,16 @@ final class TechniqueSetting {
         set { set(newValue, for: "showTabFingering") }
     }
 
+    /// How the hits on the guitar are drawn (S8.3); letters until changed.
+    var hitLook: HitLook {
+        get { defaults.string(forKey: "hitLook").flatMap(HitLook.init) ?? .letters }
+        set {
+            guard newValue != hitLook else { return }
+            defaults.set(newValue.rawValue, forKey: "hitLook")
+            NotificationCenter.default.post(name: Self.didChange, object: self)
+        }
+    }
+
     /// The staff above the tab.
     var showStaff: Bool {
         get { defaults.bool(forKey: "showStaff") }
@@ -48,6 +58,7 @@ final class TechniqueSetting {
     var style: TabStyle {
         var style = TabStyle.standard
         style.boxedHits = boxedHits
+        style.hitLook = hitLook
         style.showTabFingering = showTabFingering
         style.showDynamics = showDynamics
         style.showNotation = showStaff

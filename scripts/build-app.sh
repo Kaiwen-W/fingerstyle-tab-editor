@@ -45,8 +45,8 @@ for folder in Martin-HD28 My-guitar-hits; do
         sounds=$((sounds + 1))
     done
 done
-if [[ $sounds -ne 23 ]]; then
-    echo "error: SoundBanks/ has $sounds of the 23 recordings; nothing was installed" >&2
+if [[ $sounds -ne 35 ]]; then
+    echo "error: SoundBanks/ has $sounds of the 35 recordings; nothing was installed" >&2
     exit 1
 fi
 codesign --verify --strict "$built"

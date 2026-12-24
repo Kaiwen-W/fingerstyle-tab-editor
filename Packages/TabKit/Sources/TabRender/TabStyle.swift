@@ -91,10 +91,14 @@ public struct TabStyle: Sendable, Equatable {
     public var harmonicRowHeight: CGFloat = 14
     /// S4.1: wrist thumps, above the technique row.
     public var thumpRowHeight: CGFloat = 12
+    /// From one hit to the next above it on the same beat (S8.3).
+    public var hitSpacing: CGFloat = 13
     /// S4.4: words under the rhythm, on lines that have some (Times New Roman).
     public var lyricRowHeight: CGFloat = 18
     public var lyricFontSize: CGFloat = 12
     public var boxedHits = false
+    /// How the hits on the guitar are drawn (S8.3). As a shape, a wrist thump is S4.1's ring.
+    public var hitLook = HitLook.shapes
     /// A tab-only preference. Staff fingering is independent of this setting.
     public var showTabFingering = false
     public var fingerFontSize: CGFloat = 8
@@ -116,4 +120,9 @@ public struct TabStyle: Sendable, Equatable {
     public init() {}
 
     public static let standard = TabStyle()
+}
+
+/// How the wrist thump, knock, golpe and nail snare look on the tab (S8.3).
+public enum HitLook: String, CaseIterable, Sendable {
+    case shapes, letters, words
 }
