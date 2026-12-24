@@ -87,6 +87,8 @@ Both real songs were used. Each edit figure is 18 runs: thumps, simplify and rin
 | `WrittenBeat.swift` | Everything that text says about one beat: writes it and reads it. |
 | `BarText.swift` | Reads that text back into bars. Merges with the old beats at the same place, so data the text doesn't show is kept. |
 | `AssistantCommand.swift` | The commands, run through `NoteEditor` on a copy. Marks are **set** or **removed**, never toggled (the editor's own methods toggle). |
+| `AssistantTools.swift` | `edit_song` and `rewrite_bars`: the model's JSON in, a changed copy and a short answer out. Also says why an edited copy can't be offered (a bar that isn't full, something else changed, can't be saved). |
+| `AssistantEditing.swift` | Marks set and removed; notes held on or cut in two without a change to how they sound. |
 | `RingOn.swift` | Holds each bass note until its string is played again, the chord changes, the bar ends, or the hand would stretch over more than 4 frets. |
 | `SongFacts.swift` | Key of the shapes, sounding key, each stored chord's role in the key, bass line. |
 | `SongChanges.swift` | Compares two songs (below). |
@@ -170,14 +172,14 @@ Rewriting is where data could be lost, so it comes first. Covers R1, R3, R17.
 - Tests first: `AssistantTextTests`
 - Prove: `scripts/test.sh AssistantTextTests` · `scripts/tabtool ai-text gp5-examples/soft-spot.gp5`
 
-### S9.2 Commands (engine)
+### S9.2 Commands (engine) — done 2026-12-24
 Covers R3, R9, R17. Commands: set, remove and hold a note; set a length; make, insert and delete a beat; add and remove a mark or hit; ring on.
-- [ ] One command puts thumps on beats 2 and 4 of all 83 bars of No Punctuation. The 2/4 bars (7, 20, 33, 42, 55) get beat 2 only. No note changes in pitch, start or length.
-- [ ] Ring on, bars 2–6: the notes on the A and E strings last 21.5 crotchets in total in Soft Spot (11.5 before) and 20.25 in No Punctuation (9 before). None is held past a chord change, its string being played again, or the bar line.
-- [ ] Adding a mark twice is the same as adding it once.
-- [ ] A note whose fret is changed keeps its loudness and marks.
-- [ ] A refused command says why, and the others still run. A call that changes nothing says so. More than 500 commands, or bars outside the song, are refused.
-- [ ] Edited copies of both songs open in MuseScore.
+- [x] One command puts thumps on beats 2 and 4 of all 83 bars of No Punctuation. The 2/4 bars (7, 20, 33, 42, 55) get beat 2 only. No note changes in pitch, start or length.
+- [x] Ring on, bars 2–6: the notes on the A and E strings last 21.5 crotchets in total in Soft Spot (11.5 before) and 20.25 in No Punctuation (9 before). None is made to ring past a chord change, its string being played again, or the bar line. (Soft Spot itself holds the F♯ of bar 2 into the Bm/F♯ it belongs to.)
+- [x] Adding a mark twice is the same as adding it once.
+- [x] A note whose fret is changed keeps its loudness and marks.
+- [x] A refused command says why, and the others still run. A call that changes nothing says so. More than 500 commands, or bars outside the song, are refused.
+- [x] Edited copies of both songs open in MuseScore.
 - Tests first: `AssistantCommandTests`
 - Prove: `scripts/test.sh AssistantCommandTests` · `scripts/tabtool ai-edit gp5-examples/no-punctuation.gp5 --calls <calls.json> --out out/x.gp5` · `scripts/musescore-check.sh out/x.gp5`
 

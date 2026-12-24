@@ -15,6 +15,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Fix formatting: `scripts/format.sh`
 - Our reading of a file: `scripts/tabtool dump <file.gp5>` (plain text) or `scripts/tabtool json <file.gp5>`
 - The song as the AI assistant reads it: `scripts/tabtool ai-text <file.gp5>`
+- What the assistant's tool calls do to a copy of a song: `scripts/tabtool ai-edit <file.gp5> --calls <calls.json> --out out/x.gp5` (a list of `{"name": "edit_song", "arguments": {…}}`, format in `plans/ai-assistant/tested-prompt.md`)
 - What playback plays, note by note: `scripts/tabtool events <file.gp5>` (`events --bars` for the order of the bars, `events --played` for how the hands play them)
 - What the app's guitar sounds like, as a WAV: `scripts/tabtool sound <file.gp5> --out out/x.wav [--from 30] [--seconds 20]` (needs `SoundBanks/`)
 - The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark] [--notation] [--dynamics] [--rhythm under|split|numbers]`

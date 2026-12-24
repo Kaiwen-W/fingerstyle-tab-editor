@@ -1,7 +1,7 @@
 import Foundation
 
 /// New text for the voices of one bar, as `SongText` writes them (without the voice's name).
-public struct BarRewrite: Equatable, Sendable {
+public struct BarRewrite: Decodable, Equatable, Sendable {
     /// 1 is the first bar.
     public var bar: Int
     /// nil leaves the voice as it is; an empty text empties it.
@@ -253,7 +253,7 @@ private struct BarRewriter {
         }
         for mark in shown?.marks.subtracting(wanted.marks) ?? [] where mark != .tie {
             // One kind of bend made into the other keeps its size (`addMarks`).
-            if Self.bends.contains(mark), !Self.bends.isDisjoint(with: wanted.marks) { continue }
+            if WrittenBeat.isOtherBend(mark, than: wanted.marks) { continue }
             NoteEditor.set(mark, false, on: &note)
         }
         return note
@@ -482,12 +482,6 @@ private struct BarRewriter {
 
     // MARK: Marks
 
-    private static let bends: Set<Technique> = [.bend, .bendRelease]
-    /// They need a size or a fret, which the text doesn't have.
-    private static let sized: Set<Technique> = bends.union([
-        .grace, .artificialHarmonic, .tappedHarmonic,
-    ])
-
     /// Puts the marks on that aren't there yet, by the editor's own rules.
     private func addMarks(
         _ wanted: Asked, in part: Part, frets: [Int], on editor: inout NoteEditor
@@ -510,9 +504,10 @@ private struct BarRewriter {
         for (note, now) in zip(wanted.beat.notes, shown.notes) {
             for mark in Technique.allCases
             where note.marks.contains(mark) && !now.marks.contains(mark) {
-                let isOtherBend =
-                    Self.bends.contains(mark) && !now.marks.isDisjoint(with: Self.bends)
-                guard !Self.sized.contains(mark) || isOtherBend else {
+                guard
+                    !WrittenBeat.sizedMarks.contains(mark)
+                        || WrittenBeat.isOtherBend(mark, than: now.marks)
+                else {
                     throw AssistantRefusal(
                         "a new \(mark) can't be written here, because the text doesn't give its "
                             + "size or fret")
@@ -522,17 +517,13 @@ private struct BarRewriter {
         }
         let missing = wanted.beat.marks.subtracting(shown.marks)
         guard !missing.isEmpty else { return }
-        // On a played note if there is one: held notes take none.
-        guard
-            let note = stored.notes.first(where: { $0.value?.kind == 1 })
-                ?? stored.notes.first(where: \.isStruck) ?? stored.notes.first, stored.status != 2
-        else {
+        guard stored.status != 2, !stored.notes.isEmpty else {
             throw AssistantRefusal(
                 "a rest can't have \(Technique.allCases.first(where: missing.contains) ?? .letRing)"
             )
         }
         for mark in Technique.allCases where missing.contains(mark) {
-            try add(mark, string: note.string, to: "this beat")
+            try add(mark, string: stored.noteForBeatMarks.string, to: "this beat")
         }
     }
 

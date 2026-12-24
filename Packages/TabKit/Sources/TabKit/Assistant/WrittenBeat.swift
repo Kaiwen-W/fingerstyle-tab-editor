@@ -66,6 +66,19 @@ struct WrittenBeat: Equatable {
         mark.isForWholeBeat || mark == .wideVibrato
     }
 
+    private static let bends: Set<Technique> = [.bend, .bendRelease]
+    /// These need a size or a fret, which the text doesn't have.
+    static let sizedMarks: Set<Technique> = bends.union([
+        .grace, .artificialHarmonic, .tappedHarmonic,
+    ])
+
+    /// One kind of bend can be made into the other: it keeps its size.
+    static func isOtherBend(_ mark: Technique, than marks: Set<Technique>) -> Bool {
+        bends.contains(mark) && !bends.isDisjoint(with: marks)
+    }
+
+    static func name(_ string: Int) -> Character { strings[string - 1] }
+
     // MARK: Writing
 
     /// `pitches`: what to write after each note; none for a dead note.
@@ -140,6 +153,18 @@ extension WrittenBeat.Length {
         }
     }
 
+    /// The one plain or dotted length that lasts this long.
+    init?(ticks: Int) {
+        for part in [1, 2, 4, 8, 16, 32, 64] {
+            for isDotted in [false, true]
+            where 3840 / part * (isDotted ? 3 : 2) == ticks * 2 {
+                self.init(part: part, isDotted: isDotted)
+                return
+            }
+        }
+        return nil
+    }
+
     func store(in beat: inout Beat) {
         beat.duration = Int8(part.trailingZeroBitCount - 2)
         beat.isDotted = isDotted
@@ -192,12 +217,7 @@ extension WrittenBeat {
         var words = try Self.words(body)
         if words.first?.hasPrefix("@") == true { words.removeFirst() }
         guard let first = words.first else { throw AssistantRefusal("a beat has no length") }
-        guard let length = Length(first) else {
-            throw AssistantRefusal(
-                "\(first) isn't a length: use 1/1 1/2 1/4 1/8 1/16 1/32, . for dotted, t3 for a triplet"
-            )
-        }
-        self.length = length
+        length = try Self.length(first)
         words.removeFirst()
         if words.isEmpty {
             throw AssistantRefusal("say rest, or the notes, after \(first)")
@@ -208,6 +228,15 @@ extension WrittenBeat {
         }
         notes.sort { $0.string < $1.string }
         for item in items { try read(item: item.trimmed) }
+    }
+
+    static func length(_ text: String) throws(AssistantRefusal) -> Length {
+        guard let length = Length(text) else {
+            throw AssistantRefusal(
+                "\(text) isn't a length: use 1/1 1/2 1/4 1/8 1/16 1/32, . for dotted, t3 for a triplet"
+            )
+        }
+        return length
     }
 
     /// Cut at spaces, but not inside [ ].
@@ -248,7 +277,7 @@ extension WrittenBeat {
         }
     }
 
-    private static func mark(_ name: String) throws(AssistantRefusal) -> Technique {
+    static func mark(_ name: String) throws(AssistantRefusal) -> Technique {
         guard let mark = Technique.allCases.first(where: { "\($0)" == name }) else {
             throw AssistantRefusal("there is no mark called \(name)")
         }

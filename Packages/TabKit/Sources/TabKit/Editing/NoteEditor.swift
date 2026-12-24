@@ -191,7 +191,7 @@ public struct NoteEditor: Sendable {
     }
 
     /// Puts `fret` on the cursor's string, as the rules say.
-    private mutating func apply(fret: Int, at cursor: TabCursor) -> EditOutcome {
+    mutating func apply(fret: Int, at cursor: TabCursor) -> EditOutcome {
         guard fret <= highestFret else {
             return refuse(
                 "Fret \(fret) is above this guitar's highest fret (\(highestFret)).", at: cursor)

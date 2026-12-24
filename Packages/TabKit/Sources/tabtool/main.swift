@@ -12,6 +12,9 @@ let usage = """
                                                             what the app's guitar plays, without the
                                                             room (needs the SoundBanks folder)
            tabtool ai-text <file.gp5>                       the song as the AI assistant reads it
+           tabtool ai-edit <file.gp5> --calls <calls.json> --out <out.gp5>
+                                                            what the assistant's tool calls do to a copy:
+                                                            [{"name": "edit_song", "arguments": {…}}]
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -94,6 +97,42 @@ case "ai-text":
             fail("error: \(path): no six-string guitar track", code: 1)
         }
         print(SongText.song(song, track: guitar.trackIndex))
+    } catch {
+        fail("error: \(path): \(error)", code: 1)
+    }
+
+case "ai-edit":
+    guard arguments.count == 6, arguments[2] == "--calls", arguments[4] == "--out" else {
+        fail(usage, code: 2)
+    }
+    do {
+        let song = try GP5.read(readBytes(path))
+        guard let guitar = SongOverview(song, fileName: "").guitarTracks.first else {
+            fail("error: \(path): no six-string guitar track", code: 1)
+        }
+        let parsed = try JSONSerialization.jsonObject(with: Data(readBytes(arguments[3])))
+        guard let calls = parsed as? [[String: Any]] else {
+            fail("error: \(arguments[3]): not a list of tool calls", code: 1)
+        }
+        var edited = song
+        for call in calls {
+            guard let name = call["name"] as? String,
+                let values = call["arguments"] as? [String: Any]
+            else { fail("error: a call needs a name and arguments", code: 1) }
+            let json = try JSONSerialization.data(withJSONObject: values)
+            let answer = AssistantTools.run(
+                name, arguments: String(decoding: json, as: UTF8.self), on: edited,
+                track: guitar.trackIndex)
+            edited = answer.song
+            print(answer.text + "\n")
+        }
+        if let problem = AssistantTools.problem(
+            with: edited, madeFrom: song, track: guitar.trackIndex)
+        {
+            fail("NOT SAVED: \(problem)", code: 1)
+        }
+        save(try GP5.write(edited), to: arguments[5])
+        print("saved \(arguments[5])")
     } catch {
         fail("error: \(path): \(error)", code: 1)
     }
