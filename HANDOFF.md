@@ -4,7 +4,7 @@
 No slice is open. Every slice in plan.md (M0–M8) is built. What comes next is the user's choice: their own checks of the app, fixes from those, or a new feature.
 
 ## 2. Status
-Done: everything is committed, pushed (`main`, `f101783`) and installed. The rename to Tirando came after that: committed and installed in `~/Applications/Tirando.app`, not pushed. Nothing is blocked.
+Done: everything is committed, pushed (`main`, `f101783`) and installed. The rename to Tirando came after that: committed and installed in `~/Applications/Tirando.app`, and pushed. Nothing is blocked.
 
 ## 3. Done this session
 - `1877e07` S8.1 dynamics: one letter per passage (`Dynamic.swift`, `DynamicsEditing.swift`, `DynamicsLayout.swift`; app `DynamicKeys.swift`).
@@ -36,7 +36,7 @@ Nothing is half finished. This file and progress.md were rewritten after `f10178
 - The hits' look is in Settings only, not in the View menu.
 
 ## 8. Gotchas
-- The app was called Tab Editor until 2026-12-24 (see plan.md, Key decisions). `~/Applications/Tab Editor.app` is the old copy: remove it only when the user says so. The GitHub repository is still `fingerstyle-tab-editor`; renaming it needs their word too.
+- The app was called Tab Editor until 2026-12-24 (see plan.md, Key decisions). The old `Tab Editor.app` was moved to the Bin. The GitHub repository is still `fingerstyle-tab-editor`; renaming it needs the user's word.
 - The user doesn't read Swift: plain English, and design options (made by Sonnet) before UI work. New pictures need their word before `scripts/review.sh --approve`.
 - `references/` and `.vscode/` are the user's and stay untracked. The repository is public: `SoundBanks/` never goes in it.
 - `SoundBanks/My-guitar-hits` needs 20 files. On a fresh clone the 8 thumps and slaps come from the user, then `scripts/make-stand-in-hits.py` makes the other 12; it refuses to replace any file. The app won't play if one is missing.
