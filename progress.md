@@ -258,7 +258,8 @@ _Last updated: 2026-12-24_
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
 - The app is now called Tirando (chosen 2026-12-24): menus, Recent window, messages, `Info.plist` and `scripts/build-app.sh`, which installs `~/Applications/Tirando.app`. Red first: `out/rename/red.log`. Installed and pushed 2026-12-24; the old app is in the Bin. The GitHub repository is now `Kaiwen-W/tirando`.
 - App icon and logo added (approved 2026-12-24): `Brand/`, `App/Assets.xcassets`, `project.yml`; test `AppShellTests.theIconIsAGoldTOnBlack`. Red first: `out/rename/icon-red.log`. The user can upload `Brand/social-preview.png` in the GitHub repository's settings (it can't be done from the command line).
-- The installed app (`~/Applications/Tirando.app`) is S8.3 with the new name (2026-12-24), with its own copy of the recordings; reinstalling needs the user's OK.
+- `README.md` (screenshots in `docs/`) and `LICENSE` (MIT, the user's choice) added 2026-12-24.
+- The installed app (`~/Applications/Tirando.app`) is S8.3 with the new name and icon (2026-12-24), with its own copy of the recordings; reinstalling needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
 - Your checks for S2.3: the toolbar switch and ⌘1–⌘3 in the real app, and that the style is still chosen after quitting and reopening (needs `scripts/build-app.sh` again, with your OK).
