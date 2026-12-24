@@ -27,6 +27,7 @@ _Working document. Draft 3, 2026-12-17. Current milestone: see progress.md._
 - **M6:** standard notation above the tab (display-only, derived from the tab).
 - **M7:** PDF export straight to `~/Downloads`.
 - **M8:** dynamics, swing/triplet feel, extra percussive hits (body knock, golpe, thumb slap, nail snare).
+- **M9:** AI assistant: ask about the song and have it edited, with a before/after view. Slices S9.1–S9.13 are in [plans/ai-assistant/plan.md](plans/ai-assistant/plan.md) (approved 2026-12-24).
 
 ### Out of scope
 - Other formats: .gp3/.gp4/.gpx/.gp, MusicXML, MIDI import/export.
