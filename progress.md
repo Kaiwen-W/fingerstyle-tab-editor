@@ -255,7 +255,7 @@ _Last updated: 2026-12-24_
 - Your checks for S3.3 in the real app (`scripts/run.sh`), on a copy of a song: ⌘S (the .bak appears, the status bar says so), the "Do you want to save…" sheet when closing, ⌘N, and crash recovery (edit, wait 15 s, force-quit from Activity Monitor, reopen).
 - Your checks for S3.2: type and delete in the real app (`scripts/run.sh`), Edit › Undo/Redo names in the menu bar.
 - Your checks for S3.1: arrow keys, clicks and ⌘F in the real app (`scripts/run.sh`); the cursor turning grey when another window is in front.
-- The installed app (`~/Applications/Tab Editor.app`) is S5.6 (`5c00181`, 2026-12-23), with its own copy of the recordings; reinstalling needs the user's OK.
+- The installed app (`~/Applications/Tab Editor.app`) is S8.3 (`085f8c8`, 2026-12-24), with its own copy of the recordings; reinstalling needs the user's OK.
 - Your checks for S2.1 (I can't do these): double-click a .gp5 in Finder once the app is installed (`scripts/build-app.sh`, needs your OK); File › Open Recent.
 - Your checks for S2.2: pinch-zoom and ⌘+/⌘−/⌘0 in the real app; the glide when jumping.
 - Your checks for S2.3: the toolbar switch and ⌘1–⌘3 in the real app, and that the style is still chosen after quitting and reopening (needs `scripts/build-app.sh` again, with your OK).
@@ -306,4 +306,4 @@ _Last updated: 2026-12-24_
 - `SoundBanks/My-guitar-hits` has 12 new files (35 recordings in all), not in git: a fresh clone runs `scripts/make-stand-in-hits.py`. Real takes can replace them under the same names.
 - Older tests changed: `SoundLoadingTests` counts 35 recordings, not 23; `ThumpViewTests` finds the button in `hitButtons`; the Settings and sample tests also check the new setting.
 - `out/s83/spike` and `out/s83/appsrc-before` are throwaway.
-- Full check: `out/s83/check.log`. S8.1 to S8.3 are not pushed or installed.
+- Full check: `out/s83/check.log`. S8.1 to S8.3 are pushed, and installed in `~/Applications` (2026-12-24).
