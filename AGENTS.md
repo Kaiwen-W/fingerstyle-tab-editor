@@ -6,6 +6,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 
 ## Commands
 - Setup on a fresh clone: `scripts/bootstrap.sh`
+- On a fresh clone, once the user's thumps and slaps are in `SoundBanks/My-guitar-hits`, run `scripts/make-stand-in-hits.py` for the other hits; without them the app won't play.
 - Run the app: `scripts/run.sh`
 - Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] [--rhythm under|split|numbers] [--staff] [--sections newline|flow] [--practice] [--export] [--play 31.2] | --recent file.gp5…]`, then open the PNG
 - Build and install the app to `~/Applications/Tab Editor.app`: `scripts/build-app.sh` (needs `SoundBanks/`; `--check` only builds and checks)
@@ -56,3 +57,4 @@ Use a strong model for exploration and planning. Switch to the implementation se
 - GP5 text is single-byte (cp1252): text that can't be encoded is refused with a message, never silently altered.
 - No secrets in code, logs or commits. Sound banks (`*.sf2`, `*.dls`) never go in git.
 - Use British note names (crotchet, quaver, minim) in everything the user sees.
+- Sound clips for the user are .wav, never .m4a: VS Code can't play them.

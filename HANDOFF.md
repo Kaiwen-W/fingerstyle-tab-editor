@@ -1,59 +1,62 @@
-# Tab Editor handoff · 23 December 2026 (M5 Playback is built; M6 Standard notation is built; M7 PDF export is built)
+# Tab Editor handoff · 24 December 2026 (after S8.3)
 
 ## 1. Goal
-**S7.2 Export PDF in the app** (plan.md §3): built (A, 1a 2a 3b; where it is saved: A, 1b), approved and committed. Engine `PDFExport.swift` (names, never replaces); app `ExportBox.swift` (the box), `ExportPDF.swift` (the command, the message), `ExportSetting.swift`. Sheets have a Return key only while they are the front window, so tests call `becomeKey()`. Then ask before M8.
+No slice is open. Every slice in plan.md (M0–M8) is built. What comes next is the user's choice: their own checks of the app, fixes from those, or a new feature.
 
 ## 2. Status
-M5 (S5.0–S5.6) is done, pushed and installed. S6.0 is done: staff and tab share one spacing, and the staff ignores the capo (both in plan.md S6.0). S6.1 is done (the staff's pitches, only in `tabtool render --notation` and snapshots). S6.2 is done (rhythm on the staff, same places). S6.3 is done: techniques on the staff, and the Tab / Staff + Tab switch (⇧⌘N).
+Done: everything is committed, pushed (`main`, `f101783`) and installed in `~/Applications/Tab Editor.app` (code as in `085f8c8`). Nothing is blocked.
 
-## 3. Done this session (all on `main`, all pushed)
-- `adb8099` S5.0 spikes · `aabd2f0` S5.1 events · `87894d7` S5.2 bar order · `a279a82` S5.3 how the hands play.
-- `93a2e5e` S5.4 play/pause with a following cursor · `023a8fb` a slap silences only the low E and A.
-- `20c92a3` S5.5 practice controls. Engine `Playback/PlaybackClicks.swift`, `Sound/GuitarMixer.swift`; app `PracticeControls.swift`, `PracticeStripView.swift`, `LoopMarks.swift`, `PlaybackController.swift`.
-- `5c00181` S5.6 recordings copied into the app at build time (`project.yml`, `scripts/build-app.sh`, `SoundLoadingTests`). `~/Applications/Tab Editor.app` is this version.
+## 3. Done this session
+- `1877e07` S8.1 dynamics: one letter per passage (`Dynamic.swift`, `DynamicsEditing.swift`, `DynamicsLayout.swift`; app `DynamicKeys.swift`).
+- `0d18a6c` S8.2 swing: set per bar and heard in playback (`Feel.swift`, `PlaybackSwing.swift`, `FeelSign.swift`; app `FeelButton.swift`, the slider in `PracticeStripView`).
+- `085f8c8` S8.3 knock, golpe and nail snare in three looks (`HitEditing.swift`, was ThumpEditing; `HitLayout.swift`, was ThumpLayout; app `HitKeys.swift`, was ThumpKey; `WaitingKey` in `FingerKeys.swift`; `TechniqueSetting.hitLook`; `scripts/make-stand-in-hits.py`).
+- `944face` the user's `plan-feature` skill · `f101783` progress note.
 
 ## 4. In progress
-- No code is half finished. S6.3's code: engine `StaffTechniques.swift`, `StaffTechniqueMeasuring.swift`, `StaffTechniqueLayout.swift`; app `TechniqueSetting.showStaff`, `DocumentWindowController.staffControl`. The S6.0 spike is throwaway code in `out/s60/` (not in git).
-- `references/` is the user's: leave it untracked.
+Nothing is half finished. This file and progress.md were rewritten after `f101783`; `git status` shows whether they have been committed.
 
-## 5. Verification (rerun at handoff, code as in `5c00181`)
-- `scripts/check.sh` → `ALL CHECKS PASSED`: 558 engine tests in 44 suites, 292 app passes, 0 failed or skipped, 7 files IDENTICAL and 7 edited copies MATCH (`out/s56/handoff-check.log`). It includes the app tests.
-- Run for S5.6: `scripts/build-app.sh --check` (23 recordings, signature valid); a copy without `SoundBanks/` builds; the installed app draws a song window in screenshot mode.
-- `gp5-examples/` unchanged (sha256 `8dfa3e84…`, `2f1a463f…`).
-- UNVERIFIED: S5.5 and S5.6 by ear (loop seam, 50–70 % tempo, click sound and loudness, dragging a bracket while playing, sound from the installed app). The user tried S5.4 ("it all works") but has not reported on S5.5 or S5.6.
-- UNVERIFIED: audio workload was measured in S5.4 (at most 0.2 of 10.7 ms), not again after S5.5 changed the mixer; Bluetooth delay; the ⌥ practice keys on a real keyboard. Older hand checks are listed in progress.md "Next".
+## 5. Verification
+- `scripts/check.sh` at handoff, on `f101783` → `ALL CHECKS PASSED`. Engine: 717 tests in 53 suites. App: 366 passed, 0 failed, 0 skipped (362 tests). Log: `out/s83/handoff-check.log`.
+- `scripts/build-app.sh`: installed, 35 recordings, signature valid, identical to the build; it opened a song with hits and drew them.
+- PyGuitarPro (MATCH) and MuseScore open copies of both real songs with hits added. `gp5-examples/` unchanged in git.
+- UNVERIFIED, needs the user: how the three stand-in sounds and the swing sound (timing was checked by numbers only); ⇧W then K/G/N, ⇧, and ⇧. on the real keyboard; the Settings window by hand. Older hand checks are in progress.md "Next".
 
 ## 6. Tried and failed
-- Apple's sampler + `AVAudioSequencer`: a slide bends every note on that sampler, and the cursor ran 1–11 ms ahead. Replaced by our own mixer (S5.0c). Don't go back.
-- Computer-made thumps and slaps sounded wrong to the user; their own recordings are used.
-- S5.5: the hand's few ms of unevenness were stored in song time, so half speed doubled them. They are real time now (`SoundCue.late`, `stopsLate`). Anything about the hand or the room belongs in real time, not song time.
-- S5.5: `carryOn` during a count-in played the notes before the start. `State.from` is now carried over, and the app restarts the count-in instead.
-- Finding notes in rendered sound by looking for silence fails when they are close: strings take about 0.4 s to die away. Space test notes 0.5 s apart.
-- Checking recordings one by one while also processing them took over a second to notice a missing file. `GuitarRecordings` reads all first.
-- S5.4: restarting in the same window interrupted itself, hence the `owner` parameter in `SoundPlaying.play`.
+- Sound clips as `.m4a`: the user can't play them in VS Code. Hand over `.wav`.
+- Thumb slap was planned, then dropped by the user: too close to Slap. Don't add it back unasked.
+- Settings sample (`Song.sample()`): hits on neighbouring beats, or "Thump" on the first quaver, made the Verse too wide in the words look, so "run on" no longer fitted. Hits sit in pairs on beats 2 and 4 of the list (0-based). `SampleSongTests.newSectionsAlwaysShow` guards it; the last bar must stay the widest.
+- `TabStyle.hitLook` as letters in the engine would change the approved `thumps` pictures. The engine starts on shapes and the app on letters, as `showDynamics` does (off / on).
+- Computer-made thumps and Apple's sampler were rejected in M5. Hits come from recordings, notes from `GuitarMixer`.
+- Hiding a note in Settings made the window jump; the stacks keep the space (`detachesHiddenViews = false`).
 
-## 7. Decisions
-- The user's choices and all rules are in plan.md under each slice.
-- S5.5, mine, recorded in plan.md "Built as chosen, plus": Back to Start goes to the loop's start; ⌘L with other bars selected loops those; the loop follows its music when bars are inserted or deleted; practice settings belong to a window and aren't saved.
-- S5.6: the GitHub repository is public, so the recordings stay out of git and the build copies them in. The `.sf2` chooser was dropped with the user's agreement.
-- An older test changed because the feature now exists: the Play menu list (`thePlayMenuShowsItsKeys`). The user was told.
+## 7. Decisions (details in plan.md under each slice)
+- S8.1: A, 1a 2a 3b, and Show Dynamics in Settings. S8.2: B, 1a 2b; the Swing slider is for listening only and never saved.
+- S8.3: words in the file, `(knock)` `(golpe)` `(nail)` after `(T)`, before any other text; several hits per beat, stacked; stand-in sounds kept. It differs from the first plan: no thumb slap, and a setting for the look instead of one look.
+- The wrist thump follows that setting too, at the user's request: ○, W or "Thump". W is its key; T would clash with the boxed T for Tap. Starting on letters means old thumps show as a ringed W; the user was told.
+- The hits' look is in Settings only, not in the View menu.
 
 ## 8. Gotchas
-- `SoundBanks/` and `references/` exist only on this Mac. The user was asked to back them up; not confirmed.
-- Audio thread (`GuitarMixer.render`): never wait or allocate. Commands go through `Mutex.withLockIfAvailable`, the position through atomics. `kept` keeps a performance alive while the audio thread may use it.
-- With a loop on, `playedEvents` has its own times starting at 0; `events` is always the whole song. The time shown is the song's.
-- macOS 27: `engine.connectNode(_:to:format:)`, not `connect`. `swift format lint` crashes on `private var (a, b): (T, T)` in a type with its own `init`.
-- The two warnings in `TabDocument.swift` (lines 123 and 149) show in the xcodebuild log, also before S5.5's code was added; the build passes.
-- Quick app loop: `xcodegen generate --quiet`, then `bash out/s54/apptest.sh Suite1 Suite2` (git-ignored; log `out/s54/apptest.log`, read it with `grep -a`). Don't run two xcodebuilds on `build/DerivedData` at once.
-- Screenshots of practice: `scripts/app-screenshot.sh out/x.png light gp5-examples/soft-spot.gp5 --practice --keys "cmd+l opt+["`; with a loop, `--play` counts from the loop's start.
-- Tests that index a list first need `try #require` on the count: a crash hangs the app-test host. GP5 stores 7 tuning slots: use `track.stringCount`.
-- MuseScore reads lyrics oddly (starting bar as a beat, trailing `-`): only write lyrics through `LyricText.text(for:)` / `storeLyrics`.
+- The user doesn't read Swift: plain English, and design options (made by Sonnet) before UI work. New pictures need their word before `scripts/review.sh --approve`.
+- `references/` and `.vscode/` are the user's and stay untracked. The repository is public: `SoundBanks/` never goes in it.
+- `SoundBanks/My-guitar-hits` needs 20 files. On a fresh clone the 8 thumps and slaps come from the user, then `scripts/make-stand-in-hits.py` makes the other 12; it refuses to replace any file. The app won't play if one is missing.
+- `PlaybackEvents` times are as heard (swung); `Place.tick` and `seconds(ofBar:tick:)` are as written.
+- Quick app loop in `out/handoff/` (git-ignored): `b.sh` formats and builds, `apptest.sh <name> <Suite>…` runs suites, `rounds.sh 1` runs all app suites in three groups. If `b.sh` fails, `apptest.sh` still runs the old build. Never run two xcodebuild builds at once.
+- `scripts/test.sh` needs a suite name; everything: `swift test --package-path Packages/TabKit`. For release: `scripts/test.sh --release <Suite>`, in that order.
+- `-only-testing` with a single function matches 0 tests and still passes: run whole suites.
+- Settings use `AppSettings.store`, never `UserDefaults.standard`: tests once read the user's real settings.
+- `build-app.sh` replaces the installed app even while it is open: check that it is closed first.
+- Settings pictures come from `SettingsWindowTests` (`out/s75/`); open menus can't be photographed.
+- The audio thread (`GuitarMixer.render`) must never wait or allocate.
+- App tests leave empty `TabEditorTests-*.plist` files in `~/Library/Preferences`; ask before deleting any.
 - zsh: unmatched globs abort; `ls` is aliased (`command ls`); the zoxide notice is harmless.
 
 ## 9. Next steps
-1. S7.3 (View › New Sections), S7.4 (View › Appearance) and S7.5 (Settings…, ⌘,) are approved and committed. S7.1 and S7.2 are done, pushed and installed: ask before M8. The user still has to try a real export and Other Folder…. 
-2. Fix anything the user reports by ear about S5.5 or S5.6 first, starting with a failing test.
+1. Ask the user what they found when trying the app, and what they want next (first question below).
+2. Fix anything they report, starting with a failing test.
+3. For a new feature, they can type `/plan-feature` (only the user can start it); it ends in an approved plan in `plans/<feature>/plan.md`.
 
 ## 10. Questions for the user
-- How do loops, slow tempo and the clicks sound? Any song and bar where something is off.
-- Are `SoundBanks/` and `references/` backed up? (a) copied elsewhere, (b) a private repository, (c) leave it. Recommended: (a).
+- What next? (a) try the app and report problems, (b) plan a new feature, (c) stop here. Recommended: (a), as many hand checks are still open.
+- The stand-in sounds: (a) keep them, (b) record four takes each of knock, golpe and nail snare. Recommended: listen first, then decide.
+- Are `SoundBanks/` and `references/` backed up? They exist only on this Mac. (a) copy them elsewhere, (b) a private repository, (c) leave it. Recommended: (a).
+- Should the tests tidy up their empty settings files? (a) yes, a small change, (b) leave it. Recommended: (a).
