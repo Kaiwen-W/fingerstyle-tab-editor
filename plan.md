@@ -96,6 +96,7 @@ Raw           byte blobs for any section we read but don't interpret
 | App has a `--screenshot <png>` launch option; images saved in sRGB | App screenshots for review without screen-recording permissions; identical on any display. |
 | `scripts/build-app.sh` installs to `~/Applications/Tirando.app` | No admin rights needed; found by Spotlight. |
 | The app is called Tirando (2026-12-24; Tab Editor before): Spanish for the free stroke. The code keeps `TabEditor`, and the identifier stays `local.tabeditor.TabEditor` | Your choice of name. macOS keeps the saved settings under the identifier, so they carry over. |
+| Icon and logo (2026-12-24): a T made of the six tab lines, thickening like strings, soft gold on peg black; the same in light and dark mode. Masters and rules in `Brand/`, PNGs in `App/Assets.xcassets` | Your choice: B, string gauges, colours from your guitar, black everywhere. PNGs rather than one scalable icon, so that 32 px and below can use the three-line drawing. |
 | Dependencies are added in the slice that first needs them | Nothing unused sits in the repo. |
 
 ### Open questions

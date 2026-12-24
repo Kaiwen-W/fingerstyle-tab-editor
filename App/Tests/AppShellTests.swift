@@ -22,6 +22,35 @@ import Testing
         }
     }
 
+    /// The icon's colours at a point, given as fractions of its size from the top left.
+    private func iconColour(
+        size: Int, x: Double, y: Double
+    ) throws -> (red: Int, green: Int, blue: Int) {
+        let icon = try #require(NSImage(named: "AppIcon"))
+        let bitmap = try #require(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                bytesPerRow: 0, bitsPerPixel: 0)?.retagging(with: .sRGB))
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        icon.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
+        let colour = try #require(
+            bitmap.colorAt(x: Int(x * Double(size)), y: Int(y * Double(size))))
+        let part = { (value: CGFloat) in Int((value * 255).rounded()) }
+        return (part(colour.redComponent), part(colour.greenComponent), part(colour.blueComponent))
+    }
+
+    @Test(arguments: [16, 32, 128, 512]) func theIconIsAGoldTOnBlack(size: Int) throws {
+        #expect(Bundle.main.infoDictionary?["CFBundleIconName"] as? String == "AppIcon")
+        // Beside the stem: the tile. In the crossbar (its upper line in the large icon): gold.
+        let tile = try iconColour(size: size, x: 0.25, y: 0.6)
+        #expect(abs(tile.red - 0x1E) < 6 && abs(tile.green - 0x1F) < 6 && abs(tile.blue - 0x1A) < 6)
+        let line = try iconColour(size: size, x: 0.5, y: size <= 32 ? 0.25 : 0.272)
+        #expect(abs(line.red - 0xDF) < 6 && abs(line.green - 0xD0) < 6 && abs(line.blue - 0x95) < 6)
+    }
+
     @Test func appIsLinkedToTheEngine() {
         #expect(AppDelegate.engineVersion == "0.1.0")
     }
