@@ -242,7 +242,7 @@ public struct CursorMap: Sendable {
     }
 
     /// The status bar: "Bar 2 of 89 · Intro · Beat 3 of 7 · Voice 1 (melody) · B string ·
-    /// Quaver · Fret 5", and what's wrong when the voice doesn't add up to its bar.
+    /// Quaver · Fret 5 · Loudness mf", and what's wrong when the voice doesn't add up to its bar.
     public func status(_ cursor: TabCursor) -> String {
         guard bars.indices.contains(cursor.bar) else { return "" }
         let slots = bars[cursor.bar]
@@ -270,6 +270,9 @@ public struct CursorMap: Sendable {
             parts.append(Self.lengthName(slot.beat, isRest: isRest))
             if !isRest {
                 parts.append(Self.noteText(slot, string: cursor.string))
+                if let note = slot.beat.struckNotes.first(where: { $0.string == cursor.string }) {
+                    parts.append("Loudness \(note.level.label)")
+                }
                 let words = techniqueWords(slot, at: cursor)
                 if !words.isEmpty { parts.append(words) }
             }

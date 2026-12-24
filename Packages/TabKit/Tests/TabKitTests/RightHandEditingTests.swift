@@ -261,7 +261,9 @@ import Testing
         _ = editor.toggleFinger(Finger(hand: .right, value: 2), at: at(0))
         #expect(
             CursorMap(song: editor.song, track: 0).status(at(0))
-                .hasSuffix("· Fret 1 · Palm mute, brush down, fretting finger 1, picking finger m"))
+                .hasSuffix(
+                    "· Fret 1 · Loudness f · Palm mute, brush down, fretting finger 1, picking finger m"
+                ))
     }
 
     /// What is put on is what the tab draws.

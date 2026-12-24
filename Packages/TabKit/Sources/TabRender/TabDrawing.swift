@@ -136,6 +136,11 @@ public enum TabDrawing {
                 text(
                     word.text, font: fonts.lyric, color: colors.ink, frame: word.frame, in: context)
             }
+            for mark in line.dynamics {
+                symbols(
+                    mark.level.symbol, font: fonts.symbols, color: colors.ink,
+                    centeredAt: CGPoint(x: mark.frame.midX, y: mark.frame.midY), in: context)
+            }
             context.setFillColor(colors.ink)
             for hyphen in line.lyrics.hyphens { context.fill(hyphen) }
             drawMarks(

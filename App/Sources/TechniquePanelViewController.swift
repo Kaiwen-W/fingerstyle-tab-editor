@@ -17,12 +17,16 @@ final class TechniquePanelViewController: NSViewController {
     private(set) lazy var thumpButton = PanelButton(
         WristThump.title, key: WristThump.keyLabel, symbol: .thump
     ) { [weak self] in self?.onThump?() }
+    /// pp to ff, in the right hand's list (S8.1).
+    private(set) var dynamicButtons: [Dynamic: PanelButton] = [:]
     /// Whose list is shown.
     var hand = Technique.Hand.left {
         didSet { if hand != oldValue { viewIfLoaded?.needsLayout = true } }
     }
     private var headings: [NSTextField] = []
     private var dividers: [NSBox] = []
+    private let dynamicHeading = TechniquePanelViewController.heading("")
+    private let dynamicDivider = TechniquePanelViewController.divider()
     private let fingerHeading = TechniquePanelViewController.heading("Fingers")
     private let fingerDivider = TechniquePanelViewController.divider()
     /// What the last layout placed; the rest is hidden.
@@ -31,6 +35,7 @@ final class TechniquePanelViewController: NSViewController {
 
     var onUse: ((Technique) -> Void)?
     var onThump: (() -> Void)?
+    var onDynamic: ((Dynamic) -> Void)?
     var onBendSize: ((Int) -> Void)?
     var onHarmonicPlace: ((Technique, Int) -> Void)?
     /// A finger was pressed, or the row that asks for one.
@@ -51,7 +56,8 @@ final class TechniquePanelViewController: NSViewController {
 
     /// `asking`: the next key is a finger of this hand, so its row is filled in.
     func show(
-        _ techniques: NoteTechniques?, hasThump: Bool, title: String, isActive: Bool,
+        _ techniques: NoteTechniques?, hasThump: Bool, dynamic: Dynamic?, title: String,
+        isActive: Bool,
         asking: Technique.Hand? = nil
     ) {
         titleLabel.stringValue = title
@@ -61,6 +67,9 @@ final class TechniquePanelViewController: NSViewController {
             button.state = has.on.contains(technique) ? .on : .off
         }
         thumpButton.state = hasThump ? .on : .off
+        for (level, button) in dynamicButtons {
+            button.state = level == dynamic ? .on : .off
+        }
         for (size, button) in bendButtons {
             button.state = has.bendQuarterTones == size ? .on : .off
         }
@@ -82,7 +91,7 @@ final class TechniquePanelViewController: NSViewController {
 
     private var allButtons: [PanelButton] {
         Array(buttons.values) + bendButtons.values + harmonicButtons.values + fingerRows.values
-            + fingerButtons.values + [thumpButton]
+            + fingerButtons.values + dynamicButtons.values + [thumpButton]
     }
 
     private static func heading(_ text: String) -> NSTextField {
@@ -102,6 +111,11 @@ final class TechniquePanelViewController: NSViewController {
             buttons[technique] = PanelButton(
                 technique.title, key: technique.keyLabel, symbol: technique.symbol
             ) { [weak self] in self?.onUse?(technique) }
+        }
+        for level in Dynamic.offered {
+            dynamicButtons[level] = PanelButton(level.label, label: "Dynamics \(level.label)") {
+                [weak self] in self?.onDynamic?(level)
+            }
         }
         for size in NoteEditor.bendSizes {
             let name = Bend.label(quarterTones: size)
@@ -136,7 +150,9 @@ final class TechniquePanelViewController: NSViewController {
             dividers.append(Self.divider())
         }
         titleLabel.lineBreakMode = .byTruncatingTail
-        list.add(headings + dividers + [fingerHeading, fingerDivider] + allButtons)
+        list.add(
+            headings + dividers + [dynamicHeading, dynamicDivider, fingerHeading, fingerDivider]
+                + allButtons)
         list.place = { [weak self] width in self?.placeRows(width: width) ?? 0 }
         let view = NSView(frame: NSRect(x: 0, y: 0, width: 244, height: 500))
         view.addSubview(titleLabel)
@@ -205,6 +221,27 @@ final class TechniquePanelViewController: NSViewController {
                 }
             }
         }
+        if hand == .right {
+            start(dynamicHeading, dynamicDivider, isFirst: false)
+            dynamicHeading.stringValue =
+                detail == .namesAndKeys
+                ? "\(DynamicMenu.title)  \(DynamicMenu.louderLabel)  \(DynamicMenu.softerLabel)"
+                : DynamicMenu.title
+            let choices = Dynamic.offered.compactMap { dynamicButtons[$0] }
+            if isSymbols {
+                for (number, button) in choices.enumerated() {
+                    place(
+                        button,
+                        NSRect(
+                            x: left + CGFloat(number % columns) * 38,
+                            y: y + CGFloat(number / columns) * PanelButton.height, width: cell,
+                            height: PanelButton.height))
+                }
+                y += CGFloat((choices.count + columns - 1) / columns) * PanelButton.height
+            } else {
+                placeChoices(choices, width: width, y: &y)
+            }
+        }
         if let row = fingerRows[hand] {
             start(fingerHeading, fingerDivider, isFirst: false)
             place(row, NSRect(x: left, y: y, width: cell, height: PanelButton.height))
@@ -214,7 +251,9 @@ final class TechniquePanelViewController: NSViewController {
                     Finger.all(of: hand).compactMap { fingerButtons[$0] }, width: width, y: &y)
             }
         }
-        for view in headings + dividers + [fingerHeading, fingerDivider] + allButtons {
+        for view in headings + dividers
+            + [dynamicHeading, dynamicDivider, fingerHeading, fingerDivider] + allButtons
+        {
             let isHidden = !shown.contains(view)
             if view.isHidden != isHidden { view.isHidden = isHidden }
         }

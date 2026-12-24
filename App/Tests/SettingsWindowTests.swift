@@ -80,6 +80,7 @@ import Testing
         #expect(try buttons(.barLengths, settings).map(\.title) == ["Quiet", "Beat Ruler"])
         #expect(try buttons(.hits, settings).map(\.title) == ["Full words", "Boxed initials"])
         #expect(settings.fingeringBox.title == "Show fingering on tab")
+        #expect(settings.dynamicsBox.title == "Show dynamics")
         #expect(
             settings.folderPopUp.itemTitles
                 == ["Downloads", "Desktop", "Documents", "", "Other Folder…"])
@@ -91,6 +92,7 @@ import Testing
         #expect(try isOn(buttons(.barLengths, settings)) == [true, false])
         #expect(try isOn(buttons(.hits, settings)) == [true, false])
         #expect(settings.fingeringBox.state == .off)
+        #expect(settings.dynamicsBox.state == .on)
         #expect(settings.folderPopUp.titleOfSelectedItem == "Downloads")
     }
 
@@ -117,6 +119,11 @@ import Testing
         #expect(techniques.boxedHits)
         click(settings.fingeringBox)
         #expect(techniques.showTabFingering)
+        click(settings.dynamicsBox)
+        #expect(!techniques.showDynamics && settings.dynamicsBox.state == .off)
+        #expect(sample.layout.lines.allSatisfy { $0.dynamics.isEmpty })
+        click(settings.dynamicsBox)
+        #expect(techniques.showDynamics)
         click(try buttons(.show, settings)[1])
         #expect(techniques.showStaff && sample.layout.lines.allSatisfy { $0.staff != nil })
         click(settings.appearanceTiles[2], changesSample: false)
@@ -136,6 +143,7 @@ import Testing
         let settings = try settings()
         appearance.style = .light
         techniques.showTabFingering = true
+        techniques.showDynamics = false
         techniques.boxedHits = true
         techniques.sectionsRunOn = true
         rhythm.style = .onNumbers
@@ -143,6 +151,7 @@ import Testing
         exports.folder = folders[1]
         #expect(isOn(settings.appearanceTiles) == [false, true, false])
         #expect(settings.fingeringBox.state == .on)
+        #expect(settings.dynamicsBox.state == .off)
         #expect(try isOn(buttons(.hits, settings)) == [false, true])
         #expect(try isOn(buttons(.newSections, settings)) == [false, true])
         #expect(try isOn(buttons(.rhythm, settings)) == [false, false, true])

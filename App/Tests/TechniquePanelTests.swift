@@ -83,7 +83,9 @@ import Testing
         let (document, controller, window) = try window()
         defer { document.close() }
         press("h b", in: window)
-        #expect(controller.score.statusBar.stringValue.hasSuffix("· Fret 5 · Hammer-on, ½ bend"))
+        #expect(
+            controller.score.statusBar.stringValue.hasSuffix(
+                "· Fret 5 · Loudness f · Hammer-on, ½ bend"))
         press("up v", in: window)
         #expect(controller.score.statusBar.stringValue == "There is no note here.")
         press("shift+g", in: window)

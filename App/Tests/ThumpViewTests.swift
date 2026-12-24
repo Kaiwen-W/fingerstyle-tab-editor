@@ -44,7 +44,7 @@ import Testing
         let before = controller.score.song
         press("w", in: window)
         #expect(thumps(controller) == [false, true, false, false] && rings(controller) == 1)
-        #expect(status(controller).hasSuffix("Fret 5 · Wrist thump"))
+        #expect(status(controller).hasSuffix("Fret 5 · Loudness f · Wrist thump"))
         press("w", in: window)
         #expect(controller.score.song == before && rings(controller) == 0)
         press("cmd+z cmd+z", in: window)

@@ -470,16 +470,18 @@ import Testing
 
     @Test func theStatusBarNamesTheTechniques() throws {
         var editor = editor(tune)
-        #expect(CursorMap(song: editor.song, track: 0).status(at(1)).hasSuffix("· Fret 5"))
+        #expect(
+            CursorMap(song: editor.song, track: 0).status(at(1)).hasSuffix("· Fret 5 · Loudness f"))
         for technique in [Technique.bend, .hammer, .bend, .accent] {
             _ = editor.toggle(technique, at: at(1))
         }
         #expect(
             CursorMap(song: editor.song, track: 0).status(at(1))
-                .hasSuffix("· Fret 5 · Hammer-on, full bend, accent"))
+                .hasSuffix("· Fret 5 · Loudness f · Hammer-on, full bend, accent"))
         _ = editor.toggle(.hammer, at: at(2))
         #expect(
-            CursorMap(song: editor.song, track: 0).status(at(2)).hasSuffix("· Fret 7 · Pull-off"))
+            CursorMap(song: editor.song, track: 0).status(at(2)).hasSuffix(
+                "· Fret 7 · Loudness f · Pull-off"))
         let map = CursorMap(song: editor.song, track: 0)
         #expect(map.noteTitle(at(1)) == "Fret 5 on the B string")
         #expect(map.noteTitle(at(1, string: 1)) == "No note on the high e string")

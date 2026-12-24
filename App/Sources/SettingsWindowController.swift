@@ -19,6 +19,7 @@ final class SettingsWindowController: NSWindowController {
     private(set) var choices: [Row: [NSButton]] = [:]
     let fingeringBox = NSButton(
         checkboxWithTitle: "Show fingering on tab", target: nil, action: nil)
+    let dynamicsBox = NSButton(checkboxWithTitle: "Show dynamics", target: nil, action: nil)
     let rhythmNote = SettingsWindowController.note("The staff shows the rhythm itself.")
     let folderPopUp: FolderPopUp
     let sample: ScoreView
@@ -96,6 +97,7 @@ final class SettingsWindowController: NSWindowController {
             }
         }
         rhythmNote.isHidden = !techniques.showStaff
+        dynamicsBox.state = techniques.showDynamics ? .on : .off
         fingeringBox.state = techniques.showTabFingering ? .on : .off
         folderPopUp.show(folder: place.start(after: exports.folder))
 
@@ -136,6 +138,10 @@ final class SettingsWindowController: NSWindowController {
         techniques.showTabFingering = fingeringBox.state == .on
     }
 
+    @objc private func dynamicsClicked() {
+        techniques.showDynamics = dynamicsBox.state == .on
+    }
+
     private func connect() {
         appearanceTiles = AppearanceStyle.allCases.enumerated().map { index, style in
             let tile = AppearanceTile(style)
@@ -159,6 +165,8 @@ final class SettingsWindowController: NSWindowController {
                 return button
             }
         }
+        dynamicsBox.target = self
+        dynamicsBox.action = #selector(dynamicsClicked)
         fingeringBox.target = self
         fingeringBox.action = #selector(fingeringClicked)
         folderPopUp.onPick = { [weak self] in self?.exports.folder = $0 }
@@ -218,6 +226,7 @@ final class SettingsWindowController: NSWindowController {
                         + [Self.note("How bars that don’t add up are shown.")])
             ),
             ("Tap, slap & pop:", Self.stack(choices[.hits] ?? [])),
+            ("Dynamics:", dynamicsBox),
             ("Fingering:", fingeringBox),
         ])
         let folder = Self.stack([folderPopUp, Self.note("The folder the export box starts on.")])

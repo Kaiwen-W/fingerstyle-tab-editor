@@ -41,7 +41,7 @@ import Testing
         score.cursor = onFive
         press("1 2", in: window)
         #expect(fret(score, bar: 0, voice: 0, beat: 2, string: 1) == 12)
-        #expect(score.statusBar.stringValue.hasSuffix("· Quaver · Fret 12"))
+        #expect(score.statusBar.stringValue.hasSuffix("· Quaver · Fret 12 · Loudness mf"))
         // The tab is drawn again with the new number.
         let bar = try #require(score.scoreView.layout.lines.first?.bars.first)
         #expect(bar.notes.contains { $0.string == 1 && $0.text == "12" })
@@ -57,10 +57,10 @@ import Testing
         press("1", in: window)
         #expect(
             score.statusBar.stringValue.hasSuffix(
-                "· Fret 1 · type another digit within a moment for 10–19"))
+                "· Fret 1 · Loudness mf · type another digit within a moment for 10–19"))
         time += 1
         score.refreshStatus()
-        #expect(score.statusBar.stringValue.hasSuffix("· Fret 1"))
+        #expect(score.statusBar.stringValue.hasSuffix("· Fret 1 · Loudness mf"))
         press("2", in: window)
         #expect(fret(score, bar: 0, voice: 0, beat: 2, string: 1) == 2)
     }
@@ -75,7 +75,7 @@ import Testing
         #expect(fret(score, bar: 0, voice: 0, beat: 2, string: 1) == 1)
         press("esc", in: window)
         #expect(score.song == original)
-        #expect(score.statusBar.stringValue.hasSuffix("· Fret 5"))
+        #expect(score.statusBar.stringValue.hasSuffix("· Fret 5 · Loudness mf"))
     }
 
     @Test func bothDeleteKeysRemoveTheNote() throws {

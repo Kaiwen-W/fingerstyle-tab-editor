@@ -192,6 +192,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             if let score, score.finishLyrics() { action(score) }
         }
         techniques.onUse = { technique in act { $0.use(technique) } }
+        techniques.onDynamic = { level in act { $0.useDynamic(level) } }
         techniques.onThump = { act { $0.useThump() } }
         techniques.onBendSize = { size in act { $0.setBend(quarterTones: size) } }
         techniques.onHarmonicPlace = { technique, frets in
@@ -300,6 +301,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         sidePanel.techniques.show(
             score.editor.techniques(at: score.cursor),
             hasThump: score.editor.hasThump(at: score.cursor),
+            dynamic: score.editor.dynamic(at: score.cursor),
             title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive,
             asking: score.waitingHand)
         if let settings = score.editor.barSettings(at: score.cursor.bar) {
@@ -351,6 +353,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     @objc func toggleTabFingering(_ sender: NSMenuItem) {
         techniqueSetting.showTabFingering.toggle()
+    }
+
+    @objc func toggleDynamics(_ sender: NSMenuItem) {
+        techniqueSetting.showDynamics.toggle()  // every window follows
     }
 
     @objc private func techniquesChanged(_ notification: Notification) {
@@ -408,6 +414,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         } else if menuItem.action == #selector(setBarLengthStyle(_:)) {
             let current = BarLengthStyle.allCases.firstIndex(of: barLengthSetting.style)
             menuItem.state = menuItem.tag == current ? .on : .off
+        } else if menuItem.action == #selector(toggleDynamics(_:)) {
+            menuItem.state = techniqueSetting.showDynamics ? .on : .off
         } else if menuItem.action == #selector(toggleTabFingering(_:)) {
             menuItem.state = techniqueSetting.showTabFingering ? .on : .off
         }

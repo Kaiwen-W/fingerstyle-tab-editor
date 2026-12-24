@@ -147,6 +147,9 @@ enum MainMenu {
         }
         menu.addItem(.separator())
         menu.addItem(
+            withTitle: "Show Dynamics",
+            action: #selector(DocumentWindowController.toggleDynamics(_:)), keyEquivalent: "")
+        menu.addItem(
             withTitle: "Show Fingering on Tab",
             action: #selector(DocumentWindowController.toggleTabFingering(_:)), keyEquivalent: "")
         menu.addItem(.separator())

@@ -75,6 +75,11 @@ struct TabFonts {
         CGFloat(CTLineGetTypographicBounds(line(text, font: font, color: nil), nil, nil, nil))
     }
 
+    /// A symbol's outline, relative to its origin on the baseline (y up).
+    static func outline(_ text: String, font: CTFont) -> CGRect {
+        CTLineGetBoundsWithOptions(line(text, font: font, color: nil), .useGlyphPathBounds)
+    }
+
     static func line(_ text: String, font: CTFont, color: CGColor?) -> CTLine {
         var attributes: [CFString: Any] = [kCTFontAttributeName: font]
         attributes[kCTForegroundColorAttributeName] = color

@@ -1,6 +1,6 @@
 extension Song {
     /// The few bars beside the settings (S7.5), in which every setting shows: two sections, melody
-    /// and thumb, fretting fingers, a tap, a slap and a pop, and a last bar that is a beat short.
+    /// and thumb, fretting fingers, two dynamics, a tap, a slap and a pop, and a last bar that is a beat short.
     /// The last bar is the widest, so that lines break elsewhere when sections run on.
     public static func sample() -> Song {
         var song = blank()
@@ -63,6 +63,15 @@ extension Song {
                     thumb((5, 3), (5, 3)),
                 ], lineBreak: 0),
         ]
+        // The Verse is mf and the Chorus f, the thumb a step or two softer (S8.1).
+        let levels: [[Int8]] = [[5, 4], [6, 4], [6, 4]]
+        for (bar, levels) in levels.enumerated() {
+            for (voice, level) in levels.enumerated() {
+                for beat in song.tracks[0].measures[bar].voices[voice].beats.indices {
+                    song.tracks[0].measures[bar].voices[voice].beats[beat].notes[0].dynamic = level
+                }
+            }
+        }
         return song
     }
 }

@@ -16,9 +16,10 @@ let usage = """
                                                             same, after a fixed set of test edits
            tabtool render <file.gp5> --out <folder> [--width <points>] [--dark]
                           [--notation]                      with the staff above the tab
+                          [--dynamics]                      with dynamic letters
                           [--rhythm under|split|numbers]    the first guitar track's tab as a PNG
                                                             (width 760 = the window at 100%)
-           tabtool pdf <file.gp5> --out <out.pdf> [--notation] [--rhythm under|split|numbers]
+           tabtool pdf <file.gp5> --out <out.pdf> [--notation] [--dynamics] [--rhythm under|split|numbers]
                           [--sections newline|flow]         the same track on pages; sections start
                                                             a new line (as in the window) or run on
     """
@@ -129,6 +130,7 @@ case "render":
         switch option {
         case "--dark": dark = true
         case "--notation": style.showNotation = true
+        case "--dynamics": style.showDynamics = true
         case "--out" where !options.isEmpty: folder = options.removeFirst()
         case "--rhythm" where RhythmStyle(rawValue: options.first ?? "") != nil:
             rhythm = RhythmStyle(rawValue: options.removeFirst())
@@ -152,7 +154,7 @@ case "render":
         else { fail("error: \(path): nothing to draw", code: 1) }
         let suffix =
             (style.showNotation ? "-notation" : "") + (rhythm.map { "-" + $0.rawValue } ?? "")
-            + (dark ? "-dark" : "")
+            + (style.showDynamics ? "-dynamics" : "") + (dark ? "-dark" : "")
         let out = (folder as NSString).appendingPathComponent(name + suffix + ".png")
         save(Array(png), to: out)
         let bars = layout.lines.map(\.bars.count).reduce(0, +)
@@ -172,6 +174,7 @@ case "pdf":
         options.removeFirst()
         switch option {
         case "--notation": style.showNotation = true
+        case "--dynamics": style.showDynamics = true
         case "--out" where !options.isEmpty: out = options.removeFirst()
         case "--rhythm" where RhythmStyle(rawValue: options.first ?? "") != nil:
             rhythm = RhythmStyle(rawValue: options.removeFirst()) ?? rhythm

@@ -295,7 +295,9 @@ import Testing
         }
         _ = editor.toggleThump(at: at(960, beat: nil))
         #expect(status(at(960, beat: nil)).hasSuffix(" · Wrist thump"))
-        #expect(status(at(960, voice: 1, beat: 1, string: 6)).hasSuffix("Fret 2 · Wrist thump"))
+        #expect(
+            status(at(960, voice: 1, beat: 1, string: 6)).hasSuffix(
+                "Fret 2 · Loudness f · Wrist thump"))
         #expect(!status(at(0, beat: 0)).contains("thump"))
         editor = self.editor(song(([rest] + melody.dropFirst(), [])))
         _ = editor.toggleThump(at: at(0, beat: 0))

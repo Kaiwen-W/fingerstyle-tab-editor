@@ -815,9 +815,19 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 
 ### M8 — Dynamics, swing, more hits
 
-**S8.1 Dynamics:** pp–ff shown, set by shortcut. (Playback already uses them from S5.1.) Your files mark nearly every note, so the display must avoid clutter, e.g. showing only changes; mockups first.
-- Tests first: `DynamicsTests` (layout, editing, event velocity).
-- Prove: `scripts/test.sh DynamicsTests`
+**S8.1 Dynamics**
+- Your choices (2026-12-24) from `out/s81/dynamics-designs.html` (made by Sonnet; https://claude.ai/artifact/4cM3ZxpwHeVCiDqbgjvBJb): **A plus 1a 2a 3b**, and one addition:
+  - A: one letter per passage, at the melody's usual level, in a row under the thumb's rhythm; the status bar names the loudness of the note at the cursor ("Fret 5 · Loudness f")
+  - 1a: ⇧, (louder) and ⇧. (softer) change every note your voice plays at the cursor's beat
+  - 2a: with beats or bars selected, choosing a letter moves the passage to it and every note by the same number of steps, so accents and the softer thumb stay
+  - 3b: View › Show Dynamics, on to start with, remembered
+  - your addition: the same choice in the Settings window
+- What the files hold: every note has its own level. The melody is louder than the thumb every time they are plucked together. A letter at every change would be 729 in Soft Spot and 171 in No Punctuation; one per passage is 5 and 11.
+- The rule for the letters: they change only at bar lines, where a new level fits the melody's notes better by more than a change costs (`DynamicMarks`). A song with no melody uses the thumb. A short or slight change gets no letter; the status bar still names it.
+- Rules, as on the page: pp p mp mf f ff in the panel's Right list and Technique › Dynamics; ppp and fff in a file are shown and kept; with beats selected the keys move every selected note one step; one undo step each; the letters are worked out from the notes and never stored; with the staff they sit between staff and tab; PDFs follow the setting.
+- Settled while planning: without a selection a letter gives every note of the beat exactly that level; moved notes stop at ppp and fff, the ends .gp5 has; a note's grace note and the held notes that continue it go with it; held notes alone take no change; words stay below the letters.
+- Tests first: `DynamicsTests` (layout, editing, event velocity); in the app `DynamicsViewTests`, `SettingsWindowTests`.
+- Prove: `scripts/test.sh DynamicsTests` · `scripts/test-app.sh` · `scripts/tabtool render <file.gp5> --out out/ --rhythm split --dynamics`
 
 **S8.2 Swing / triplet feel:** shown, set per bar, applied in playback timing.
 - Tests first: `SwingTests` (editing, event times).

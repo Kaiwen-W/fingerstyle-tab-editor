@@ -303,7 +303,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             break
         }
         if handlePlayKey(key) || handleNoteKey(key) || handleTechniqueKey(key)
-            || handleThumpKey(key)
+            || handleThumpKey(key) || handleDynamicKey(key)
             || handleChordKey(key) || handleLyricsKey(key) || handleBarKey(key)
         {
             return true
@@ -548,7 +548,8 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             return validatePlayItem(menuItem) ?? validateSelectionItem(menuItem)
                 ?? validateNoteItem(menuItem)
                 ?? validateVoiceItem(menuItem)
-                ?? validateThumpItem(menuItem) ?? validateChordItem(menuItem)
+                ?? validateThumpItem(menuItem) ?? validateDynamicItem(menuItem)
+                ?? validateChordItem(menuItem)
                 ?? validateLyricsItem(menuItem)
                 ?? validateTechniqueItem(menuItem)
                 ?? validateBarItem(menuItem) ?? true

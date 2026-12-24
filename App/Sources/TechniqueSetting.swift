@@ -29,6 +29,16 @@ final class TechniqueSetting {
         set { set(newValue, for: "showStaff") }
     }
 
+    /// The dynamic letters (S8.1); on until turned off.
+    var showDynamics: Bool {
+        get { defaults.object(forKey: "showDynamics") as? Bool ?? true }
+        set {
+            guard newValue != showDynamics else { return }
+            defaults.set(newValue, forKey: "showDynamics")
+            NotificationCenter.default.post(name: Self.didChange, object: self)
+        }
+    }
+
     /// New sections run on in the same line instead of starting on a new one (S7.3).
     var sectionsRunOn: Bool {
         get { defaults.bool(forKey: "sectionsRunOn") }
@@ -39,6 +49,7 @@ final class TechniqueSetting {
         var style = TabStyle.standard
         style.boxedHits = boxedHits
         style.showTabFingering = showTabFingering
+        style.showDynamics = showDynamics
         style.showNotation = showStaff
         style.sectionsStartLines = !sectionsRunOn
         return style

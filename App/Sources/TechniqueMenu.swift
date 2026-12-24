@@ -99,6 +99,9 @@ enum TechniqueMenu {
             }
             menu.addItem(.separator())
         }
+        menu.addItem(withTitle: DynamicMenu.title, action: nil, keyEquivalent: "").submenu =
+            DynamicMenu.make()
+        menu.addItem(.separator())
         for hand in Technique.Hand.allCases {
             let title = "\(hand.fingerTitle) Finger (\(hand.fingerKeyLabel))"
             menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu =

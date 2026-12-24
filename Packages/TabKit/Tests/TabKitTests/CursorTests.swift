@@ -249,7 +249,7 @@ import Testing
         )
         #expect(
             map.status(map.moved(map.start, .stringDown))
-                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · B string · Minim · Fret 12"
+                == "Bar 1 of 89 · Intro · Beat 1 of 4 · Voice 1 (melody) · B string · Minim · Fret 12 · Loudness f"
         )
         #expect(
             map.status(at(0, 1920, voice: 0, beat: 1))

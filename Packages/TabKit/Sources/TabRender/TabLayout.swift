@@ -22,6 +22,8 @@ public struct TabLayout: Sendable, Equatable {
         public var marks = Marks()
         public var techniques = Techniques()
         public var lyrics = Lyrics()
+        /// Dynamic letters (DynamicsLayout.swift).
+        public var dynamics: [Dynamics] = []
         /// The baseline of chord names, also on a line that has none (S4.3).
         public var chordBaseline: CGFloat = 0
         /// Room kept free above the rhythm for words or a ruler about bars that don't add up.
@@ -257,6 +259,8 @@ struct LayoutBuilder {
     let staffTies: [StaffTie]
     /// The words by bar (LyricsLayout.swift).
     let words: [Int: [LyricWord]]
+    /// The dynamic letters by bar (DynamicsLayout.swift).
+    let dynamicMarks: [Int: DynamicMark]
     private var widths: [String: CGFloat] = [:]
     private var touchWidths: [String: CGFloat] = [:]
 
@@ -267,6 +271,9 @@ struct LayoutBuilder {
         self.notation = notation
         staffTies = notation.map(Self.staffTies) ?? []
         self.words = Dictionary(grouping: words, by: \.note.bar)
+        dynamicMarks = Dictionary(
+            uniqueKeysWithValues: (style.showDynamics ? DynamicMarks.marks(in: track) : [])
+                .map { ($0.bar, $0) })
         self.warningRows = warningRows
         self.song = song
         self.track = track
@@ -598,7 +605,11 @@ struct LayoutBuilder {
             ? (above: 0, below: 0)
             : staffRoom(
                 group, marks: onStaff.rhythm.bounds.union(onStaff.techniques.bounds))
-        let rhythmTop = notationTop + notationRoom.above + notationRoom.below
+        // Between the staff and the tab when there is a staff, else under the tab's rhythm.
+        let dynamicsHeight =
+            group.contains { dynamicMarks[$0.index] != nil } ? style.dynamicsRowHeight : 0
+        let dynamicsAbove = notation == nil ? 0 : dynamicsHeight
+        let rhythmTop = notationTop + notationRoom.above + notationRoom.below + dynamicsAbove
         let staffTop = rhythmTop + room.above + techniqueHeightTotal
         let thumpTop =
             rhythm == .onNumbers ? rhythmTop : staffTop - techniqueHeightTotal
@@ -693,7 +704,7 @@ struct LayoutBuilder {
             top: top,
             height: staffTop - top
                 + CGFloat(stringCount - 1) * style.stringSpacing + room.below + extra.mute
-                + (hasWords ? style.lyricRowHeight : 0),
+                + (dynamicsHeight - dynamicsAbove) + (hasWords ? style.lyricRowHeight : 0),
             staffLeft: staffLeft, staffRight: x, stringYs: stringYs, stringSegments: segments,
             bars: bars,
             labels: stringNames(at: stringYs)
@@ -706,6 +717,12 @@ struct LayoutBuilder {
             placedBars, plans: plans, line: line, top: notationTop, room: notationRoom,
             rhythm: onStaff.rhythm, techniques: onStaff.techniques)
         if hasWords { line.lyrics = lyrics(bars, staffRight: x, bottom: top + line.height) }
+        if dynamicsHeight > 0 {
+            let wordsTop = top + line.height - (hasWords ? style.lyricRowHeight : 0)
+            line.dynamics = dynamics(
+                bars, left: staffLeft,
+                top: (notation == nil ? wordsTop : rhythmTop) - dynamicsHeight)
+        }
         if let rhythm {
             line.rhythm = rhythmMarks(rhythm, bars: placedBars, line: line)
         }

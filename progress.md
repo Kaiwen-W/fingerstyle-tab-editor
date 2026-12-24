@@ -1,9 +1,9 @@
 # Progress
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## Current milestone
-**M5 — Playback is built (S5.0–S5.6, `adb8099` to `5c00181`), pushed and installed; the user still has to check S5.5 and S5.6 by ear. M6 — Standard notation has begun: the S6.0 spike is done; S6.1 (pitches on the staff) is done; S6.2 (rhythm on the staff) is done; S6.3 (techniques on the staff and the Tab / Staff + Tab switch) is done (8 pictures approved 2026-12-23). M6 is complete, pushed and installed. M7: S7.1 (PDF pages, `tabtool pdf`) is done (3 pictures approved 2026-12-23). S7.2 (the app's Export PDF) has started, with design options first. M4 — Text on the page is complete.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed. See [HANDOFF.md](HANDOFF.md).
+**M5 — Playback is built (S5.0–S5.6, `adb8099` to `5c00181`), pushed and installed; the user still has to check S5.5 and S5.6 by ear. M6 — Standard notation: the S6.0 spike is done; S6.1 (pitches on the staff) is done; S6.2 (rhythm on the staff) is done; S6.3 (techniques on the staff and the Tab / Staff + Tab switch) is done (8 pictures approved 2026-12-23). M6 is complete, pushed and installed. M7: S7.1 (PDF pages, `tabtool pdf`) is done (3 pictures approved 2026-12-23). S7.2 (Export as PDF in the app, `b7aad2a`), S7.3 (New Sections menu), S7.4 (Appearance menu) and S7.5 (Settings window) are done (`7b1a632`). M7 is complete, pushed and installed. Next is M8, which needs the user's yes. M4 — Text on the page is complete.** M2 is complete through S2.8 (`45f7824`). S3.1 (cursor, Go to and shortcut map) is committed (`3a3dcda`). S3.2 (typing, deleting, undo) is committed (`eec56a9`). S3.3 (new songs and saving) is committed (`83c6d37`). S3.4 (durations and beats) is committed (`b27b69b`), followed by the save warning for bars that are too long (`80fcfef`). S3.5 (bars and song structure) is committed (`bafd69a`). S3.6 (second voice) is committed (`cf2cb51`). S3.7 (left-hand techniques) is committed (`5b993ba`). S3.8 (right hand, tuning, capo) is committed and pushed (`817f5ff`). S3.9 (selection, copy and paste) is committed and pushed (`382f825`), and the app is installed. S4.1 (wrist thump), S4.2 (bar text), S4.3 (chord names) and S4.4 (lyrics) are committed and pushed. See [HANDOFF.md](HANDOFF.md).
 
 ## Done
 - Phases 1–3: interview, stack choice (AppKit + Swift package + XcodeGen), plan.md approved (draft 3).
@@ -233,8 +233,10 @@ _Last updated: 2026-12-23_
 - S7.3 (approved by the user 2026-12-23): View › New Sections (`TechniqueSetting.sectionsRunOn`), the export box starts as the window is, `ScoreViewController.sentTo` keeps the section a click went to, `--sections` for screenshots. Test runs use their own settings (`AppSettings.swift`, switch in `project.yml`). Test runs leave empty files in `~/Library/Preferences` (`TabEditorTests-*.plist`); 1,609 of them deleted with the user's yes (2026-12-23), later runs leave some again.
 - S7.4 (approved 2026-12-23): View › Appearance, `AppearanceSetting`, `AppDelegate.setAppearanceStyle`. 
 - S7.5 (C; approved 2026-12-23): Tab Editor › Settings… (⌘,). `SettingsWindowController`, `AppearanceTile`, `FolderPopUp` (shared with the export box), `Song.sample()`, `ExportSetting.didChange`. Red first: `out/s75/red/`. 658 engine and 340 app tests pass; `scripts/check.sh`: `ALL CHECKS PASSED`.
+
 ## Next
-- S6.3, techniques on the staff and the View switch (started 2026-12-23 with the user's yes): design options before any tests or code.
+- M8 (plan.md): S8.1 dynamics, S8.2 swing, S8.3 extra hits. Not started; ask the user which first.
+- Your checks for M7 in the installed app: a real export opened in Preview, Other Folder… in the export box and in Settings, and every choice in Settings (⌘,).
 - S5.6, sounds in the app: committed (plan.md S5.6). Red first: `out/s56/red/app.log`. The user's check: play in the installed app.
 - S5.5, practice controls: built as chosen (C, 1a + 1b with a fainter tint, 2a, 3a + 3b), committed at the user's word (2026-12-23). The user's checks by ear: a loop has no gap and the strings stop cleanly where it goes round; slower and faster keep the pitch; the metronome and count-in clicks sound right and aren't too loud; dragging a bracket while playing; the ⌥ keys on the real keyboard. Red first: `out/s55/red/engine.log`, `carry.log`, `app.log`. Pictures: `out/s55/real-light.png`, `real-dark.png`, `plain-light.png`, `open-dark.png`, `panel-light.png`.
 - S5.4, play and pause with a following cursor: done; the user tried it in the real app and it all works (2026-12-23).
@@ -260,7 +262,7 @@ _Last updated: 2026-12-23_
 
 ## Open questions
 - More real .gp5 files with bends, grace notes, palm mute, tuplets, repeats/endings, lyrics would improve coverage.
-- From plan.md: paper size (M7), M8 hit codes.
+- From plan.md: M8 hit codes.
 
 ## Environment notes
 - `xcodebuild` prints "CoreSimulator is out of date" warnings: an iOS-simulator component on this Mac is older than Xcode 27.2 expects. Harmless for macOS builds; the scripts hide it. Fixing it means installing system components (ask the user first).
@@ -286,3 +288,9 @@ _Last updated: 2026-12-23_
 - Before the window-picture fix, drawing through the L24i-10 profile clipped pure red to (244, 0, 5) even after sRGB conversion. The built-in screen preserved pure red. Set sRGB before drawing to avoid depending on the main display.
 - Twice during S2.6, `swift test` stalled at 0% CPU, once with output piped to `grep` and once with output sent to a file. On the second occasion a process sample showed test threads waiting in Core Text font lookup. Stopping the stalled `swiftpm-testing-helper` for that run and rerunning the unchanged full check worked.
 - It happened again in 2 of 3 full checks on 2026-12-22: 19 threads in `TabFonts.init` → `XTCopyFontWithName` → `_dispatch_mach_send_and_wait_for_reply`, fontd never replying (one run sat 11.5 h). A fresh process got the same fonts at once, so fontd itself was alive. Same workaround: if the log stops growing for 2 minutes, kill the `swiftpm-testing-helper` process and rerun. Fixed later that day (see "Font-lookup hang fixed").
+
+### S8.1 — Dynamics (done 2026-12-24; 3 pictures approved by the user)
+- The user chose A + 1a 2a 3b, and Show Dynamics in Settings too (plan.md S8.1). Engine: `Dynamic.swift` (levels, `DynamicMarks`), `DynamicsEditing.swift`, `DynamicsLayout.swift`, `TabStyle.showDynamics` (off in the engine, on in the app), `tabtool render|pdf --dynamics`. App: `DynamicKeys.swift` (⇧, ⇧. and Technique › Dynamics), the panel's Right list, `TechniqueSetting.showDynamics`, View › Show Dynamics, the Settings box. `Song.sample()` now has mf and f.
+- The status bar says "Loudness …" after the fret, so older tests that compare its exact text now include it (still exact; Soft Spot's levels read with PyGuitarPro): `CursorTests`, `TechniqueEditingTests`, `ThumpTests`, `RightHandEditingTests`, `CursorViewTests`, `EditingViewTests`, `ThumpViewTests`, `TechniquePanelTests`.
+- Checked: app 346 tests pass; engine 681 tests pass (new pictures `dynamics`, `dynamics-dark`, `dynamics-staff`); lint, reference files, writer check and release speed tests pass. Pictures: `out/s81/app/`, `out/s75/settings-*`, `out/s38/right-*`.
+- Full check: `out/s81/check.log`. Not pushed or installed. Next: S8.2 (swing), ask first.

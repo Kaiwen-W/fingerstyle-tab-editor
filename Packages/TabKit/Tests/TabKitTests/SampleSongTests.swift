@@ -36,6 +36,9 @@ import Testing
         #expect(layout(.underTab) != plain && layout(.onNumbers) != plain)
         #expect(layout { $0.boxedHits = true } != plain)
         #expect(layout { $0.showTabFingering = true } != plain)
+        // The Verse and the Chorus have letters of their own (S8.1).
+        let dynamics = layout { $0.showDynamics = true }
+        #expect(dynamics.lines.flatMap(\.dynamics).map(\.level) == [.mf, .f])
         #expect(layout { $0.showNotation = true }.lines.allSatisfy { $0.staff != nil })
     }
 

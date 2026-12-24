@@ -99,6 +99,11 @@ public struct TabStyle: Sendable, Equatable {
     public var showTabFingering = false
     public var fingerFontSize: CGFloat = 8
 
+    // S8.1: dynamics, on lines where the letter changes: under the thumb's rhythm, or between the
+    // staff and the tab.
+    public var showDynamics = false
+    public var dynamicsRowHeight: CGFloat = 20
+
     // S6.1: the staff above the tab.
     public var showNotation = false
     /// Every section starts a new line; when off, sections run on in the same line (PDF only).
