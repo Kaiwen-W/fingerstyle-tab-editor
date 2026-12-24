@@ -36,7 +36,7 @@ Nothing is half finished. This file and progress.md were rewritten after `f10178
 - The hits' look is in Settings only, not in the View menu.
 
 ## 8. Gotchas
-- The app was called Tab Editor until 2026-12-24 (see plan.md, Key decisions). The old `Tab Editor.app` was moved to the Bin. The GitHub repository is still `fingerstyle-tab-editor`; renaming it needs the user's word.
+- The app was called Tab Editor until 2026-12-24 (see plan.md, Key decisions). The old `Tab Editor.app` was moved to the Bin. The GitHub repository is `Kaiwen-W/tirando` (was `fingerstyle-tab-editor`).
 - The user doesn't read Swift: plain English, and design options (made by Sonnet) before UI work. New pictures need their word before `scripts/review.sh --approve`.
 - `references/` and `.vscode/` are the user's and stay untracked. The repository is public: `SoundBanks/` never goes in it.
 - `SoundBanks/My-guitar-hits` needs 20 files. On a fresh clone the 8 thumps and slaps come from the user, then `scripts/make-stand-in-hits.py` makes the other 12; it refuses to replace any file. The app won't play if one is missing.
