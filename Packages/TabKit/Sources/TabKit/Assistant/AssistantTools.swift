@@ -120,7 +120,7 @@ public enum AssistantTools {
         (bars.count == 1 ? "bar " : "bars ") + ranges(bars)
     }
 
-    private static func ranges(_ bars: [Int]) -> String {
+    static func ranges(_ bars: [Int]) -> String {
         var runs: [ClosedRange<Int>] = []
         for bar in bars {
             if let last = runs.last, last.upperBound == bar - 1 {

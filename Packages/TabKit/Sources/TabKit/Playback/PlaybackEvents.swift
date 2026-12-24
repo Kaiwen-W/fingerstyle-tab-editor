@@ -133,7 +133,7 @@ public struct PlaybackEvents: Equatable, Sendable {
     static func crotchets(_ units: Int) -> Double { Double(units) / Double(crotchet) }
 
     /// A bar lasts as its time signature says, or as long as its longest voice when that is more.
-    private static func barLength(_ bar: Int, in song: Song) -> Int {
+    static func barLength(_ bar: Int, in song: Song) -> Int {
         let voices = song.tracks.flatMap { track in
             track.measures.indices.contains(bar) ? track.measures[bar].voices : []
         }

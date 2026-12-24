@@ -15,6 +15,7 @@ let usage = """
            tabtool ai-edit <file.gp5> --calls <calls.json> --out <out.gp5>
                                                             what the assistant's tool calls do to a copy:
                                                             [{"name": "edit_song", "arguments": {…}}]
+           tabtool changes <before.gp5> <after.gp5>         what is different: in short, then one by one
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -99,6 +100,22 @@ case "ai-text":
         print(SongText.song(song, track: guitar.trackIndex))
     } catch {
         fail("error: \(path): \(error)", code: 1)
+    }
+
+case "changes":
+    guard arguments.count == 3 else { fail(usage, code: 2) }
+    do {
+        let before = try GP5.read(readBytes(path))
+        let after = try GP5.read(readBytes(arguments[2]))
+        guard let guitar = SongOverview(before, fileName: "").guitarTracks.first else {
+            fail("error: \(path): no six-string guitar track", code: 1)
+        }
+        let changes = SongChanges(before: before, after: after, track: guitar.trackIndex)
+        print(changes.isEmpty ? "Nothing changed" : changes.words.joined(separator: "\n"))
+        let details = changes.notes.map(\.text) + changes.beats.map(\.text)
+        if !details.isEmpty { print("\nOne by one:\n" + details.joined(separator: "\n")) }
+    } catch {
+        fail("error: \(error)", code: 1)
     }
 
 case "ai-edit":

@@ -91,7 +91,7 @@ Both real songs were used. Each edit figure is 18 runs: thumps, simplify and rin
 | `AssistantEditing.swift` | Marks set and removed; notes held on or cut in two without a change to how they sound. |
 | `RingOn.swift` | Holds each bass note until its string is played again, the chord changes, the bar ends, or the hand would stretch over more than 4 frets. |
 | `SongFacts.swift` | Key of the shapes, sounding key, each stored chord's role in the key, bass line. |
-| `SongChanges.swift` | Compares two songs (below). |
+| `SongChanges.swift` | Compares two songs (below). `SongReading.swift` lays each out as sounding notes and matches the bars, `SongChangesFinding.swift` finds the changes, `SongChangesWording.swift` puts them in words. |
 | `AssistantConversation.swift` | The loop: send, run tools on the copy, send results back, at most 10 rounds. Holds the messages. |
 | `OpenAIFormat.swift` | Messages to and from the Responses API (`/v1/responses`) as JSON. The only file that knows it, so Claude is one more format file. |
 | `AssistantConnection.swift` | `URLSession` behind a protocol, so tests use saved answers and never go online. |
@@ -99,8 +99,8 @@ Both real songs were used. Each edit figure is 18 runs: thumps, simplify and rin
 ```swift
 struct SongChanges {          // SongChanges(before:after:track:)
     var bars: [BarPair]       // before/after bar numbers; one side is nil for an added or deleted bar
-    var notes: [NoteChange]   // added, removed, moved, longer, shorter, marks, loudness, fingering
-    var beats: [BeatChange]   // hits, chord names, text, let ring
+    var notes: [NoteChange]   // added, removed, moved, other fret, longer, shorter, marks, loudness, fingering
+    var beats: [BeatChange]   // hits, chord names, text, let ring and other marks of the whole beat, words of the lyrics
     var settings: [String]    // tempo, capo, tuning, section names…
     var words: [String]       // "Bars 2–6: 14 bass notes ring longer, by up to 2 beats."
 }
@@ -183,13 +183,13 @@ Covers R3, R9, R17. Commands: set, remove and hold a note; set a length; make, i
 - Tests first: `AssistantCommandTests`
 - Prove: `scripts/test.sh AssistantCommandTests` · `scripts/tabtool ai-edit gp5-examples/no-punctuation.gp5 --calls <calls.json> --out out/x.gp5` · `scripts/musescore-check.sh out/x.gp5`
 
-### S9.3 What changed (engine)
+### S9.3 What changed (engine) — done 2026-12-24
 Covers R4.
-- [ ] Two equal songs give no changes.
-- [ ] Ring on in Soft Spot, where the drawn tab is identical, lists each longer note with its old and new length.
-- [ ] Each kind of change in `SongChanges` is found by a test of its own.
-- [ ] One bar inserted in the middle is one added bar. No later bar counts as changed.
-- [ ] The list uses British note names and groups what belongs together.
+- [x] Two equal songs give no changes.
+- [x] Ring on in Soft Spot, where the drawn tab is identical, lists each longer note with its old and new length.
+- [x] Each kind of change in `SongChanges` is found by a test of its own.
+- [x] One bar inserted in the middle is one added bar. No later bar counts as changed.
+- [x] The list uses British note names and groups what belongs together.
 - Tests first: `SongChangesTests`
 - Prove: `scripts/test.sh SongChangesTests` · `scripts/tabtool changes gp5-examples/no-punctuation.gp5 out/x.gp5`
 
