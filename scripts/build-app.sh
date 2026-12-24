@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the app (Release) and install it as ~/Applications/Tab Editor.app, so Finder, Spotlight
-# and "Open With" find it. Replaces an earlier copy of Tab Editor there (and nothing else).
+# Build the app (Release) and install it as ~/Applications/Tirando.app, so Finder, Spotlight
+# and "Open With" find it. Replaces an earlier copy of Tirando there (and nothing else).
 # The guitar's recordings (SoundBanks/, not in git) go into the app; without them it isn't replaced.
 # Usage: scripts/build-app.sh [--check]   --check: build and check it, but install nothing
 # Full log: build/build-app.log
@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 log=build/build-app.log
-dest="$HOME/Applications/Tab Editor.app"
+dest="$HOME/Applications/Tirando.app"
 bundle_id=local.tabeditor.TabEditor
 built=build/DerivedData/Build/Products/Release/TabEditor.app
 mkdir -p build
@@ -17,7 +17,7 @@ mkdir -p build
 if [[ -e "$dest" ]]; then
     existing=$(defaults read "$dest/Contents/Info" CFBundleIdentifier 2>/dev/null || true)
     if [[ "$existing" != "$bundle_id" ]]; then
-        echo "error: $dest exists and isn't Tab Editor ($existing); not touching it" >&2
+        echo "error: $dest exists and isn't Tirando ($existing); not touching it" >&2
         exit 1
     fi
 fi

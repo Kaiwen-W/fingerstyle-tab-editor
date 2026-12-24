@@ -2,7 +2,7 @@ import AppKit
 import TabKit
 import TabRender
 
-/// Tab Editor › Settings… (S7.5, C): every setting the app remembers, on one page, with a sample
+/// Tirando › Settings… (S7.5, C): every setting the app remembers, on one page, with a sample
 /// of tab beside it that follows them. A change works at once in every open song; the menus and
 /// buttons do the same, and both always agree.
 final class SettingsWindowController: NSWindowController {

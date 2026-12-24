@@ -64,6 +64,18 @@ import Testing
         #expect(made == 1)
     }
 
+    @Test func theWindowCarriesTheAppsName() throws {
+        let controller = RecentTabsWindowController(tabs: [], open: { _ in }, openOther: {})
+        let window = try #require(controller.window)
+        #expect(window.title == "Tirando")
+        func labels(in view: NSView) -> [String] {
+            ((view as? NSTextField).map { [$0.stringValue] } ?? [])
+                + view.subviews.flatMap(labels(in:))
+        }
+        let content = try #require(window.contentView)
+        #expect(labels(in: content).contains("Tirando"))
+    }
+
     @Test func noRecentSongsSaysSo() {
         let controller = RecentTabsWindowController(tabs: [], open: { _ in }, openOther: {})
         _ = controller.window

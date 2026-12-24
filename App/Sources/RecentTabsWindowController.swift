@@ -54,7 +54,7 @@ final class RecentTabsWindowController: NSWindowController, NSTableViewDataSourc
             backing: .buffered,
             defer: false
         )
-        window.title = "Tab Editor"
+        window.title = "Tirando"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -84,7 +84,7 @@ final class RecentTabsWindowController: NSWindowController, NSTableViewDataSourc
     }
 
     private func makeContent() -> NSView {
-        let title = NSTextField(labelWithString: "Tab Editor")
+        let title = NSTextField(labelWithString: "Tirando")
         title.font = .systemFont(ofSize: 18, weight: .semibold)
         let subtitle = NSTextField(labelWithString: "Recent tabs")
         subtitle.font = .systemFont(ofSize: 12)

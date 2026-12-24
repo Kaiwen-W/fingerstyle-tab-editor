@@ -1,7 +1,7 @@
 import AppKit
 import TabRender
 
-/// The menu bar: Tab Editor, File, Edit, Note, Technique, Bar, Play, View,
+/// The menu bar: Tirando, File, Edit, Note, Technique, Bar, Play, View,
 /// Window.
 @MainActor
 enum MainMenu {
@@ -19,9 +19,9 @@ enum MainMenu {
     }
 
     private static func appMenu() -> NSMenu {
-        let menu = NSMenu(title: "Tab Editor")
+        let menu = NSMenu(title: "Tirando")
         menu.addItem(
-            withTitle: "About Tab Editor",
+            withTitle: "About Tirando",
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(
@@ -29,7 +29,7 @@ enum MainMenu {
             keyEquivalent: ",")
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: "Hide Tab Editor", action: #selector(NSApplication.hide(_:)),
+            withTitle: "Hide Tirando", action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h")
         menu.addItem(
             withTitle: "Hide Others",
@@ -40,7 +40,7 @@ enum MainMenu {
             keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: "Quit Tab Editor", action: #selector(NSApplication.terminate(_:)),
+            withTitle: "Quit Tirando", action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q")
         return menu
     }

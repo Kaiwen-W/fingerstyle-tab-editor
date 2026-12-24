@@ -55,7 +55,7 @@ struct OpenFailure: Error, Equatable {
         case .damaged:
             "The file looks damaged or cut short. Nothing was changed."
         case .notGuitarPro5:
-            "Tab Editor opens files saved by Guitar Pro 5.00 or 5.10. Nothing was changed."
+            "Tirando opens files saved by Guitar Pro 5.00 or 5.10. Nothing was changed."
         case .noGuitarTrack:
             "It has no 6-string guitar track. Nothing was changed."
         }

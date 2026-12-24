@@ -5,7 +5,7 @@ import Testing
 
 @testable import TabEditor
 
-/// Tab Editor › Settings… (S7.5, C): every remembered setting on one page, with a sample beside
+/// Tirando › Settings… (S7.5, C): every remembered setting on one page, with a sample beside
 /// it. Each test has its own settings store and folders, never the real ones.
 @MainActor
 @Suite final class SettingsWindowTests {

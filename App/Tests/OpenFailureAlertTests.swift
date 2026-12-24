@@ -30,7 +30,7 @@ import Testing
         #expect(shown.alert.messageText == "“old-song.gp5” isn’t a Guitar Pro 5 file")
         #expect(
             shown.alert.informativeText
-                == "Tab Editor opens files saved by Guitar Pro 5.00 or 5.10. Nothing was changed.")
+                == "Tirando opens files saved by Guitar Pro 5.00 or 5.10. Nothing was changed.")
     }
 
     @Test func noGuitarTrack() {

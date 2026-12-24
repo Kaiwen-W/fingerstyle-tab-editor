@@ -1,4 +1,4 @@
-# Tab Editor — Plan
+# Tirando — Plan
 
 _Working document. Draft 3, 2026-12-17. Current milestone: see progress.md._
 
@@ -94,7 +94,8 @@ Raw           byte blobs for any section we read but don't interpret
 | `.bak`: before overwriting `X.gp5`, copy it to `X.gp5.bak` if that doesn't exist yet | The original is always recoverable while the writer is young. |
 | PDF goes to `~/Downloads/<title>.pdf`, then `<title> 2.pdf`… | Your choice; never overwrites. |
 | App has a `--screenshot <png>` launch option; images saved in sRGB | App screenshots for review without screen-recording permissions; identical on any display. |
-| `scripts/build-app.sh` installs to `~/Applications/Tab Editor.app` | No admin rights needed; found by Spotlight. |
+| `scripts/build-app.sh` installs to `~/Applications/Tirando.app` | No admin rights needed; found by Spotlight. |
+| The app is called Tirando (2026-12-24; Tab Editor before): Spanish for the free stroke. The code keeps `TabEditor`, and the identifier stays `local.tabeditor.TabEditor` | Your choice of name. macOS keeps the saved settings under the identifier, so they carry over. |
 | Dependencies are added in the slice that first needs them | Nothing unused sits in the repo. |
 
 ### Open questions
@@ -807,7 +808,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - The menu is built (`AppearanceSetting.swift`, answered by the app itself, so it works with no song open); the picture tiles are in the Settings window (S7.5).
 - [x] You picked a design · [x] tests pass (`AppearanceTests` 3) · [x] you approved it
 
-**S7.5 Settings window** (your request, 2026-12-23): Tab Editor › Settings… (⌘,) holds every remembered setting: appearance, Tab or Staff + Tab, rhythm, new sections, bar lengths, tap/slap/pop, fingering on the tab, the PDF folder. The menus and buttons stay as they are, and both always agree. Zoom and the practice controls belong to one window and aren't remembered, so they aren't in it.
+**S7.5 Settings window** (your request, 2026-12-23): Tirando › Settings… (⌘,) holds every remembered setting: appearance, Tab or Staff + Tab, rhythm, new sections, bar lengths, tap/slap/pop, fingering on the tab, the PDF folder. The menus and buttons stay as they are, and both always agree. Zoom and the practice controls belong to one window and aren't remembered, so they aren't in it.
 - Your choice from `out/s75/settings-designs.html` (made by Sonnet; https://claude.ai/artifact/CLFs2wDf7HSty67JRsSiPr): **C**. One page with the settings on the left (Appearance tiles, Tab, PDFs) and a sample of tab on the right that follows every setting; changes work at once, no Save button.
 - Built as chosen. The sample is three made-up bars (`Song.sample()`): two sections, melody and thumb, fingering, a tap, a slap and a pop, and a last bar a beat short, so every setting shows in it. It can't be clicked. While the staff shows, Rhythm is grey with a note saying why. The folder menu is the export box's own (`FolderPopUp`).
 - [x] You picked a design · [x] tests pass (`SettingsWindowTests` 8, `SampleSongTests` 4) · [x] you approved the pictures (`out/s75/`)

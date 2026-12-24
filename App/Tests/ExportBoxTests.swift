@@ -360,6 +360,20 @@ import Testing
         #expect(try files() == ["No Punctuation.pdf"])
     }
 
+    @Test func aFolderItMayNotUseIsExplainedByTheAppsName() throws {
+        let files = FileManager.default
+        try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: downloads.path)
+        defer {
+            try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: downloads.path)
+            tidy()
+        }
+        let box = try box(try open())
+        box.exportButton.performClick(nil)
+        #expect(
+            box.errorLabel.stringValue
+                == "The PDF wasn’t saved: Tirando isn’t allowed to save in Downloads.")
+    }
+
     // MARK: Where it is saved
 
     private let usual = ["Downloads", "Desktop", "Documents", "", "Other Folder…"]

@@ -99,7 +99,7 @@ extension DocumentWindowController {
             let reason =
                 switch error {
                 case .noFolder: "the \(place) folder can’t be found."
-                case .notAllowed: "Tab Editor isn’t allowed to save in \(place)."
+                case .notAllowed: "Tirando isn’t allowed to save in \(place)."
                 case .diskFull: "the disk is full."
                 case .other(let words): "\(words)."
                 }

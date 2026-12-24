@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Open once asked for, and kept.
     private(set) var settingsWindow: SettingsWindowController?
 
-    /// Tab Editor › Settings… (⌘,).
+    /// Tirando › Settings… (⌘,).
     @objc func showSettings(_ sender: Any?) {
         let settings = settingsWindow ?? SettingsWindowController()
         settingsWindow = settings

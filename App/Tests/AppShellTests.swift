@@ -9,6 +9,19 @@ import Testing
         #expect(NSApp.delegate is AppDelegate)
     }
 
+    @Test func theAppIsCalledTirando() {
+        // What the menu bar, the Dock and Finder show. The identifier stays the old one: the
+        // saved settings are kept under it.
+        let info = Bundle.main.infoDictionary ?? [:]
+        #expect(info["CFBundleName"] as? String == "Tirando")
+        #expect(info["CFBundleDisplayName"] as? String == "Tirando")
+        #expect(Bundle.main.bundleIdentifier == "local.tabeditor.TabEditor")
+        for folder in ["Downloads", "Desktop", "Documents"] {
+            let reason = info["NS\(folder)FolderUsageDescription"] as? String
+            #expect(reason?.hasPrefix("Tirando saves") == true, "\(folder)")
+        }
+    }
+
     @Test func appIsLinkedToTheEngine() {
         #expect(AppDelegate.engineVersion == "0.1.0")
     }

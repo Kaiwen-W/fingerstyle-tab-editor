@@ -54,7 +54,7 @@ import Testing
     @Test func editMenuUndoesAndRedoes() throws {
         #expect(
             menu.items.map(\.title) == [
-                "Tab Editor", "File", "Edit", "Note", "Technique", "Bar", "Play", "View", "Window",
+                "Tirando", "File", "Edit", "Note", "Technique", "Bar", "Play", "View", "Window",
             ])
         let undo = try item("Edit", "Undo")
         #expect(undo.action == #selector(ScoreViewController.undoEdit(_:)))
@@ -130,9 +130,10 @@ import Testing
 
     @Test func quitIsInTheAppMenu() throws {
         let appMenu = try #require(menu.items.first?.submenu)
-        let quit = try #require(appMenu.items.first { $0.title == "Quit Tab Editor" })
+        let quit = try #require(appMenu.items.first { $0.title == "Quit Tirando" })
         #expect(quit.keyEquivalent == "q")
-        #expect(appMenu.items.prefix(4).map(\.title) == ["About Tab Editor", "", "Settings…", ""])
+        #expect(appMenu.items.contains { $0.title == "Hide Tirando" })
+        #expect(appMenu.items.prefix(4).map(\.title) == ["About Tirando", "", "Settings…", ""])
         let settings = appMenu.items[2]
         #expect(settings.action == #selector(AppDelegate.showSettings(_:)))
         #expect(settings.keyEquivalent == "," && settings.keyEquivalentModifierMask == .command)
