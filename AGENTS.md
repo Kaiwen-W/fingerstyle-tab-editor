@@ -17,6 +17,8 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - The song as the AI assistant reads it: `scripts/tabtool ai-text <file.gp5>`
 - What the assistant's tool calls do to a copy of a song: `scripts/tabtool ai-edit <file.gp5> --calls <calls.json> --out out/x.gp5` (a list of `{"name": "edit_song", "arguments": {…}}`, format in `plans/ai-assistant/tested-prompt.md`)
 - What is different between two versions of a song: `scripts/tabtool changes <before.gp5> <after.gp5>`
+- Ask the AI about a song (goes online with the key in `OPENAI_API_KEY`, or `--local` to LM Studio on this Mac): `scripts/tabtool ask <file.gp5> "Simplify this bar" --bar 17 --out out/x.gp5`
+- Does the AI still edit well (costs money; ask the user before each run and say its limit; again after changing `AssistantPrompt.swift`; its `reminders` only need `--local`): `scripts/ai-check.py --limit 1.00`, or `scripts/ai-check.py --local`; `--again out/ai-check/<folder>` judges saved results anew for free
 - What playback plays, note by note: `scripts/tabtool events <file.gp5>` (`events --bars` for the order of the bars, `events --played` for how the hands play them)
 - What the app's guitar sounds like, as a WAV: `scripts/tabtool sound <file.gp5> --out out/x.wav [--from 30] [--seconds 20]` (needs `SoundBanks/`)
 - The tab as a PNG: `scripts/tabtool render <file.gp5> --out out/ [--width 760] [--dark] [--notation] [--dynamics] [--rhythm under|split|numbers]`

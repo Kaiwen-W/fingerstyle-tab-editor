@@ -93,6 +93,8 @@ Both real songs were used. Each edit figure is 18 runs: thumps, simplify and rin
 | `SongFacts.swift` | Key of the shapes, sounding key, each stored chord's role in the key, bass line. |
 | `SongChanges.swift` | Compares two songs (below). `SongReading.swift` lays each out as sounding notes and matches the bars, `SongChangesFinding.swift` finds the changes, `SongChangesWording.swift` puts them in words. |
 | `AssistantConversation.swift` | The loop: send, run tools on the copy, send results back, at most 10 rounds. Holds the messages. |
+| `AssistantPrompt.swift` | The rules and the two tools, as tested. |
+| `AssistantProblem.swift` | Everything that can go wrong, with its message for the player. |
 | `OpenAIFormat.swift` | Messages to and from the Responses API (`/v1/responses`) as JSON. The only file that knows it, so Claude is one more format file. |
 | `AssistantConnection.swift` | `URLSession` behind a protocol, so tests use saved answers and never go online. |
 
@@ -147,7 +149,7 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | No credit (429, `insufficient_quota`) | "Your OpenAI account has no credit left." |
 | Too many requests, or server trouble | Two quiet retries, then "OpenAI is busy. Try again in a minute." |
 | Local server not running | "LM Studio isn't answering. Open it and start its server." |
-| Local model's context too small | "This song needs about 32,000 tokens of context. Set it higher in LM Studio." |
+| Local model's context too small | "This song needs about 37,000 tokens of context. Set it higher in LM Studio." |
 | Answer cut off, 10 rounds reached, or Stop | The unfinished edit is dropped, and the chat says so. |
 | Tool call that can't be read, an unknown command, or a bar that isn't there | The AI gets the reason and tries again. |
 | The song was edited after the comparison was made | Keep is greyed out: "The song has changed since. Ask again." |
@@ -195,13 +197,13 @@ Covers R4.
 
 ### S9.4 Talking to the AI (engine, command line)
 The whole path without any UI. Covers R1, R9, R10, R12, R13, R14. **From here the project can go online:** the same commit replaces the "Any network use" line under "Out of scope" and risk 10 in the root plan.md with R13.
-- [ ] With saved answers: tool calls are run and answered, at most 10 rounds; Stop ends it at once; every row of the table in §5 gives its message and leaves the song equal.
-- [ ] The key appears in no message, error or log. `tabtool ask` takes it from the environment, never as an argument.
-- [ ] A "this Mac" address other than `localhost`, `127.0.0.1` or `::1` is refused.
-- [ ] Only `OpenAIFormat.swift` contains names from OpenAI's format.
-- [ ] `Package.swift` lists no new dependency.
-- [ ] New `scripts/ai-check.py` (standard library only; refuses to start without a spending limit) repeats the spike's 18 edits and prints a table. **Sol passes ≥ 16 of 18 and Qwen4 ≥ 14.** The simplify check also counts whether the tune and bass were kept.
-- [ ] In a second question to OpenAI, at least 90% of the first message comes from the cache.
+- [x] With saved answers: tool calls are run and answered, at most 10 rounds; Stop ends it at once; every row of the table in §5 gives its message and leaves the song equal.
+- [x] The key appears in no message, error or log. `tabtool ask` takes it from the environment, never as an argument.
+- [x] A "this Mac" address other than `localhost`, `127.0.0.1` or `::1` is refused.
+- [x] Only `OpenAIFormat.swift` contains names from OpenAI's format.
+- [x] `Package.swift` lists no new dependency.
+- [x] New `scripts/ai-check.py` (standard library only; refuses to start without a spending limit) repeats the spike's 18 edits and prints a table. **Sol passes ≥ 16 of 18 and Qwen4 ≥ 14.** The simplify check also counts whether the tune and bass were kept.
+- [x] In a second question to OpenAI, at least 90% of the first message comes from the cache.
 - Tests first: `AssistantConversationTests`
 - Prove: `scripts/test.sh AssistantConversationTests` · `scripts/tabtool ask gp5-examples/soft-spot.gp5 "Simplify this bar" --bar 17 --out out/x.gp5` · `scripts/ai-check.py --limit 1.00` (about $0.30 for the edits in the spike)
 

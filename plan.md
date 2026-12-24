@@ -35,7 +35,7 @@ _Working document. Draft 3, 2026-12-17. Current milestone: see progress.md._
 - Bass, drums, 7-string, editing more than one track (other tracks are kept, not shown).
 - Editing in standard notation.
 - Pinch harmonics and GP5 audio-engine (RSE) settings: kept in the file, not shown or edited.
-- Any network use: accounts, sync, analytics, update checks.
+- Network use other than the AI assistant (M9): accounts, sync, analytics, update checks. The app goes online only to send a message to the assistant or to check a key or model, and only to the company the player chose. With a local model nothing leaves the Mac.
 - iPad, Windows, App Store, notarization, macOS older than 27, Intel Macs.
 - Guitar Pro's name, icons or look.
 
@@ -867,7 +867,7 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 | 7 | macOS updates shift font rendering in snapshots | False test failures | Small tolerance; you re-approve via `scripts/review.sh`; never silently re-recorded. |
 | 8 | You can't review the Swift directly | Bugs slip past review | TDD, readable tool output, screenshots, plain-language summary before each commit. |
 | 9 | Lyrics alignment rule is unclear | Words land under the wrong notes | Rule taken from MuseScore's open-source importer; tests compare against its output. |
-| 10 | Huge or malicious files | Hang or crash | Count limits and mutation tests (S1.7). The app opens local files only; no network. (MuseScore itself crashes on a header-only GP5 file.) |
+| 10 | Huge or malicious files | Hang or crash | Count limits and mutation tests (S1.7). The app opens local files only. It goes online only for the AI assistant, as said under "Out of scope"; the assistant can't reach files or other addresses. (MuseScore itself crashes on a header-only GP5 file.) |
 
 ### S1.0 findings (2026-12-17)
 - **Your files:** soft-spot (GP 5.00, 89 bars, capo 4) and no-punctuation (GP 5.10, 83 bars, capo 1). Each has one 6-string track in standard tuning, 4/4 (plus 2/4), RSE off. Both fit the ~100-bar performance target.

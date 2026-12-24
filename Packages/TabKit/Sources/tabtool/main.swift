@@ -15,7 +15,13 @@ let usage = """
            tabtool ai-edit <file.gp5> --calls <calls.json> --out <out.gp5>
                                                             what the assistant's tool calls do to a copy:
                                                             [{"name": "edit_song", "arguments": {…}}]
-           tabtool changes <before.gp5> <after.gp5>         what is different: in short, then one by one
+           tabtool changes <before.gp5> <after.gp5> [--json]
+                                                            what is different: in short, then one by one
+           tabtool ask <file.gp5> "<question>" [--bar <n> | --bars <a>-<b>] [--out <out.gp5>]
+                          [--model <name>] [--local [<address>]] [--json]
+                                                            ask the AI. GOES ONLINE: sends the song to
+                                                            OpenAI with the key in OPENAI_API_KEY, or with
+                                                            --local to a model server on this Mac only
            tabtool roundtrip <file.gp5> --out <out.gp5>     open, save to <out>, report IDENTICAL or differences
            tabtool roundtrip <file.gp5> --out <out.gp5> --edit
                                                             same, after a fixed set of test edits
@@ -103,7 +109,8 @@ case "ai-text":
     }
 
 case "changes":
-    guard arguments.count == 3 else { fail(usage, code: 2) }
+    let isJSON = arguments.count == 4 && arguments[3] == "--json"
+    guard arguments.count == 3 || isJSON else { fail(usage, code: 2) }
     do {
         let before = try GP5.read(readBytes(path))
         let after = try GP5.read(readBytes(arguments[2]))
@@ -111,9 +118,30 @@ case "changes":
             fail("error: \(path): no six-string guitar track", code: 1)
         }
         let changes = SongChanges(before: before, after: after, track: guitar.trackIndex)
-        print(changes.isEmpty ? "Nothing changed" : changes.words.joined(separator: "\n"))
-        let details = changes.notes.map(\.text) + changes.beats.map(\.text)
-        if !details.isEmpty { print("\nOne by one:\n" + details.joined(separator: "\n")) }
+        if isJSON {
+            print(AskCommand.json(AskCommand.object(changes)))
+        } else {
+            print(changes.isEmpty ? "Nothing changed" : changes.words.joined(separator: "\n"))
+            let details = changes.notes.map(\.text) + changes.beats.map(\.text)
+            if !details.isEmpty { print("\nOne by one:\n" + details.joined(separator: "\n")) }
+        }
+    } catch {
+        fail("error: \(error)", code: 1)
+    }
+
+case "ask":
+    guard let ask = AskCommand(Array(arguments.dropFirst(2))) else { fail(usage, code: 2) }
+    do {
+        let song = try GP5.read(readBytes(path))
+        guard let guitar = SongOverview(song, fileName: "").guitarTracks.first else {
+            fail("error: \(path): no six-string guitar track", code: 1)
+        }
+        if let after = try await ask.run(on: song, track: guitar.trackIndex), let out = ask.out {
+            save(try GP5.write(after), to: out)
+            FileHandle.standardError.write(Data("saved \(out)\n".utf8))
+        }
+    } catch let problem as AssistantProblem {
+        fail(problem.message, code: 1)
     } catch {
         fail("error: \(error)", code: 1)
     }
