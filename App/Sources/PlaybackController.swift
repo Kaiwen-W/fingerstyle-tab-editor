@@ -43,7 +43,8 @@ final class PlaybackController: NSObject {
     var events: PlaybackEvents {
         if let knownEvents { return knownEvents }
         guard let score else { return PlaybackEvents() }
-        let events = PlaybackEvents(song: score.song, track: score.editor.track)
+        let events = PlaybackEvents(
+            song: score.song, track: score.editor.track, swing: practice.swing)
         knownEvents = events
         return events
     }
@@ -51,7 +52,8 @@ final class PlaybackController: NSObject {
     var performance: PlaybackPerformance {
         if let knownPerformance { return knownPerformance }
         guard let score else { return PlaybackPerformance() }
-        let performance = PlaybackPerformance(song: score.song, track: score.editor.track)
+        let performance = PlaybackPerformance(
+            song: score.song, track: score.editor.track, swing: practice.swing)
         knownPerformance = performance
         return performance
     }
@@ -61,7 +63,7 @@ final class PlaybackController: NSObject {
         guard let loop, let score else { return performance }
         if let knownLoop { return knownLoop }
         let performance = PlaybackPerformance(
-            song: score.song, track: score.editor.track, bars: loop)
+            song: score.song, track: score.editor.track, bars: loop, swing: practice.swing)
         knownLoop = performance
         return performance
     }
@@ -274,6 +276,29 @@ final class PlaybackController: NSObject {
         guard
             let seconds = playedEvents.seconds(
                 ofBar: there.bar, tick: there.tick, near: new == nil ? pass : 0)
+        else { return pauseHere() }
+        player.carryOn(with: music, shiftedBy: seconds - now)
+        refresh()
+    }
+
+    /// How strongly swung bars swing: 50 (light) to 100 (as the sign says). Music goes on from the
+    /// same place on the tab.
+    func set(swing: Int) {
+        let swing = min(100, max(50, swing))
+        guard let score, swing != practice.swing else { return showPractice() }
+        refresh()
+        let now = player.position
+        let there = isPlaying ? playedEvents.place(at: now) : nil
+        practice.swing = swing
+        (knownEvents, knownPerformance, knownLoop) = (nil, nil, nil)
+        guard isPlaying, let there else { return showPlace() }
+        if countInEnd != nil {
+            guard let seconds = playedSeconds(of: score.cursor) else { return pauseHere() }
+            return start(at: seconds, countingIn: true)
+        }
+        guard
+            let seconds = playedEvents.seconds(
+                ofBar: there.bar, tick: there.tick, near: loop == nil ? pass : 0)
         else { return pauseHere() }
         player.carryOn(with: music, shiftedBy: seconds - now)
         refresh()

@@ -64,6 +64,8 @@ public struct PlaybackEvents: Equatable, Sendable {
     public private(set) var length: Double = 0
     /// Each played bar's time signature.
     private(set) var signatures: [Signature] = []
+    /// How each bar of the song swings; nil for a straight one, and one that isn't played.
+    private(set) var swings: [Swing?] = []
     /// When each tempo starts, in seconds.
     private var tempoTimes: [Double] = []
 
@@ -74,8 +76,8 @@ public struct PlaybackEvents: Equatable, Sendable {
     public init() {}
 
     /// The whole song, or only `bars` as they stand on the page, without the repeats and jumps in
-    /// them (a loop).
-    public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil) {
+    /// them (a loop). `swing`: how strongly swung bars swing, 50 (light) to 100 (as the sign says).
+    public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil, swing: Int = 100) {
         guard song.tracks.indices.contains(track) else { return }
         order =
             bars.map { bars in Array(song.measureHeaders.indices).filter(bars.contains) }
@@ -85,6 +87,15 @@ public struct PlaybackEvents: Equatable, Sendable {
             return Signature(beat: signature.beatTicks, bar: signature.ticks)
         }
         let lengths = song.measureHeaders.indices.map { Self.barLength($0, in: song) }
+        let played = Set(order)
+        swings = song.measureHeaders.indices.map { bar in
+            guard played.contains(bar), song.tracks[track].measures.indices.contains(bar) else {
+                return nil
+            }
+            return Swing(
+                song.feel(ofBar: bar), voices: song.tracks[track].measures[bar].voices,
+                length: lengths[bar], percent: swing)
+        }
         var starts: [Int] = []
         var end = 0
         for bar in order {
@@ -94,8 +105,9 @@ public struct PlaybackEvents: Equatable, Sendable {
         barStarts = starts.map(Self.crotchets)
         length = Self.crotchets(end)
         notes = Self.notes(
-            of: song.tracks[track], order: order, barStarts: starts, lengths: lengths)
-        tempos = Self.tempos(of: song, order: order, barStarts: starts)
+            of: song.tracks[track], order: order, barStarts: starts, lengths: lengths,
+            swings: swings)
+        tempos = Self.tempos(of: song, order: order, barStarts: starts, swings: swings)
         var seconds = 0.0
         for (index, tempo) in tempos.enumerated() {
             if index > 0 { seconds += tempos[index - 1].seconds(to: tempo.start) }
@@ -148,7 +160,7 @@ public struct PlaybackEvents: Equatable, Sendable {
     }
 
     private static func notes(
-        of track: Track, order: [Int], barStarts: [Int], lengths: [Int]
+        of track: Track, order: [Int], barStarts: [Int], lengths: [Int], swings: [Swing?]
     ) -> [Note] {
         let written = writtenNotes(of: track, lengths: lengths)
         var notes: [(start: Int, note: Note)] = []
@@ -156,7 +168,10 @@ public struct PlaybackEvents: Equatable, Sendable {
         for (bar, barStart) in zip(order, barStarts) {
             for item in written[bar] {
                 let place = VoiceString(voice: item.note.voice, string: item.note.string)
-                let (start, end) = (barStart + item.start, barStart + item.end)
+                func heard(_ place: Int) -> Int {
+                    barStart + (swings[bar]?.heard(place, voice: item.note.voice) ?? place)
+                }
+                let (start, end) = (heard(item.start), heard(item.end))
                 let part = Part(
                     source: item.source, start: crotchets(start), end: crotchets(end))
                 // Coming from another bar than the one written before, what rings may be a
@@ -249,7 +264,9 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// Any track's beat can change the tempo, for the whole song. At one moment the first counts.
     /// Going back returns to the tempo written there; going on past an ending or to the Coda
     /// keeps the one being played.
-    private static func tempos(of song: Song, order: [Int], barStarts: [Int]) -> [Tempo] {
+    private static func tempos(
+        of song: Song, order: [Int], barStarts: [Int], swings: [Swing?]
+    ) -> [Tempo] {
         let isPossible = 1...1000
         var written = song.measureHeaders.indices.map { _ in [Int: Int]() }
         for track in song.tracks {
@@ -281,7 +298,8 @@ public struct PlaybackEvents: Equatable, Sendable {
             var all = changes[bar]
             if bar <= previous, all.first?.key != 0 { all.insert((0, atStart[bar]), at: 0) }
             for (start, tempo) in all where tempo != tempos.last?.bpm {
-                tempos.append(Tempo(start: crotchets(barStart + start), bpm: tempo))
+                let heard = swings[bar]?.heard(start) ?? start
+                tempos.append(Tempo(start: crotchets(barStart + heard), bpm: tempo))
             }
             previous = bar
         }

@@ -35,6 +35,8 @@ public struct BarSettings: Equatable, Sendable {
     /// Crotchets a minute at the bar's start.
     public var tempo: Int
     public var tempoChangesHere: Bool
+    public var feel: Feel
+    public var feelChangesHere: Bool
     public var repeatStarts: Bool
     /// How often the passage is played when a repeat ends here.
     public var repeatTimes: Int?

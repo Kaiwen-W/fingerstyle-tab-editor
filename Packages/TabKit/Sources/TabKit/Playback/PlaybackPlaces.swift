@@ -5,7 +5,7 @@ extension PlaybackEvents {
         public var index: Int
         /// 0-based.
         public var bar: Int
-        /// Ticks from the bar's start (a crotchet is 960).
+        /// Ticks from the bar's start (a crotchet is 960), as written: swing is undone.
         public var tick: Double
     }
 
@@ -15,9 +15,12 @@ extension PlaybackEvents {
         let place = min(length, max(0, crotchets(at: seconds)))
         // Times are sums, so a bar's own start may come out a hair before it.
         let index = max(0, barStarts.firstIndex { $0 > place + 1e-9 } ?? order.count) - 1
+        let bar = order[max(0, index)]
+        let tick = max(0, place - barStarts[max(0, index)]) * 960
+        let parts = Double(BarCheck.parts)
         return Place(
-            index: max(0, index), bar: order[max(0, index)],
-            tick: max(0, place - barStarts[max(0, index)]) * 960)
+            index: max(0, index), bar: bar,
+            tick: swings[bar].map { $0.written(tick * parts) / parts } ?? tick)
     }
 
     /// When a place in a bar is played: of the times it is, the one nearest to `index`, and the
@@ -30,7 +33,12 @@ extension PlaybackEvents {
         let nearest = order.indices.filter { order[$0] == bar }.min {
             (abs($0 - index), -$0) < (abs($1 - index), -$1)
         }
-        return nearest.map { seconds(at: barStarts[$0] + tick / 960) }
+        return nearest.map {
+            let parts = Double(BarCheck.parts)
+            let heard =
+                swings[bar].map { Double($0.heard(Int((tick * parts).rounded()))) / parts } ?? tick
+            return seconds(at: barStarts[$0] + heard / 960)
+        }
     }
 
     /// How long a played bar lasts, in ticks.

@@ -86,10 +86,10 @@ public struct PlaybackPerformance: Equatable, Sendable {
     /// For tests.
     init(sounds: [Sound], hits: [Hit]) { (self.sounds, self.hits) = (sounds, hits) }
 
-    /// The whole song, or only `bars` (a loop).
-    public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil) {
+    /// The whole song, or only `bars` (a loop). `swing`: 50 (light) to 100 (full).
+    public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil, swing: Int = 100) {
         guard song.tracks.indices.contains(track) else { return }
-        events = PlaybackEvents(song: song, track: track, bars: bars)
+        events = PlaybackEvents(song: song, track: track, bars: bars, swing: swing)
         let events = events
         let guitar = song.tracks[track]
         hits = Self.hits(in: guitar, events: events)
@@ -422,11 +422,14 @@ public struct PlaybackPerformance: Equatable, Sendable {
     /// One of each for a moment, whichever voices store it.
     private static func hits(in track: Track, events: PlaybackEvents) -> [Hit] {
         var written: [Int: [(units: Int, kind: Hit.Kind, velocity: Int)]] = [:]
+        // Units are where it is heard: later than written in a swung pair.
         for (bar, measure) in track.measures.enumerated() {
             var found: [(units: Int, kind: Hit.Kind, velocity: Int)] = []
-            for voice in measure.voices {
+            for (number, voice) in measure.voices.enumerated() {
                 var start = 0
                 for beat in voice.beats where beat.status != 0 {
+                    let swing = events.swings.indices.contains(bar) ? events.swings[bar] : nil
+                    let heard = swing?.heard(start, voice: number) ?? start
                     let kinds: [(Hit.Kind, Bool)] = [
                         (.thump, beat.hasThump), (.slap, beat.effects?.slap == 2),
                     ]
@@ -438,11 +441,11 @@ public struct PlaybackPerformance: Equatable, Sendable {
                         ?? PlaybackEvents.velocity(nil)
                     for (kind, isOn) in kinds where isOn {
                         if let same = found.firstIndex(where: {
-                            $0.units == start && $0.kind == kind
+                            $0.units == heard && $0.kind == kind
                         }) {
                             found[same].velocity = max(found[same].velocity, velocity)
                         } else {
-                            found.append((start, kind, velocity))
+                            found.append((heard, kind, velocity))
                         }
                     }
                     start += PlaybackEvents.units(beat)

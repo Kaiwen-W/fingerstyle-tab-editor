@@ -21,6 +21,8 @@ extension NoteEditor {
             keyChangesHere: bar > 0 && key != song.key(ofBar: bar - 1),
             tempo: Int(song.tempo(atStartOf: bar)),
             tempoChangesHere: bar > 0 && !song.tempoChanges(atStartOf: bar).isEmpty,
+            feel: song.feel(ofBar: bar),
+            feelChangesHere: bar > 0 && song.feel(ofBar: bar) != song.feel(ofBar: bar - 1),
             repeatStarts: header.isRepeatOpen, repeatTimes: header.repeatClose.map(Int.init),
             endings: Set((1...8).filter { (header.repeatAlternative ?? 0) & (1 << ($0 - 1)) != 0 }),
             directions: SongDirection.allCases.filter {
@@ -148,6 +150,34 @@ extension NoteEditor {
             if bar == 0 || inEffect[bar - 1] != new { song.measureHeaders[bar].keyChange = new }
             if end < inEffect.count { song.measureHeaders[end].keyChange = inEffect[end] }
             if bar == 0 { song.header.key = new.root }
+        }
+    }
+
+    /// Straight or swung (S8.2, B with 1a): with whole bars selected, those; otherwise from this
+    /// bar as far as asked. Bars that have it already are left as they are stored.
+    public mutating func setFeel(
+        _ feel: Feel, _ reach: FeelReach, at cursor: TabCursor, in selection: TabSelection? = nil
+    ) -> EditOutcome {
+        change("Change Feel", at: cursor) { song, bar in
+            let last = song.measureHeaders.count - 1
+            var bars = bar...bar
+            if let selection, selection.isWholeBars {
+                bars = selection.bars.clamped(to: 0...last)
+            } else {
+                let after = (bar + 1)..<(last + 1)
+                let old = song.feel(ofBar: bar)
+                switch reach {
+                case .untilNextChange:
+                    bars = bar...((after.first { song.feel(ofBar: $0) != old } ?? last + 1) - 1)
+                case .endOfSection:
+                    let next = after.first { song.measureHeaders[$0].marker != nil }
+                    bars = bar...((next ?? last + 1) - 1)
+                case .thisBar: break
+                }
+            }
+            for index in bars where song.feel(ofBar: index) != feel {
+                song.measureHeaders[index].tripletFeel = feel.rawValue
+            }
         }
     }
 

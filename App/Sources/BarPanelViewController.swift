@@ -5,7 +5,7 @@ import TabKit
 /// the field is left. Return and Esc go back to the tab.
 final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     enum Row: CaseIterable {
-        case sectionName, timeSignature, key, tempo, repeats, endings, directions, barLine
+        case sectionName, timeSignature, key, tempo, feel, repeats, endings, directions, barLine
     }
 
     /// What a control asks for.
@@ -14,6 +14,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         case timeSignature(beats: Int, unit: Int)
         case key(sharps: Int, isMinor: Bool)
         case tempo(Int?)
+        case feel(Feel, FeelReach)
         case repeatStart(Bool)
         case repeatEnd(times: Int?)
         case ending(Int, Bool)
@@ -21,6 +22,12 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         case doubleBar(Bool)
         case insertBar(after: Bool)
         case deleteBar
+    }
+
+    /// Whole bars selected on the tab: a feel is then for them. `feel` is nil when they differ.
+    struct SelectedBars: Equatable {
+        var bars: ClosedRange<Int>
+        var feel: Feel?
     }
 
     static let width: CGFloat = 244
@@ -39,6 +46,13 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
     let keyPopUp = BarPanelPopUp()
     let tempoField = NSTextField()
     let tempoNote = BarPanelRow.small("")
+    /// The three signs (S8.2, B).
+    let feelButtons = Dictionary(
+        uniqueKeysWithValues: Feel.allCases.map { ($0, FeelButton($0)) })
+    let feelNote = BarPanelRow.small("")
+    /// How far the next sign that is chosen goes on.
+    let reachPopUp = BarPanelPopUp()
+    let reachLabel = BarPanelRow.small("How far, for the next sign")
     let repeatStartBox = BarPanelButton(
         checkboxWithTitle: "Starts here", target: nil, action: nil)
     let repeatEndBox = BarPanelButton(checkboxWithTitle: "Ends here", target: nil, action: nil)
@@ -74,15 +88,16 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         }
     }
     private(set) var settings: BarSettings?
+    private var selected: SelectedBars?
     private var rows: [Row: BarPanelRow] = [:]
     /// True while a field's text is put back, so leaving it doesn't apply what was typed.
     private var isCancelling = false
 
     // MARK: Showing a bar
 
-    func show(_ settings: BarSettings) {
-        guard settings != self.settings else { return }
-        self.settings = settings
+    func show(_ settings: BarSettings, selected: SelectedBars? = nil) {
+        guard settings != self.settings || selected != self.selected else { return }
+        (self.settings, self.selected) = (settings, selected)
         refresh()
     }
 
@@ -103,6 +118,18 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
             withTag: Self.tag(sharps: settings.keySharps, isMinor: settings.keyIsMinor))
         tempoField.stringValue = "\(settings.tempo)"
         tempoNote.stringValue = note(settings.tempoChangesHere)
+        let feel = selected.map(\.feel) ?? settings.feel
+        for (own, button) in feelButtons { button.state = own == feel ? .on : .off }
+        if let bars = selected?.bars {
+            let (first, last) = (bars.lowerBound + 1, bars.upperBound + 1)
+            feelNote.stringValue =
+                (first == last ? "Bar \(first): " : "Bars \(first) to \(last): ")
+                + (feel?.title.lowercased() ?? "not all the same")
+        } else {
+            feelNote.stringValue = "\(settings.feel.title), \(note(settings.feelChangesHere))"
+        }
+        reachPopUp.isEnabled = selected == nil
+        reachLabel.textColor = selected == nil ? .secondaryLabelColor : .tertiaryLabelColor
         repeatStartBox.state = settings.repeatStarts ? .on : .off
         repeatEndBox.state = settings.repeatTimes != nil ? .on : .off
         timesField.stringValue = "\(settings.repeatTimes ?? 2)"
@@ -135,6 +162,7 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         case .timeSignature: control = beatsField
         case .key: control = keyPopUp
         case .tempo: control = tempoField
+        case .feel: control = feelButtons[settings?.feel ?? .straight] ?? reachPopUp
         case .repeats: control = timesField
         case .endings: control = endingBoxes[0]
         case .directions: control = directionButtons[.segno] ?? directionsButton
@@ -248,6 +276,13 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         refresh()
     }
 
+    @objc private func feelChosen(_ sender: NSButton) {
+        guard let feel = feelButtons.first(where: { $0.value === sender })?.key else { return }
+        let reach = FeelReach(rawValue: reachPopUp.selectedTag()) ?? .untilNextChange
+        _ = send(.feel(feel, reach))
+        refresh()  // pressing the one that is on leaves it on
+    }
+
     @objc private func keyChosen() {
         guard let item = keyPopUp.selectedItem else { return }
         _ = send(.key(sharps: item.tag / 2 - 7, isMinor: item.tag % 2 == 1))
@@ -319,6 +354,15 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         }
         fillKeys()
         buildDirections()
+        for button in feelButtons.values {
+            button.target = self
+            button.action = #selector(feelChosen)
+        }
+        for reach in FeelReach.allCases {
+            reachPopUp.menu?.addItem(withTitle: reach.title, action: nil, keyEquivalent: "").tag =
+                reach.rawValue
+        }
+        reachPopUp.setAccessibilityLabel("How far the feel goes on")
         for button in [
             repeatStartBox, repeatEndBox, doubleBarBox, insertBeforeButton, insertAfterButton,
             deleteButton,
@@ -346,6 +390,12 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
                 [R.line([beatsField, label("/"), unitField, signatureNote])]),
             .key: R("Key signature", keys: "⌘K", [keyPopUp]),
             .tempo: R("Tempo", keys: "⇧⌘T", [R.line([label("♩ ="), tempoField, tempoNote])]),
+            .feel: R(
+                "Feel", keys: "",
+                [
+                    R.line(Feel.allCases.compactMap { feelButtons[$0] }, spacing: 5), feelNote,
+                    reachLabel, reachPopUp,
+                ]),
             .repeats: R(
                 "Repeat", keys: "⌘[  ⌘]  ⇧⌘]",
                 [repeatStartBox, R.line([repeatEndBox, timesField, label("times")])]),
@@ -354,6 +404,8 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
             .barLine: R("Bar line", keys: "⇧⌘D", [doubleBarBox]),
         ]
         connect(keyPopUp, to: .key)
+        for button in feelButtons.values { connect(button, to: .feel) }
+        connect(reachPopUp, to: .feel)
         for box in [repeatStartBox, repeatEndBox] { connect(box, to: .repeats) }
         for box in endingBoxes { connect(box, to: .endings) }
         for button in [directionsButton] + directionButtons.values {
@@ -373,9 +425,9 @@ final class BarPanelViewController: NSViewController, NSTextFieldDelegate {
         let common = Self.commonDirections.joined().compactMap { directionButtons[$0] }
         let order: [NSView] =
             [
-                nameField, beatsField, unitField, keyPopUp, tempoField, repeatStartBox,
-                repeatEndBox, timesField,
-            ]
+                nameField, beatsField, unitField, keyPopUp, tempoField,
+            ] + Feel.allCases.compactMap { feelButtons[$0] }
+            + [reachPopUp, repeatStartBox, repeatEndBox, timesField]
             + endingBoxes + [directionsButton] + common
             + [moreDirections, doubleBarBox, insertBeforeButton, insertAfterButton, deleteButton]
         for (view, next) in zip(order, order.dropFirst() + [nameField]) {

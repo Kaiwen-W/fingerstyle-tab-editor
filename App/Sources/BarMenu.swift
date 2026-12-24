@@ -29,6 +29,7 @@ enum BarMenu {
         add("Time Signature…", #selector(Score.editTimeSignature(_:)), "t")
         add("Key Signature…", #selector(Score.editKey(_:)), "k")
         add("Tempo…", #selector(Score.editTempo(_:)), "t", [.shift, .command])
+        add("Feel…", #selector(Score.editFeel(_:)))
         menu.addItem(.separator())
         add("Repeat Start", #selector(Score.toggleRepeatStart(_:)), "[")
         add("Repeat End", #selector(Score.toggleRepeatEnd(_:)), "]")
@@ -79,10 +80,18 @@ extension ScoreViewController {
     @objc func editTimeSignature(_ sender: Any?) { openBarSetting(.timeSignature) }
     @objc func editKey(_ sender: Any?) { openBarSetting(.key) }
     @objc func editTempo(_ sender: Any?) { openBarSetting(.tempo) }
+    @objc func editFeel(_ sender: Any?) { openBarSetting(.feel) }
     @objc func editRepeatCount(_ sender: Any?) { openBarSetting(.repeats) }
     @objc func editEndings(_ sender: Any?) { openBarSetting(.endings) }
     @objc func editDirections(_ sender: Any?) { openBarSetting(.directions) }
     @objc func toggleBarPanel(_ sender: Any?) { onToggleBarPanel?() }
+
+    /// The whole bars that are selected, and their feel when it is the same in all.
+    var selectedFeel: BarPanelViewController.SelectedBars? {
+        guard let selection, selection.isWholeBars else { return nil }
+        let feels = Set(selection.bars.map(song.feel(ofBar:)))
+        return .init(bars: selection.bars, feel: feels.count == 1 ? feels.first : nil)
+    }
 
     /// The keys of the Bar menu (plan.md §5, S3.5). Returns false for any other key.
     func handleBarKey(_ key: KeyStroke) -> Bool {
@@ -118,6 +127,7 @@ extension ScoreViewController {
 
     /// Makes an edit asked for in the bar panel; false when it was refused.
     func edit(_ request: BarPanelViewController.Edit) -> Bool {
+        let selected = selection
         let outcome =
             switch request {
             case .sectionName(let name): editor.setSectionName(name, at: cursor)
@@ -126,6 +136,8 @@ extension ScoreViewController {
             case .key(let sharps, let isMinor):
                 editor.setKey(sharps: sharps, isMinor: isMinor, at: cursor)
             case .tempo(let tempo): editor.setTempo(tempo, at: cursor)
+            case .feel(let feel, let reach):
+                editor.setFeel(feel, reach, at: cursor, in: selection)
             case .repeatStart(let isOn): editor.setRepeatStart(isOn, at: cursor)
             case .repeatEnd(let times): editor.setRepeatEnd(times: times, at: cursor)
             case .ending(let number, let isOn): editor.setEnding(number, isOn, at: cursor)
@@ -136,6 +148,8 @@ extension ScoreViewController {
             case .deleteBar: editor.deleteBar(at: cursor)
             }
         edit(outcome)
+        // The bars stay selected, so another feel can be tried on them.
+        if case .feel = request, outcome.changed, let selected { select(selected) }
         return outcome.changed || outcome.message == nil
     }
 
@@ -152,7 +166,7 @@ extension ScoreViewController {
             item.title = isBarPanelOpen?() == true ? "Hide Bar Panel" : "Show Bar Panel"
         case #selector(insertBarAfter(_:)), #selector(insertBarBefore(_:)),
             #selector(editSectionName(_:)), #selector(editTimeSignature(_:)),
-            #selector(editKey(_:)), #selector(editTempo(_:)),
+            #selector(editKey(_:)), #selector(editTempo(_:)), #selector(editFeel(_:)),
             #selector(editRepeatCount(_:)), #selector(editEndings(_:)),
             #selector(editDirections(_:)):
             break

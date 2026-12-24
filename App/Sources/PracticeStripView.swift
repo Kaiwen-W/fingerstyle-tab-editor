@@ -12,10 +12,13 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
         var bars = 1...1
         var isMetronomeOn = false
         var countsIn = false
+        /// How strongly it swings, in percent; nil in a song without swing.
+        var swing: Int?
     }
 
     let speedSlider = NSSlider(
         value: 100, minValue: 25, maxValue: 150, target: nil, action: nil)
+    let swingSlider = NSSlider(value: 100, minValue: 50, maxValue: 100, target: nil, action: nil)
     let percentField = NSTextField()
     let bpmField = NSTextField()
     let normalButton = NSButton(title: "Normal", target: nil, action: nil)
@@ -25,11 +28,15 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
     let metronomeBox = NSButton(checkboxWithTitle: "Metronome", target: nil, action: nil)
     let countInBox = NSButton(checkboxWithTitle: "Count-in", target: nil, action: nil)
     private let tempoLabel = NSTextField(labelWithString: "Tempo")
+    private let swingLabel = NSTextField(labelWithString: "Swing")
+    private let lightLabel = NSTextField(labelWithString: "light")
+    private let fullLabel = NSTextField(labelWithString: "full")
     private let percentLabel = NSTextField(labelWithString: "%")
     private let bpmLabel = NSTextField(labelWithString: "♩ =")
     private let toLabel = NSTextField(labelWithString: "to")
 
     var onSpeed: ((Double) -> Void)?
+    var onSwing: ((Int) -> Void)?
     var onBpm: ((Double) -> Void)?
     var onLoop: ((Bool) -> Void)?
     var onFirstBar: ((Int) -> Void)?
@@ -40,7 +47,13 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
     var onLeave: (() -> Void)?
 
     var state = State() {
-        didSet { if state != oldValue { show(includingEdited: false) } }
+        didSet {
+            guard state != oldValue else { return }
+            show(includingEdited: false)
+            guard (state.swing == nil) != (oldValue.swing == nil) else { return }
+            needsLayout = true
+            superview?.needsLayout = true  // it may need another row
+        }
     }
     private var separators: [CGFloat] = []
     /// Of the loop's box with each of its names.
@@ -49,7 +62,9 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
     override init(frame: NSRect) {
         super.init(frame: frame)
         let small = NSFont.systemFont(ofSize: 12)
-        for label in [tempoLabel, percentLabel, bpmLabel, toLabel] { label.font = small }
+        for label in [
+            tempoLabel, swingLabel, lightLabel, fullLabel, percentLabel, bpmLabel, toLabel,
+        ] { label.font = small }
         for field in fields {
             field.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
             field.controlSize = .small
@@ -65,7 +80,8 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
             button.font = small
             button.controlSize = .small
         }
-        for control in [speedSlider, normalButton, loopBox, metronomeBox, countInBox] as [NSControl]
+        for control in [speedSlider, swingSlider, normalButton, loopBox, metronomeBox, countInBox]
+            as [NSControl]
         {
             control.refusesFirstResponder = true  // the tab keeps the keyboard
             control.target = self
@@ -75,6 +91,9 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
         loopWidths.short = loopBox.fittingSize.width.rounded(.up)
         speedSlider.controlSize = .small
         speedSlider.action = #selector(slid)
+        swingSlider.controlSize = .small
+        swingSlider.action = #selector(swingSlid)
+        for label in [lightLabel, fullLabel] { label.textColor = .secondaryLabelColor }
         normalButton.bezelStyle = .rounded
         normalButton.action = #selector(normalPressed)
         loopBox.action = #selector(loopPressed)
@@ -89,13 +108,15 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
         toField.toolTip = "The loop's last bar"
         metronomeBox.toolTip = "Click on every beat (⌥M)"
         countInBox.toolTip = "One bar of clicks when you press play (⌥C)"
+        swingSlider.toolTip = "How strongly swung bars swing; full is as the sign says"
+        swingSlider.setAccessibilityLabel("Swing, from light to full")
         speedSlider.setAccessibilityLabel("Tempo in percent")
         for (field, name) in zip(
             fields, ["Tempo in percent", "Tempo in bpm", "Loop from bar", "Loop to bar"])
         {
             field.setAccessibilityLabel(name)
         }
-        for view in groups.flatMap(\.self) { addSubview(view) }
+        for view in allGroups.flatMap(\.self) { addSubview(view) }
         setAccessibilityRole(.group)
         setAccessibilityLabel("Practice controls")
         show(includingEdited: true)
@@ -123,6 +144,7 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
             if field.stringValue != text { field.stringValue = text }
         }
         speedSlider.doubleValue = state.speed * 100
+        swingSlider.doubleValue = Double(state.swing ?? 100)
         normalButton.isEnabled = state.speed != 1
         loopBox.state = state.isLooping ? .on : .off
         metronomeBox.state = state.isMetronomeOn ? .on : .off
@@ -134,6 +156,9 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
     // MARK: Using it
 
     @objc private func slid() { onSpeed?((speedSlider.doubleValue / 5).rounded() / 20) }
+    @objc private func swingSlid() {
+        onSwing?(Int((swingSlider.doubleValue / 10).rounded()) * 10)
+    }
     @objc private func normalPressed() { onSpeed?(1) }
     @objc private func loopPressed() { onLoop?(loopBox.state == .on) }
     @objc private func metronomePressed() { onMetronome?(metronomeBox.state == .on) }
@@ -188,13 +213,19 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
         static let least = Size(isFull: false, isShort: true, field: 34, slider: 60, gap: 8)
     }
 
-    /// Tempo, loop, clicks.
+    /// Those shown: swing only in a song that has it.
     private var groups: [[NSView]] {
+        allGroups.filter { state.swing != nil || $0.first !== swingLabel }
+    }
+
+    /// Tempo, swing, loop, clicks.
+    private var allGroups: [[NSView]] {
         [
             [
                 tempoLabel, speedSlider, percentField, percentLabel, bpmLabel, bpmField,
                 normalButton,
             ],
+            [swingLabel, lightLabel, swingSlider, fullLabel],
             [loopBox, fromField, toLabel, toField], [metronomeBox, countInBox],
         ]
     }
@@ -202,9 +233,10 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
     private func pieces(of group: Int, _ size: Size) -> [(view: NSView, width: CGFloat)] {
         groups[group].compactMap { view in
             switch view {
-            case tempoLabel, normalButton:
+            case tempoLabel, normalButton, lightLabel, fullLabel:
                 size.isFull ? (view, view.fittingSize.width.rounded(.up)) : nil
             case speedSlider: (view, size.slider)
+            case swingSlider: (view, (size.slider * 0.7).rounded())
             case loopBox: (view, size.isShort ? loopWidths.short : loopWidths.long)
             case is NSTextField where fields.contains { $0 === view }: (view, size.field)
             // A little more room before the next box.
@@ -252,6 +284,10 @@ final class PracticeStripView: NSView, NSTextFieldDelegate {
         let size =
             Size.all.first { size in rows.allSatisfy { width(of: $0, size) <= bounds.width } }
             ?? .least
+        for view in [swingLabel, swingSlider] { view.isHidden = state.swing == nil }
+        for view in [lightLabel, fullLabel] {
+            view.isHidden = state.swing == nil || !size.isFull
+        }
         tempoLabel.isHidden = !size.isFull
         normalButton.isHidden = !size.isFull
         loopBox.title = size.isShort ? "Loop" : "Loop bar"

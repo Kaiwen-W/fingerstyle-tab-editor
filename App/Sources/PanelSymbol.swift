@@ -178,6 +178,7 @@ extension BarPanelViewController.Row {
         case .timeSignature: "Time signature"
         case .key: "Key signature"
         case .tempo: "Tempo"
+        case .feel: "Feel"
         case .repeats: "Repeat"
         case .endings: "Ending"
         case .directions: "Directions"
@@ -191,6 +192,7 @@ extension BarPanelViewController.Row {
         case .timeSignature: "⌘T"
         case .key: "⌘K"
         case .tempo: "⇧⌘T"
+        case .feel: ""
         case .repeats: "⇧⌘]"
         case .endings: "⌘E"
         case .directions: "⌘D"
@@ -208,6 +210,11 @@ extension BarPanelViewController.Row {
                 ]
             case .key: [.text("♯", size: 13, x: 7, y: 12), .text("♭", size: 13, x: 15, y: 13)]
             case .tempo: [.text("♩=", size: 12, x: 11, y: 12)]
+            case .feel:
+                [
+                    .dot(5, 12.5, 2), .dot(12, 12.5, 2),
+                    .line("M 6.5 12 L 6.5 4 L 13.5 4 L 13.5 12"), .text("3", size: 9, x: 19, y: 8),
+                ]
             case .repeats:
                 [
                     .dot(7, 6, 1.4), .dot(7, 10, 1.4),

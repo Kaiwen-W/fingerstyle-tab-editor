@@ -69,7 +69,8 @@ import Testing
         #expect(
             menu.items.map(\.title) == [
                 "Insert Bar After", "Insert Bar Before", "Delete Bar", "", "Bar Text…",
-                "Time Signature…", "Key Signature…", "Tempo…", "", "Repeat Start", "Repeat End",
+                "Time Signature…", "Key Signature…", "Tempo…", "Feel…", "", "Repeat Start",
+                "Repeat End",
                 "Repeat End with Count…", "1st/2nd Ending…", "", "Directions…", "Double Bar", "",
                 "Show Bar Panel",
             ])

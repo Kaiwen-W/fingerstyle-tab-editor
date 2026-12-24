@@ -26,7 +26,7 @@ extension BarPanelControl {
     }
 }
 
-final class BarPanelButton: NSButton, BarPanelControl {
+class BarPanelButton: NSButton, BarPanelControl {
     var onFocus: ((Bool) -> Void)?
     var onLeave: (() -> Void)?
     var onDigit: ((Int) -> Void)?
@@ -118,11 +118,11 @@ final class BarPanelRow: NSView {
         return label
     }
 
-    static func line(_ views: [NSView]) -> NSStackView {
+    static func line(_ views: [NSView], spacing: CGFloat = 6) -> NSStackView {
         let line = NSStackView(views: views)
         line.orientation = .horizontal
         line.alignment = .firstBaseline
-        line.spacing = 6
+        line.spacing = spacing
         return line
     }
 

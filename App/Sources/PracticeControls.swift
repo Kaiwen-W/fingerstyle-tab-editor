@@ -12,6 +12,8 @@ struct Practice {
     var isLooping = false
     var isMetronomeOn = false
     var countsIn = false
+    /// 50 is light, 100 full: as the sign says (S8.2).
+    var swing = 100
 
     var loop: ClosedRange<Int>? { isLooping ? bars : nil }
     var isOn: Bool { speed != 1 || loop != nil || isMetronomeOn || countsIn }
@@ -121,11 +123,12 @@ extension PlaybackController {
     func showPractice() {
         guard let score else { return }
         let bars = loopBarsShown
+        let swings = score.song.hasSwing
         score.practiceStrip.state = PracticeStripView.State(
             speed: speed, bpm: bpmHere, isLooping: loop != nil,
             bars: (bars.lowerBound + 1)...(bars.upperBound + 1), isMetronomeOn: isMetronomeOn,
-            countsIn: practice.countsIn)
-        score.playBar.isPracticing = practice.isOn
+            countsIn: practice.countsIn, swing: swings ? practice.swing : nil)
+        score.playBar.isPracticing = practice.isOn || (swings && practice.swing != 100)
     }
 
     /// The brackets and tint on the tab, and the part of the song line.

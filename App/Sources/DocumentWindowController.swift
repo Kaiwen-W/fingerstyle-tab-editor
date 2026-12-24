@@ -305,7 +305,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive,
             asking: score.waitingHand)
         if let settings = score.editor.barSettings(at: score.cursor.bar) {
-            barPanel.show(settings)
+            barPanel.show(settings, selected: score.selectedFeel)
         }
     }
 

@@ -294,3 +294,10 @@ _Last updated: 2026-12-24_
 - The status bar says "Loudness …" after the fret, so older tests that compare its exact text now include it (still exact; Soft Spot's levels read with PyGuitarPro): `CursorTests`, `TechniqueEditingTests`, `ThumpTests`, `RightHandEditingTests`, `CursorViewTests`, `EditingViewTests`, `ThumpViewTests`, `TechniquePanelTests`.
 - Checked: app 346 tests pass; engine 681 tests pass (new pictures `dynamics`, `dynamics-dark`, `dynamics-staff`); lint, reference files, writer check and release speed tests pass. Pictures: `out/s81/app/`, `out/s75/settings-*`, `out/s38/right-*`.
 - Full check: `out/s81/check.log`. Not pushed or installed. Next: S8.2 (swing), ask first.
+
+### S8.2 — Swing (done 2026-12-24)
+- The user chose B, 1a 2b (plan.md S8.2). Engine: `Feel.swift` (`Feel`, `FeelReach`), `NoteEditor.setFeel` in `StructureEditing.swift`, `PlaybackSwing.swift` (`Swing.heard/written`), `swing:` on `PlaybackEvents` and `PlaybackPerformance`, `FeelSign` in TabRender. App: `FeelButton.swift`, the Feel row in `BarPanelViewController`, Bar › Feel…, `Practice.swing`, the slider in `PracticeStripView` (only in a song with swing).
+- `PlaybackEvents` times are as heard; `Place.tick` and `seconds(ofBar:tick:)` are as written, so the cursor, loops and clicks on the tab stay right.
+- An older test changed: `BarPanelTests.theBarMenuListsEverythingWithItsKey` lists the new Feel… item.
+- Pictures: `out/s82/app-*.png`. Clips for the user in `out/s82/sound/` as .wav (VS Code can't play .m4a). `out/s82/spike` is throwaway.
+- Next: S8.3 (extra hits), ask first. S8.1 and S8.2 are not pushed or installed.

@@ -238,7 +238,7 @@ public enum TabDrawing {
 
     /// Triplet feel, as printed above swung music: two eighths = a triplet's quarter and eighth
     /// (two sixteenths = eighth and sixteenth), or two eighths = two eighths where it stops.
-    private static func drawSwing(
+    static func drawSwing(
         _ kind: TabLayout.Marks.Symbol.Kind, in frame: CGRect, fonts: TabFonts, color: CGColor,
         context: CGContext
     ) {

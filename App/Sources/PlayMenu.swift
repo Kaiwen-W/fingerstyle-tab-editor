@@ -66,6 +66,7 @@ extension ScoreViewController {
         scoreView.onLoopDrag = { [weak self] in self?.playback.set(loop: $0) }
         let strip = practiceStrip
         strip.onSpeed = { [weak self] in self?.playback.set(speed: $0) }
+        strip.onSwing = { [weak self] in self?.playback.set(swing: $0) }
         strip.onBpm = { [weak self] in self?.playback.set(bpm: $0) }
         strip.onLoop = { [weak self] isOn in
             guard let self else { return }

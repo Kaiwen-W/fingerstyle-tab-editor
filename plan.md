@@ -829,9 +829,17 @@ The app draws its own window into a PNG and quits. No Screen Recording permissio
 - Tests first: `DynamicsTests` (layout, editing, event velocity); in the app `DynamicsViewTests`, `SettingsWindowTests`.
 - Prove: `scripts/test.sh DynamicsTests` · `scripts/test-app.sh` · `scripts/tabtool render <file.gp5> --out out/ --rhythm split --dynamics`
 
-**S8.2 Swing / triplet feel:** shown, set per bar, applied in playback timing.
-- Tests first: `SwingTests` (editing, event times).
-- Prove: `scripts/test.sh SwingTests`
+**S8.2 Swing / triplet feel**
+- Your choices (2026-12-24) from `out/s82/swing-designs.html` (made by Sonnet; https://claude.ai/artifact/Wk5dGsbFCP9fs9Ywd1wbs9): **B, 1a 2b**:
+  - B: a Feel row in the Bar panel, after Tempo: three buttons showing the signs (straight, swung quavers, swung semiquavers) and a "How far" list: Until the next change / To the end of the section / This bar only
+  - 1a: with bars selected, only those bars change, and How far is greyed out
+  - 2b: a Swing slider in the practice controls, light to full; full to start with; for listening only, never saved
+- The signs on the tab are S2.5's. The file stores a feel for every bar: 0 straight, 1 swung quavers, 2 swung semiquavers.
+- What is heard: the first of a pair is twice as long as the second at full (the second starts 67% into the pair), 58% at light. Shorter notes inside a pair move in proportion. Melody and thumb swing together. The metronome, bars and tempo stay where they were.
+- Triplets are played as written. One across the whole pair leaves the other voice swinging, so the thumb meets its last note; one inside half a pair makes that whole pair straight in both voices, so they stay in step. A pair the bar cuts short (3/8) is straight.
+- Settled while planning: How far is for the next sign you choose, and starts at Until the next change; Bar › Feel… opens the panel there; the slider is shown only when the song has swung bars, so the practice controls keep to one row; the cursor and clicks on the tab use the written place, not the heard one.
+- Tests first: `SwingTests` (editing, event times, places); in the app `SwingViewTests`, `BarPanelTests`.
+- Prove: `scripts/test.sh SwingTests` · `scripts/test-app.sh` · `scripts/tabtool events <file.gp5>`
 
 **S8.3 Extra hits:** knock, golpe, thumb slap and nail snare get codes (open question 3), symbols, shortcuts and percussion sounds.
 - Tests first: `PercussiveHitTests` (same shape as `ThumpTests`).
