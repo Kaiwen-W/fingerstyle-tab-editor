@@ -86,6 +86,9 @@ final class AssistantSetting {
 
     var hasKey: Bool { keys.hasKey }
 
+    /// For the question being sent.
+    func key() async throws -> String { try await keys.read() }
+
     func saveKey(_ key: String) throws {
         try keys.save(key)
         tell()

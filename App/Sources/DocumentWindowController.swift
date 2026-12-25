@@ -14,11 +14,13 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     let sidePanel: SidePanelViewController
     private let split = NSSplitViewController()
     private let panelItem: NSSplitViewItem
-    /// How wide the panel was last, so it opens as it was.
+    /// How wide the panel was last, so it opens as it was. Ask needs more room than the others.
     private var panelWidth = BarPanelViewController.width
+    private var askWidth = AskPanelViewController.width
     var isPanelOpen: Bool { !panelItem.isCollapsed }
     var isBarPanelOpen: Bool { isPanelOpen && sidePanel.tab == .bar }
-    var isTechniquePanelOpen: Bool { isPanelOpen && sidePanel.tab != .bar }
+    var isTechniquePanelOpen: Bool { isPanelOpen && sidePanel.tab == sidePanel.handTab }
+    var isAskOpen: Bool { isPanelOpen && sidePanel.tab == .ask }
     /// For the window title (note edits don't change it).
     let header: SongHeader
     private let rhythmSetting: RhythmSetting
@@ -41,7 +43,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     init(
         song: Song, overview: SongOverview, fileName: String,
         rhythm: RhythmSetting = .shared, techniques: TechniqueSetting = .shared,
-        barLengths: BarLengthSetting = .shared, exports: ExportSetting = .shared
+        barLengths: BarLengthSetting = .shared, exports: ExportSetting = .shared,
+        assistant: AssistantSession? = nil
     ) {
         exportSetting = exports
         header = song.header
@@ -60,7 +63,8 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         split.addSplitViewItem(scoreItem)
         // Its edge can be dragged; past its narrowest it closes. The tab gives it the room, and
         // takes up a bigger or smaller window.
-        sidePanel = SidePanelViewController(bar: barPanel)
+        sidePanel = SidePanelViewController(
+            bar: barPanel, ask: AskPanelViewController(session: assistant ?? AssistantSession()))
         panelItem = NSSplitViewItem(viewController: sidePanel)
         panelItem.minimumThickness = SidePanelViewController.narrowest
         panelItem.maximumThickness = SidePanelViewController.widest
@@ -164,6 +168,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     @objc private func windowWillClose(_ notification: Notification) {
         score.playback.stop()
+        sidePanel.ask.session.close()
         closeExportBox()
     }
 
@@ -183,8 +188,20 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         }
         barPanel.onLeave = { [weak self] in self?.focusTab() }
         barPanel.onKey = { [weak self] key in self?.score.handleBarPanelKey(key) ?? false }
+        score.onAsk = { [weak self] in self?.showAsk(nil) }
+        let ask = sidePanel.ask
+        ask.context = { [weak score] in
+            guard let score else { return nil }
+            return .init(song: score.song, track: score.editor.track, place: score.placeToAskAbout)
+        }
+        ask.onLeave = { [weak self] in self?.focusTab() }
+        ask.onOpenSettings = {
+            (NSApp.delegate as? AppDelegate)?.openSettings(at: .ai)
+        }
         barPanel.onClose = { [weak self] in self?.showPanel(false) }
-        sidePanel.onTab = { [weak self] tab in self?.turnPanel(to: tab) }
+        sidePanel.onTab = { [weak self] tab in
+            if tab == .ask { self?.showAsk(nil) } else { self?.turnPanel(to: tab) }
+        }
         sidePanel.onOpenRow = { [weak self] row in self?.openBarPanel(at: row) }
         let techniques = sidePanel.techniques
         // Words being written are saved first, as Done does.
@@ -227,15 +244,41 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         showPanel(!isShowing)
     }
 
+    /// View › Ask About This Song (⌘J).
+    @objc func showAsk(_ sender: Any?) {
+        guard score.finishLyrics() else { return }
+        turnPanel(to: .ask)
+        showPanel(true)
+        if sidePanel.view.frame.width < SidePanelViewController.narrowestAsk {
+            setPanelWidth(AskPanelViewController.width)
+        }
+        window?.layoutIfNeeded()
+        sidePanel.ask.focus()
+    }
+
     /// The toolbar's button: the panel as it was last.
     @objc func toggleSidePanel(_ sender: Any?) {
         showPanel(!isPanelOpen)
     }
 
     private func turnPanel(to tab: SidePanelViewController.Tab) {
-        if tab != sidePanel.tab, barPanel.focusedRow != nil { focusTab() }
+        guard tab != sidePanel.tab else { return refreshPanel() }
+        if barPanel.focusedRow != nil || hasKeyboardInAsk { focusTab() }
+        let isAskChange = tab == .ask || sidePanel.tab == .ask
         sidePanel.tab = tab
+        if isAskChange { setPanelWidth(lastWidth) }
         refreshPanel()
+    }
+
+    /// The tab's own, but wide enough to ask.
+    private var lastWidth: CGFloat {
+        guard sidePanel.tab == .ask else { return panelWidth }
+        return askWidth < SidePanelViewController.narrowestAsk
+            ? AskPanelViewController.width : askWidth
+    }
+
+    private var hasKeyboardInAsk: Bool {
+        (window?.firstResponder as? NSView)?.isDescendant(of: sidePanel.ask.view) == true
     }
 
     /// Gives the panel this width, as dragging its edge does.
@@ -251,7 +294,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     @objc private func panelResized(_ notification: Notification) {
         if isPanelOpen {
             let width = sidePanel.view.frame.width
-            if width >= SidePanelViewController.narrowest { panelWidth = width }
+            guard width >= SidePanelViewController.narrowest else { return }
+            if sidePanel.tab == .ask { askWidth = width } else { panelWidth = width }
+            // Too narrow for the question box.
+            if width < SidePanelViewController.narrowestAsk, hasKeyboardInAsk { focusTab() }
         } else if hasToolbarSeparator {
             // Not in the middle of the split view's own layout.
             Task { @MainActor [weak self] in
@@ -269,7 +315,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
     private func showPanel(_ isShown: Bool) {
         guard isShown != isPanelOpen else { return }
         if !isShown { focusTab() }
-        let width = panelWidth
+        let width = lastWidth
         panelItem.isCollapsed = !isShown
         showToolbarSeparator(isShown)
         window?.layoutIfNeeded()
@@ -304,6 +350,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             dynamic: score.editor.dynamic(at: score.cursor),
             title: score.cursorMap.noteTitle(score.cursor), isActive: score.scoreView.isActive,
             asking: score.waitingHand)
+        if sidePanel.tab == .ask { sidePanel.ask.show(score.placeToAskAbout) }
         if let settings = score.editor.barSettings(at: score.cursor.bar) {
             barPanel.show(settings, selected: score.selectedFeel)
         }
@@ -541,7 +588,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             item.isBordered = true
             item.target = self
             item.action = #selector(toggleSidePanel(_:))
-            item.label = "Techniques and Bar Settings"
+            item.label = "Techniques, Bar Settings and Ask"
         default:
             return nil
         }

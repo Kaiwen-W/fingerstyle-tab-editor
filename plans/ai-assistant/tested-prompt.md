@@ -65,6 +65,8 @@ Chords, with their place in G major: bar 1 G (I); bar 2 Gadd9 (I), Bm/F# (iii wi
 Bass line: G F# E D C, down the scale one step at a time.
 ```
 
+Built in S9.6 (`SongFacts.swift`). It says "according to the file" after the key, and "going up and down" after a bass line that turns. Local models also get reminders about answering questions.
+
 ## A bar of the song's text
 
 ```text

@@ -1,0 +1,28 @@
+{
+  "provider": "thisMac",
+  "model": "qwen/qwen4-35b-a3b",
+  "asks": [
+    {
+      "question": "Why is this chord progression used?",
+      "body": {
+        "status": "completed",
+        "output": [
+          {
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "It's in G major shapes, and the bass is what pulls you along: it walks down the scale one step at a time, **G, F♯, E, D, C**.\n\nWith the capo on 4, it all sounds in B major."
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 21000,
+          "output_tokens": 400
+        }
+      }
+    }
+  ]
+}

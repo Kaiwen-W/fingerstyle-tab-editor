@@ -204,4 +204,13 @@ import Testing
             try LaunchOptions.parse(["TabEditor", "--open"])
         }
     }
+
+    @Test func askTakesAFileOfSavedAnswers() throws {
+        let options = try LaunchOptions.parse(["TabEditor", "--new", "--ask", "/tmp/a.json"])
+        #expect(options.askURL?.path == "/tmp/a.json")
+        #expect(try LaunchOptions.parse(["TabEditor", "--new"]).askURL == nil)
+        #expect(throws: LaunchOptions.ParseError.missingValue("--ask")) {
+            try LaunchOptions.parse(["TabEditor", "--ask"])
+        }
+    }
 }

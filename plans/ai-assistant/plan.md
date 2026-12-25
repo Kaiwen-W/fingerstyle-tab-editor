@@ -1,6 +1,6 @@
 # M9 — AI assistant: plan
 
-_Approved by the user on 2026-12-24. Written from a planning session with experiments. Slices follow the root [plan.md](../../plan.md) (§3, "Definition of done") and [AGENTS.md](../../AGENTS.md). The tested prompt and tools are in [tested-prompt.md](tested-prompt.md). The spike's throwaway code is in `out/spike-ai-assistant` (branch `spike/ai-assistant`, never committed) until the user has it deleted: read it for reference, don't copy it in._
+_Approved by the user on 2026-12-24. Written from a planning session with experiments. Slices follow the root [plan.md](../../plan.md) (§3, "Definition of done") and [AGENTS.md](../../AGENTS.md). The tested prompt and tools are in [tested-prompt.md](tested-prompt.md). The spike's throwaway code was never committed. It was deleted on 2026-12-25, as the user asked._
 
 ## 1. Goal
 
@@ -123,18 +123,18 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | `AssistantSetting.swift` | Provider, model for each provider, local address. Same pattern as `ExportSetting.swift`; stored in `AppSettings.store`. |
 | `KeyStore.swift` | The key in the Keychain, behind a protocol. Tests use one in memory (the switch in `AppSettings.swift`). |
 | `AssistantSettingsViewController.swift` | Settings › AI: who answers, the key or address, Check, and the model. |
-| `AssistantSession.swift` | One for each song window: the conversation, the proposals, the lock. |
-| `AskPanelViewController.swift` | The chat: a fourth tab, **Ask**, in `SidePanelViewController.swift` (Left \| Right \| Bar \| Ask). |
+| `AssistantSession.swift` | One for each song window: the questions and answers, the tokens, and from S9.7 the proposals and the lock. |
+| `AskPanelViewController.swift` | The chat, with `AskExchangeView.swift` (a question and its answer), `QuestionBox.swift` and `AnswerText.swift` (the answer's bold and lists; links are dropped). A fourth tab, **Ask**, in `SidePanelViewController.swift` (Left \| Right \| Bar \| Ask). |
 | `ComparisonViewController.swift` | The comparison, in the song area. Plays through `SoundPlaying` with `PlaybackPerformance(song:track:bars:)`. |
 
 - **Settings:** two pages in `SettingsWindowController.swift`, Tab (what was there) and AI (design B, picked 2026-12-24). The list of models comes from `AssistantModels.swift` in the engine.
 - **Lock:** `NoteEditor` is a value and every edit passes through `ScoreViewController.edit(_:)`, `undoEdit` or `redoEdit`, but the editor has already changed by then. So the lock keeps a copy of the editor, puts it back and shows a message.
-- **Screenshots:** `--ask <saved-answers.json>` in `LaunchOptions.swift` and `scripts/app-screenshot.sh` shows a chat or comparison without going online. Saved answers live in the new `Fixtures/assistant/`.
+- **Screenshots:** `--ask <saved-answers.json>` in `LaunchOptions.swift` and `scripts/app-screenshot.sh` shows a chat or comparison without going online. Saved answers live in the new `Fixtures/assistant/` (`SavedAsk.swift` reads them).
 - **Local servers:** the app has no sandbox, so it needs no network permission. Plain `http://localhost` works without `NSAllowsLocalNetworking` (S9.5's test inside the app).
 
 ### How a conversation works
-1. The first message holds the rules, the facts and the whole song (about 21,000 tokens with the tools). It never changes, so OpenAI caches it.
-2. Each question adds "(The cursor is in bar 17.)" or "(Selected: bars 1–8.)".
+1. The first message holds the rules and the whole song (about 21,000 tokens with the tools). It never changes, so OpenAI caches it.
+2. Each question adds "(The cursor is in bar 17.)" or "(Selected: bars 1–8.)", and the facts about those bars.
 3. If the player has edited since, the changed bars are added as text. If bars were added or removed, or more than half changed, the conversation starts again with the new song.
 4. The tab locks at the **first tool call**, not when the message is sent, so questions never lock it. If the song changed in between, the AI is told first.
 5. Tools work on a copy. Every result is checked: bars add up, only this track changed, `GP5.write` accepts it and reading it back gives the same song.
@@ -147,6 +147,9 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 |---|---|
 | No internet | "There's no internet connection." |
 | Key refused (401) | "OpenAI didn't accept this key. Check it in Settings." (in Settings, only the first sentence) |
+| The Keychain doesn't give the key | "The Mac's Keychain didn't give Tirando the key. Try again, and choose Allow." |
+| Another model, key or track chosen during a chat | Its next answer has a note: "GPT-6.3 Astra starts afresh here and hasn't seen the chat above." |
+| The AI changes something before S9.7 is built | The change is dropped, with a note: "Tirando can't change songs from here yet, so this change wasn't made." |
 | Key without the permission (403) | "This key isn't allowed to do that. Give it more permissions at OpenAI, or make a new one." |
 | Spending limit reached | "You've reached the spending limit set at OpenAI." |
 | No model to choose | "This key has no model that Tirando can use." or "LM Studio has no model yet. Download one there first." |
@@ -223,13 +226,14 @@ Covers R10, R11, R12, R13, R15, R16.
 
 ### S9.6 Ask: questions (UI)
 Covers R1, R2, R10, R12, R16, R18.
-- [ ] The Ask tab opens in the side panel, with a shortcut that isn't taken (root plan.md §5). With no key or model it says how to set one up.
-- [ ] A question about "this bar" carries the cursor's bar, or the selection.
-- [ ] While an answer is awaited the song can be edited, and Stop works.
-- [ ] `SongFacts` gives the right shape key, sounding key, chord roles and bass line for Soft Spot 1–8 and No Punctuation 38–41 (example in tested-prompt.md). It gives no roles when the song has no chord names.
-- [ ] The tokens used are shown for the chat.
-- [ ] Closing the song ends the chat and any request.
-- [ ] Live: "Why is this chord progression used?" on Soft Spot 1–8 and 25–32 and No Punctuation 8–11 and 38–41, with Sol and Qwen4. The key and every named chord are right. The user judges the explanations.
+Picked 2026-12-25: a chat in the side panel (A), example questions while the chat is empty (1a) and a New Chat button (2a). ⌘J opens it.
+- [x] The Ask tab opens in the side panel, with a shortcut that isn't taken (root plan.md §5). With no key or model it says how to set one up.
+- [x] A question about "this bar" carries the cursor's bar, or the selection.
+- [x] While an answer is awaited the song can be edited, and Stop works.
+- [x] `SongFacts` gives the right shape key, sounding key, chord roles and bass line for Soft Spot 1–8 and No Punctuation 38–41 (example in tested-prompt.md). It gives no roles when the song has no chord names.
+- [x] The tokens used are shown for the chat.
+- [x] Closing the song ends the chat and any request.
+- [x] Live: "Why is this chord progression used?" on Soft Spot 1–8 and 25–32 and No Punctuation 8–11 and 38–41, with Sol and Qwen4. The key and every named chord are right. The user judges the explanations.
 - Tests first: `SongFactsTests` (engine), `AskPanelTests` (app)
 - Prove: `scripts/test.sh SongFactsTests` · `scripts/test-app.sh` · `scripts/app-screenshot.sh out/ask.png light gp5-examples/soft-spot.gp5 --ask <answers.json>`
 
@@ -321,9 +325,9 @@ Covers §1.
 
 **Assumed, and where it gets settled**
 - Edits work as well with notes given as shapes as they did with sounding notes: S9.4
-- One prompt works for both questions and edits; the spike used two: S9.6
+- One prompt works for both questions and edits: settled in S9.6. Sol passed 18 of 18 edits and got all four questions right. Qwen4 needed reminders about questions, and its explanations still have slips
 - Ollama behaves like LM Studio, including effort `none` (only its documentation was read): S9.13
-- macOS asks for Keychain access after each rebuild, because the app has no signing identity. S9.5 only saves, finds and deletes the key and never reads it, so this shows at the first question: S9.6
+- macOS asks for Keychain access after each rebuild, because the app has no signing identity. S9.5 only saves, finds and deletes the key and never reads it, so this shows at the first question. Seen in S9.6: it asks once for a build, then not again; after a rebuild wasn't tried
 - The key signature stored in a file is right. If it isn't, the facts are wrong too, so they say "according to the file": S9.6
 - The chat fits the side panel, which is 340 points wide at most: S9.6's mockups
 - OpenAI's data rules and spending limits were read again for the README on 2026-12-24 (S9.5). The user's own key worked in the installed app on 2026-12-25

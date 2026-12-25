@@ -8,7 +8,7 @@ Read plan.md for scope and the current milestone; progress.md for where we left 
 - Setup on a fresh clone: `scripts/bootstrap.sh`
 - On a fresh clone, once the user's thumps and slaps are in `SoundBanks/My-guitar-hits`, run `scripts/make-stand-in-hits.py` for the other hits; without them the app won't play.
 - Run the app: `scripts/run.sh`
-- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] [--rhythm under|split|numbers] [--staff] [--sections newline|flow] [--practice] [--export] [--play 31.2] | --recent file.gp5…]`, then open the PNG
+- Screenshot the app window (no screen permissions needed): `scripts/app-screenshot.sh out/<name>.png [light|dark] [file.gp5 [--zoom 150] [--jump 25] [--rhythm under|split|numbers] [--staff] [--sections newline|flow] [--practice] [--export] [--ask Fixtures/assistant/chat.json] [--play 31.2] | --recent file.gp5…]`, then open the PNG
 - Build and install the app to `~/Applications/Tirando.app`: `scripts/build-app.sh` (needs `SoundBanks/`; `--check` only builds and checks)
 - Test one engine suite: `scripts/test.sh <SuiteName>` (add `--release` for performance tests)
 - App tests: `scripts/test-app.sh`

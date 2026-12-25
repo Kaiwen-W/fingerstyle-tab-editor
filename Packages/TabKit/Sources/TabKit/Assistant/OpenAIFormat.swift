@@ -161,6 +161,11 @@ enum OpenAIFormat {
                 let text = parts.compactMap { $0["text"] as? String ?? $0["refusal"] as? String }
                 // The last one is the answer; those before it say what it is about to do.
                 answer.text = text.joined()
+                // Some local models write their thinking first, closed by this mark.
+                if service.isLocal, let end = answer.text.range(of: "</think>", options: .backwards)
+                {
+                    answer.text = String(answer.text[end.upperBound...])
+                }
             default: break
             }
         }

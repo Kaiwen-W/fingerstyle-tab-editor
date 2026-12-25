@@ -26,6 +26,8 @@ import TabRender
 ///     --practice                with --open or --new: with the practice controls open
 ///     --export                  with --open or --new: the Export as PDF box instead of the window
 ///                               (nothing is exported)
+///     --ask <answers.json>      with --open or --new: Ask, after these questions got these saved
+///                               answers (SavedAsk.swift; nothing goes online, no key is read)
 struct LaunchOptions: Equatable {
     enum Appearance: String {
         case light, dark
@@ -76,6 +78,7 @@ struct LaunchOptions: Equatable {
     var playSeconds: Double?
     var showsPracticeStrip = false
     var showsExportBox = false
+    var askURL: URL?
 
     static func parse(_ arguments: [String]) throws(ParseError) -> LaunchOptions {
         var options = LaunchOptions()
@@ -133,6 +136,10 @@ struct LaunchOptions: Equatable {
                 options.showsPracticeStrip = true
             case "--export":
                 options.showsExportBox = true
+            case "--ask":
+                let path = try value(after: index, in: arguments, for: argument)
+                options.askURL = URL(fileURLWithPath: path)
+                index += 1
             case "--play":
                 let text = try value(after: index, in: arguments, for: argument)
                 guard let seconds = Double(text), seconds >= 0, seconds.isFinite else {

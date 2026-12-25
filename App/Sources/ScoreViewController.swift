@@ -90,6 +90,12 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     var onOverviewChange: ((SongOverview) -> Void)?
     /// Called whenever the cursor or the song may have changed (the bar panel follows).
     var onCursorShown: (() -> Void)?
+    /// Opens the chat about the song (S9.6).
+    var onAsk: (() -> Void)?
+    /// What "this bar" means in a question: the bars selected, else the cursor's.
+    var placeToAskAbout: AssistantConversation.Place {
+        if let selection { .selection(selection.bars) } else { .cursor(bar: cursor.bar) }
+    }
     /// Opens the bar panel at a setting (S3.5).
     var onEditBar: ((BarPanelViewController.Row) -> Void)?
     var onToggleBarPanel: (() -> Void)?
@@ -285,6 +291,9 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         switch (key.key, modifiers) {
         case (.character("z"), [.command]):
             undoEdit(nil)
+            return true
+        case (.character("j"), [.command]):
+            onAsk?()
             return true
         case (.character("z"), [.shift, .command]):
             redoEdit(nil)

@@ -18,6 +18,8 @@
 #   --staff:     with the staff above the tab (without it, the tab alone)
 #   --practice:  with the practice controls open (loop with --keys "cmd+l")
 #   --export:    the Export as PDF box instead of the window (nothing is exported)
+#   --ask:       Ask, after the questions in this file got its saved answers, for example
+#                Fixtures/assistant/chat.json (nothing goes online)
 #   --recent:    the Recent window listing these files instead of the real list
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -46,13 +48,17 @@ elif [[ $# -ge 1 ]]; then
         extra=(--open "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")
     fi
     shift
-    while [[ ${1:-} == --practice || ${1:-} == --export || ${1:-} == --staff || ( $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --sections || $1 == --bar-lengths || $1 == --keys || $1 == --play ) ) ]]; do
+    while [[ ${1:-} == --practice || ${1:-} == --export || ${1:-} == --staff || ( $# -ge 2 && ( $1 == --zoom || $1 == --jump || $1 == --rhythm || $1 == --sections || $1 == --bar-lengths || $1 == --keys || $1 == --play || $1 == --ask ) ) ]]; do
         if [[ $1 == --practice || $1 == --staff || $1 == --export ]]; then
             extra+=("$1")
             shift
             continue
         fi
-        extra+=("$1" "$2")
+        if [[ $1 == --ask ]]; then
+            extra+=("$1" "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")")
+        else
+            extra+=("$1" "$2")
+        fi
         shift 2
     done
     [[ $# -eq 0 ]] || usage

@@ -70,12 +70,15 @@ To try it, open a song from [`gp5-examples`](gp5-examples).
 | `⌘L` | Loop the selected bars |
 | `⌘F` | Go to a bar, section or lyric |
 | `⇧⌘E` | Export as PDF |
+| `⌘J` | Ask the AI about the song |
 
 Every technique is also in the menus, with its shortcut.
 
 ## AI assistant
 
-> **Being built.** You can already set it up in Tirando › Settings… › AI. Asking questions about the open song, and asking for changes to it, comes next.
+> **Being built.** You can ask questions about the open song. Asking for changes to it comes next.
+
+Press `⌘J` to open Ask beside the tab, and type a question such as “Why is this chord progression used?”. “This bar” means the bar the cursor is in, or the bars you've selected. The AI only reads the song. Its answers can be wrong.
 
 It's off until you choose who answers: OpenAI, which costs money, or a model that runs on your own Mac, which is free.
 

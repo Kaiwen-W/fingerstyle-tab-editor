@@ -1,0 +1,5 @@
+{
+  "provider": "openAI",
+  "model": "gpt-6.2-sol",
+  "asks": []
+}

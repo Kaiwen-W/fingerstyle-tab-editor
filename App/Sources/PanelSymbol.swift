@@ -184,6 +184,11 @@ extension PanelSymbol {
     static let bar = PanelSymbol(parts: [
         .line("M 3 2 L 3 14 M 19 2 L 19 14 M 3 4 L 19 4 M 3 8 L 19 8 M 3 12 L 19 12")
     ])
+    /// A speech bubble.
+    static let ask = PanelSymbol(parts: [
+        .line("M 4 2 L 18 2 L 18 11 L 11 11 L 7 14.5 L 7 11 L 4 11 L 4 2"),
+        .dot(8, 6.5, 1), .dot(11, 6.5, 1), .dot(14, 6.5, 1),
+    ])
 }
 
 extension BarPanelViewController.Row {

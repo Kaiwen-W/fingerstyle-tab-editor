@@ -8,6 +8,8 @@ protocol KeyStore: AnyObject {
     var hasKey: Bool { get }
     func save(_ key: String) throws
     func remove() throws
+    /// The Mac may ask the player for permission first, and waits for the answer.
+    func read() async throws -> String
 }
 
 /// The Mac's Keychain.
@@ -15,10 +17,14 @@ final class KeychainStore: KeyStore {
     /// Only the Keychain's own error number.
     struct Failure: Error { let status: OSStatus }
 
-    private let item: [CFString: Any] = [
-        kSecClass: kSecClassGenericPassword, kSecAttrService: "Tirando",
-        kSecAttrAccount: "OpenAI key",
-    ]
+    private let item = KeychainStore.item
+
+    private nonisolated static var item: [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword, kSecAttrService: "Tirando",
+            kSecAttrAccount: "OpenAI key",
+        ]
+    }
 
     var hasKey: Bool {
         let question = item.merging([kSecReturnAttributes: true]) { $1 }
@@ -44,6 +50,22 @@ final class KeychainStore: KeyStore {
             throw Failure(status: status)
         }
     }
+
+    /// Away from the main thread, so the app goes on while the Mac asks.
+    func read() async throws -> String {
+        try await withCheckedThrowingContinuation { waiting in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let question = Self.item.merging([kSecReturnData: true]) { $1 }
+                var found: CFTypeRef?
+                let status = SecItemCopyMatching(question as CFDictionary, &found)
+                if status == errSecSuccess, let data = found as? Data {
+                    waiting.resume(returning: String(decoding: data, as: UTF8.self))
+                } else {
+                    waiting.resume(throwing: Failure(status: status))
+                }
+            }
+        }
+    }
 }
 
 /// For tests, which must never touch the real Keychain (AppSettings.swift).
@@ -51,7 +73,7 @@ final class MemoryKeyStore: KeyStore {
     struct Failure: Error {}
 
     private(set) var secret: String?
-    /// Refuses to keep or to delete.
+    /// Refuses to keep, to delete or to give.
     var isBroken = false
 
     var hasKey: Bool { secret != nil }
@@ -64,5 +86,10 @@ final class MemoryKeyStore: KeyStore {
     func remove() throws {
         if isBroken { throw Failure() }
         secret = nil
+    }
+
+    func read() async throws -> String {
+        guard !isBroken, let secret else { throw Failure() }
+        return secret
     }
 }

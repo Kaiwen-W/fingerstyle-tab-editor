@@ -1,0 +1,10 @@
+{
+  "provider": "openAI",
+  "model": "gpt-6.2-sol",
+  "asks": [
+    {
+      "question": "Why is this chord progression used?",
+      "offline": true
+    }
+  ]
+}

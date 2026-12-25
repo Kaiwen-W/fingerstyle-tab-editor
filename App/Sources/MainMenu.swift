@@ -105,6 +105,9 @@ enum MainMenu {
             withTitle: "Show Sidebar", action: #selector(NSSplitViewController.toggleSidebar(_:)),
             keyEquivalent: "s"
         ).keyEquivalentModifierMask = [.control, .command]
+        menu.addItem(
+            withTitle: "Ask About This Song",
+            action: #selector(DocumentWindowController.showAsk(_:)), keyEquivalent: "j")
         menu.addItem(.separator())
         menu.addItem(
             withTitle: "Show Staff Above Tab",

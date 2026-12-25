@@ -26,6 +26,9 @@ public struct AssistantUsage: Equatable, Sendable {
     public var written = 0
     public var output = 0
 
+    /// Sent and received.
+    public var total: Int { input + output }
+
     mutating func add(_ other: AssistantUsage) {
         requests += other.requests
         input += other.input
@@ -92,6 +95,9 @@ public actor AssistantConversation {
     private let connection: any AssistantConnection
     private let pause: @Sendable (Duration) async throws -> Void
 
+    /// All that this chat has used.
+    public private(set) var usage = AssistantUsage()
+
     private var memory = Memory()
     private var isAsking = false
 
@@ -149,7 +155,10 @@ public actor AssistantConversation {
         var reply = AssistantReply(said: "")
         let isNew = memory.messages.isEmpty
         let news = tellAbout(song)
-        memory.messages.append(.player(([question, place.words] + news).joined(separator: "\n\n")))
+        let facts = SongFacts.text(for: place, in: song, track: track)
+        let told = facts.isEmpty ? [] : ["Facts worked out by the app, which are right:\n" + facts]
+        memory.messages.append(
+            .player(([question, place.words] + news + told).joined(separator: "\n\n")))
         if isNew, service.isLocal, !hasChordNames(song) {
             reply.notes.append("This song has no chord names, so this may name chords wrongly.")
         }
@@ -162,6 +171,7 @@ public actor AssistantConversation {
         for _ in 0..<Self.mostRounds {
             let answer = try await send()
             reply.usage.add(answer.usage)
+            usage.add(answer.usage)
             memory.messages.append(.answer(answer.raw))
             if answer.isCutOff { throw .cutOff }
             if answer.calls.isEmpty {

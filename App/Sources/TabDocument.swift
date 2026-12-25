@@ -64,11 +64,14 @@ final class TabDocument: NSDocument {
         content.withLock { $0 = LoadedTab(song: song, overview: overview, saved: song) }
     }
 
+    /// The chat its window starts with; its own, except in screenshots.
+    var assistant: AssistantSession?
+
     override func makeWindowControllers() {
         guard let loadedTab else { return }
         let controller = DocumentWindowController(
             song: loadedTab.song, overview: loadedTab.overview,
-            fileName: fileURL?.lastPathComponent ?? "")
+            fileName: fileURL?.lastPathComponent ?? "", assistant: assistant)
         controller.score.onSongChange = { [weak self] song in self?.songChanged(to: song) }
         addWindowController(controller)
     }

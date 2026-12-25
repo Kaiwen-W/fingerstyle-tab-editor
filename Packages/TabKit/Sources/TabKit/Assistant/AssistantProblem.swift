@@ -3,6 +3,8 @@
 public enum AssistantProblem: Error, Equatable, Sendable {
     case noInternet
     case keyRefused
+    /// The Mac's Keychain has a key but didn't hand it over.
+    case keyUnreadable
     /// The key works, but not for this.
     case keyNotAllowed
     case noCredit
@@ -31,6 +33,8 @@ public enum AssistantProblem: Error, Equatable, Sendable {
         switch self {
         case .noInternet: "There's no internet connection."
         case .keyRefused: "OpenAI didn't accept this key. Check it in Settings."
+        case .keyUnreadable:
+            "The Mac's Keychain didn't give Tirando the key. Try again, and choose Allow."
         case .keyNotAllowed:
             "This key isn't allowed to do that. Give it more permissions at OpenAI, or make a new one."
         case .spendingLimit: "You've reached the spending limit set at OpenAI."

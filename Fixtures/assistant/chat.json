@@ -1,0 +1,50 @@
+{
+  "provider": "openAI",
+  "model": "gpt-6.2-sol",
+  "asks": [
+    {
+      "question": "What key is this in?",
+      "body": {
+        "status": "completed",
+        "output": [
+          {
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "It really sounds in B major. You play G major shapes, and the capo on fret 4 moves everything up four semitones."
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 16700,
+          "output_tokens": 120
+        }
+      }
+    },
+    {
+      "question": "Why is this chord progression used?",
+      "body": {
+        "status": "completed",
+        "output": [
+          {
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "It's in G major shapes, and the bass is what pulls you along: it walks down the scale one step at a time, **G, F♯, E, D, C**.\n\n- Bars 1–2: G and Gadd9 are home. Bm/F♯ is a stepping stone, there for its F♯ in the bass.\n- Bars 3–4: Em9 and Em7 share most of their notes with G, so the mood darkens without a jolt.\n- Bars 5–6: D and D6 are the chords that want to go home.\n- Bars 7–8: instead, it goes to Cmaj9 and Cadd9. Then comes Cm6, whose E♭ isn't in G major. That one borrowed note gives the wistful ache just before G returns in bar 9.\n\nWith the capo on 4, it all sounds in B major."
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 16800,
+          "output_tokens": 280
+        }
+      }
+    }
+  ]
+}

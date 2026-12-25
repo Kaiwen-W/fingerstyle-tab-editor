@@ -15,7 +15,7 @@ enum AssistantPrompt {
             + (isLocal ? "\n\n" + reminders : "")
     }
 
-    /// For the models on this Mac, which are weaker: what Qwen4 got wrong in S9.4. After the song,
+    /// For the models on this Mac, which are weaker: what Qwen4 got wrong in S9.4 and S9.6. After the song,
     /// close to the question, as it is then followed best.
     private static let reminders = """
         Before you change the song
@@ -40,6 +40,12 @@ enum AssistantPrompt {
         the player asks for let ring marks.
         - After NOTHING CHANGED or REFUSED your change has not been made. Make a different call. \
         Only say you changed something if the tool sent back the changed bars.
+
+        When the player asks a question
+        - Answer it in words, without calling a tool: explaining the music is as much your job \
+        as changing it. Begin and end with the explanation itself.
+        - Use the facts that come with the question. Name the key of the shapes and the key it \
+        sounds in, and keep to what the facts say about each chord and the bass.
         """
 
     private static let rules = """

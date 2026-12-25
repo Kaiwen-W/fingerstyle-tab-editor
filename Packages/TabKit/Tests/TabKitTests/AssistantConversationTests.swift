@@ -160,6 +160,12 @@ import Testing
         } catch { return error }
     }
 
+    /// The facts that go with a question (S9.6).
+    private func told(_ place: AssistantConversation.Place, _ song: Song) -> String {
+        "\n\nFacts worked out by the app, which are right:\n"
+            + SongFacts.text(for: place, in: song, track: 0)
+    }
+
     // MARK: Questions
 
     @Test func aQuestionIsAnswered() async throws {
@@ -186,7 +192,9 @@ import Testing
         #expect((body["reasoning"] as? [String: String]) == ["effort": "medium"])
         #expect((body["tools"] as? [[String: Any]])?.count == 2)
         #expect(
-            await saved.lastMessages == ["Which key is this?\n\n(The cursor is in bar 17.)"])
+            await saved.lastMessages == [
+                "Which key is this?\n\n(The cursor is in bar 17.)" + told(.cursor(bar: 16), song)
+            ])
         // The rules and every bar of the song come first, marked for the cache.
         let first = try #require((body["input"] as? [[String: Any]])?.first)
         #expect(first["role"] as? String == "developer")
@@ -198,6 +206,22 @@ import Testing
         #expect(!text.contains("capo included"))
     }
 
+    /// Also those of answers that came to nothing: they were used.
+    @Test func theTokensOfTheChatAreCounted() async throws {
+        let song = try softSpot()
+        let saved = SavedAnswers([
+            says("Yes."), says("Ye", status: "incomplete"), failure(401, "invalid_api_key"),
+        ])
+        let talk = conversation(saved)
+        #expect(await talk.usage == AssistantUsage())
+        _ = try await talk.ask("A", about: .wholeSong, song: song)
+        #expect(await talk.usage.total == 107)
+        #expect(await Self.problem(talk, "B", song) == .cutOff)
+        #expect(await talk.usage.total == 214)
+        #expect(await Self.problem(talk, "C", song) == .keyRefused)
+        #expect(await talk.usage.total == 214)
+    }
+
     @Test func thePlaceIsSaid() async throws {
         let song = try softSpot()
         let saved = SavedAnswers([says("Yes.")])
@@ -207,8 +231,10 @@ import Testing
         _ = try await talk.ask("C", about: .wholeSong, song: song)
         #expect(
             await saved.lastMessages == [
-                "A\n\n(Selected: bars 1–8.)", "B\n\n(Selected: bar 4.)",
-                "C\n\n(Nothing is selected, so this is about the whole song.)",
+                "A\n\n(Selected: bars 1–8.)" + told(.selection(0...7), song),
+                "B\n\n(Selected: bar 4.)" + told(.selection(3...3), song),
+                "C\n\n(Nothing is selected, so this is about the whole song.)"
+                    + told(.wholeSong, song),
             ])
         // The first message never changes, or the cache would be of no use.
         let firsts = parse(await saved.sent).map {
@@ -256,6 +282,17 @@ import Testing
         #expect(try await online.ask("Chords?", about: .wholeSong, song: song).notes.isEmpty)
     }
 
+    /// Qwen4 now and then writes its thinking into the answer, closed by this mark (S9.6).
+    @Test func thinkingInALocalAnswerIsLeftOut() async throws {
+        let song = try softSpot()
+        let saved = SavedAnswers([
+            says("First I look at the facts.\nIt is in G.</think>\n\nG major.")
+        ])
+        let reply = try await conversation(saved, service: .thisMac(.lmStudio))
+            .ask("What key?", about: .cursor(bar: 0), song: song)
+        #expect(reply.said == "G major.")
+    }
+
     // MARK: Edits
 
     /// Local models are weaker, so they get reminders after the song. OpenAI's models passed
@@ -277,6 +314,8 @@ import Testing
         #expect(told.hasPrefix(tested))
         let reminders = told.dropFirst(tested.count)
         #expect(reminders.hasPrefix("\n\nBefore you change the song\n"))
+        // Without this one Qwen4 once said that it only changes songs (S9.6).
+        #expect(reminders.contains("\n\nWhen the player asks a question\n- Answer it in words"))
         for word in ["Simplifying", "ring_on", "to_bar", "NOTHING CHANGED"] {
             #expect(reminders.contains(word), "\(word)")
         }

@@ -24,6 +24,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let app = NSApplication.shared
         if options.screenshotURL != nil {
             app.setActivationPolicy(.accessory)  // no Dock icon, no focus stealing
+            // Otherwise macOS takes the flags' values for files to open while a picture is made,
+            // and stops at an error box.
+            UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
         }
         // Made before anything else asks for one, so it becomes NSDocumentController.shared.
         let documents = TabDocumentController()
@@ -47,11 +50,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.windowsMenu = menu.items.last?.submenu
 
         if let url = options.screenshotURL {
-            do {
-                try saveScreenshot(to: url)
-                exit(0)
-            } catch {
-                Self.fail("error: screenshot failed: \(error)", exitCode: 1)
+            Task {
+                do {
+                    try await saveScreenshot(to: url)
+                    exit(0)
+                } catch {
+                    Self.fail("error: screenshot failed: \(error)", exitCode: 1)
+                }
             }
         }
     }
@@ -83,6 +88,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let settings = settingsWindow ?? SettingsWindowController()
         settingsWindow = settings
         settings.showWindow(sender)
+    }
+
+    /// Opens the settings at `page`.
+    func openSettings(at page: SettingsWindowController.Page) {
+        showSettings(nil)
+        settingsWindow?.show(page)
     }
 
     /// View › Appearance; the item's tag is the style's place in `AppearanceStyle.allCases`.
@@ -122,9 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The song's window when `--open` is given, zoomed and jumped as `--zoom`/`--jump` say and
     /// with the `--keys` pressed (or,
     /// for a file that can't be opened, its alert), otherwise the Recent window.
-    private func saveScreenshot(to url: URL) throws {
+    private func saveScreenshot(to url: URL) async throws {
         if options.newSong {
-            try snapshot(try TabDocument(type: TabDocument.typeIdentifier), to: url)
+            try await snapshot(try TabDocument(type: TabDocument.typeIdentifier), to: url)
             return
         }
         guard let file = options.openURL else {
@@ -138,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return
         }
         do {
-            try snapshot(
+            try await snapshot(
                 try TabDocument(contentsOf: file, ofType: TabDocument.typeIdentifier), to: url)
         } catch let failure as OpenFailure {
             // The alert as it first appears, then with the details folded out. Alerts are
@@ -156,7 +167,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// The song's window, set up as the options say, drawn into a PNG.
-    private func snapshot(_ document: TabDocument, to url: URL) throws {
+    private func snapshot(_ document: TabDocument, to url: URL) async throws {
+        let saved = try options.askURL.map(SavedAsk.init(contentsOf:))
+        defer { saved?.tidy() }
+        document.assistant = saved?.session
         document.makeWindowControllers()
         guard let controller = document.windowControllers.first as? DocumentWindowController,
             let window = controller.window
@@ -191,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             KeyReplay.press(options.keys, in: window)
             window.layoutIfNeeded()
         }
+        await saved?.play(in: controller)
         if let seconds = options.playSeconds {
             let player = StillPlayer()
             player.position = seconds
