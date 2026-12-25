@@ -299,8 +299,10 @@ import Testing
         #expect(window.title == "AI" && settings.assistantPage.view.window === window)
         #expect(window.toolbar?.selectedItemIdentifier == items[1].itemIdentifier)
         #expect(settings.sample.window == nil)
-        // It gets shorter from below, and no narrower.
-        #expect(window.frame.maxY == top && window.frame.height < height - 200)
+        // It gets shorter from below, and no narrower: as high as its settings and the key to
+        // the marks need (design A, 540 points).
+        #expect(window.frame.maxY == top && window.frame.height < height)
+        #expect(window.contentLayoutRect.height == 540)
         #expect(window.frame.width == 800)
         try click(items[0])
         #expect(window.title == "Tab" && window.frame.maxY == top)
@@ -342,12 +344,67 @@ import Testing
                 let place = page.view.convert(view.bounds, from: view)
                 #expect(page.view.bounds.contains(place), "\(name): \(view)")
                 #expect(view.frame.height >= view.intrinsicContentSize.height - 0.5, "\(name)")
+                #expect(!place.intersects(page.marksKey.frame), "\(name): \(view)")
             }
+            #expect(page.view.bounds.contains(page.marksKey.frame), "\(name)")
             for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 window.appearance = NSAppearance(named: appearance)
                 try WindowSnapshot.write(
                     window, to: TestFiles.url("out/s95/app/\(name)-\(look).png"))
             }
+        }
+    }
+
+    /// The key to the marks (2026-12-25, design A): all six under the settings, also before anybody
+    /// is chosen, and then without a gap above them.
+    @Test func theAIPageExplainsTheMarks() throws {
+        defer { tidy() }
+        let settings = try settings()
+        let window = try #require(settings.window)
+        settings.show(.ai)
+        let page = settings.assistantPage
+        let words = [
+            "Marks in a Proposed Change",
+            "Rang before", "How long the note already rings in your song.",
+            "Rings on", "How much longer it would ring.",
+            "Rings no more", "The part of the note that would go.",
+            "Changed", "Something here is different, such as the fret.",
+            "Added", "A note, hit or bar that isn’t in your song yet.",
+            "Removed", "A note, hit or bar that would go.",
+        ]
+        func top(_ view: NSView) -> CGFloat {
+            page.view.bounds.maxY - page.view.convert(view.bounds, from: view).maxY
+        }
+        func bottom(_ view: NSView) -> CGFloat { top(view) + view.bounds.height }
+        // The settings are where they were before the key came.
+        assistant.provider = .openAI
+        page.message = .checking
+        window.layoutIfNeeded()
+        for (view, middle) in [
+            (page.providerButtons[0], 38), (page.keyField, 86), (page.modelPopUp, 146),
+        ] as [(NSView, CGFloat)] {
+            #expect(abs((top(view) + bottom(view)) / 2 - middle) < 2, "\(view)")
+        }
+        page.message = nil
+        for provider in [nil, .openAI, .thisMac] as [AssistantProvider?] {
+            assistant.provider = provider
+            window.layoutIfNeeded()
+            let key = page.marksKey
+            #expect(key.window === window && !key.isHiddenOrHasHiddenAncestor)
+            #expect(key.labels.map(\.stringValue) == words)
+            for (index, label) in key.labels.enumerated() {
+                #expect(
+                    key.bounds.insetBy(dx: -2, dy: 0).contains(label.frame), "\(label.stringValue)")
+                let needed = label.cell?.cellSize(
+                    forBounds: NSRect(x: 0, y: 0, width: label.frame.width, height: 1000))
+                #expect(label.frame.height >= (needed?.height ?? 1000) - 0.5)
+                for other in key.labels[(index + 1)...] {
+                    #expect(!label.frame.intersects(other.frame), "\(label.stringValue)")
+                }
+            }
+            let last = provider == nil ? page.notSetUpNote : page.helpLink
+            #expect(
+                top(key) - bottom(last) > 8 && top(key) - bottom(last) < 30, "\(provider as Any)")
         }
     }
 

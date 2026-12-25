@@ -59,6 +59,20 @@ public struct ChangeMarks: Equatable, Sendable {
     public private(set) var ghosts: [Ghost] = []
     public private(set) var key: [Key] = []
 
+    /// Put together by hand, for an example.
+    init(boxes: [Box], lengths: [Length], ghosts: [Ghost], key: [Key]) {
+        (self.boxes, self.lengths, self.ghosts, self.key) = (boxes, lengths, ghosts, key)
+    }
+
+    /// A fret number in the middle of `x`, on the string at `y`.
+    static func numberFrame(_ text: String, x: CGFloat, y: CGFloat, style: TabStyle) -> CGRect {
+        let font = TabFonts(style: style).fret
+        let (width, height) = (TabFonts.width(text, font: font), CTFontGetCapHeight(font))
+        return CGRect(x: x - width / 2, y: y - height / 2, width: width, height: height)
+    }
+
+    static func box(round number: CGRect) -> CGRect { number.insetBy(dx: -2.5, dy: -1.8) }
+
     /// `layout` shows `changes.shownBars(side)` of that version.
     public init(_ changes: SongChanges, on layout: TabLayout, side: Side) {
         var finder = Finder(changes: changes, layout: layout, side: side)
@@ -207,7 +221,7 @@ private struct Finder {
             return markBeat(note.tick, sign, inBar: note.bar)
         }
         let isLengthChanged = change.kinds.contains(.longer) || change.kinds.contains(.shorter)
-        let box = number.frame.insetBy(dx: -2.5, dy: -1.8)
+        let box = Marks.box(round: number.frame)
         add(.note, sign, note.bar, box, isExplained: isLengthChanged && change.kinds.count == 1)
         guard isLengthChanged, let before = change.before, let after = change.after,
             line.stringYs.indices.contains(note.string - 1)
@@ -259,14 +273,10 @@ private struct Finder {
         guard let (line, bar) = places[index], line.stringYs.indices.contains(note.string - 1)
         else { return }
         let text = note.marks.contains(.dead) ? "X" : "\(note.fret)"
-        let fonts = TabFonts(style: layout.style)
-        let (width, height) = (
-            TabFonts.width(text, font: fonts.fret), CTFontGetCapHeight(fonts.fret)
-        )
-        let frame = CGRect(
-            x: bar.x(atTick: note.tick) - width / 2,
-            y: line.stringYs[note.string - 1] - height / 2, width: width, height: height)
-        let box = frame.insetBy(dx: -2.5, dy: -1.8)
+        let frame = Marks.numberFrame(
+            text, x: bar.x(atTick: note.tick), y: line.stringYs[note.string - 1],
+            style: layout.style)
+        let box = Marks.box(round: frame)
         guard !bar.notes.contains(where: { $0.frame.intersects(box) }) else {
             return markBeat(note.tick, .removed, inBar: index)
         }

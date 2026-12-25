@@ -1,8 +1,9 @@
 import AppKit
 import TabKit
 
-/// Settings › AI (S9.5, B): who answers, the key or the address, and the model. Only the Check
-/// button goes online, and only to ask for the list of models.
+/// Settings › AI (S9.5, B): who answers, the key or the address, and the model, and under them
+/// what the marks in a proposed change mean. Only the Check button goes online, and only to ask
+/// for the list of models.
 final class AssistantSettingsViewController: NSViewController, NSTextFieldDelegate {
     /// How the last check, or keeping the key, went.
     enum Message: Equatable {
@@ -13,7 +14,7 @@ final class AssistantSettingsViewController: NSViewController, NSTextFieldDelega
         case notDeleted
     }
 
-    static let size = NSSize(width: 800, height: 308)
+    static let size = NSSize(width: 800, height: 540)
     /// Where the names end; the controls start a little further on.
     private static let labelsEnd: CGFloat = 300
     private static let gap: CGFloat = 8
@@ -32,6 +33,7 @@ final class AssistantSettingsViewController: NSViewController, NSTextFieldDelega
     let notSetUpNote = SettingsWindowController.note("Not set up. Choose who answers.")
     let privacyNote = NSTextField(wrappingLabelWithString: "")
     let helpLink = NSButton(title: "", target: nil, action: nil)
+    let marksKey = MarksKeyView()
 
     var message: Message? { didSet { showSettings() } }
     /// The check that is going on.
@@ -390,6 +392,12 @@ final class AssistantSettingsViewController: NSViewController, NSTextFieldDelega
             line.widthAnchor.constraint(equalToConstant: 456),
             line.topAnchor.constraint(equalTo: lineRow.topAnchor, constant: 2),
             line.bottomAnchor.constraint(equalTo: lineRow.bottomAnchor),
+        ])
+        marksKey.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(marksKey)
+        NSLayoutConstraint.activate([
+            marksKey.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            marksKey.topAnchor.constraint(equalTo: rows.bottomAnchor, constant: 16),
         ])
         return content
     }

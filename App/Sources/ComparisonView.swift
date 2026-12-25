@@ -21,6 +21,7 @@ final class ComparisonView: NSView {
         labels: ["Before", "After"], trackingMode: .selectOne, target: nil, action: nil)
     let keepButton = NSButton(title: "Keep", target: nil, action: nil)
     let discardButton = NSButton(title: "Discard", target: nil, action: nil)
+    let helpButton = NSButton(title: "", target: nil, action: nil)
     let scrollView = NSScrollView()
     private let title = NSTextField(labelWithString: "Proposed Change")
     private let summaryLabel = NSTextField(wrappingLabelWithString: "")
@@ -32,6 +33,8 @@ final class ComparisonView: NSView {
 
     var onKeep: (() -> Void)?
     var onDiscard: (() -> Void)?
+    /// What the marks mean, in Settings.
+    var onHelp: (() -> Void)?
     var onClick: (() -> Void)? {
         didSet { page.onClick = onClick }
     }
@@ -60,7 +63,10 @@ final class ComparisonView: NSView {
     var reason: String? { reasonLabel.isHidden ? nil : reasonLabel.stringValue }
     /// What must never overlap.
     var headerParts: [NSView] {
-        [title, summaryLabel, keyView, sideSwitch, discardButton, keepButton, reasonBackdrop]
+        [
+            title, summaryLabel, keyView, helpButton, sideSwitch, discardButton, keepButton,
+            reasonBackdrop,
+        ]
     }
 
     override init(frame: NSRect = .zero) {
@@ -74,12 +80,17 @@ final class ComparisonView: NSView {
         line.boxType = .separator
         for (button, action) in [
             (keepButton, #selector(keep)), (discardButton, #selector(discard)),
+            (helpButton, #selector(help)),
         ] {
             button.target = self
             button.action = action
             button.refusesFirstResponder = true
         }
         keepButton.bezelColor = .controlAccentColor
+        helpButton.bezelStyle = .helpButton
+        helpButton.controlSize = .mini
+        helpButton.toolTip = "What the marks mean"
+        helpButton.setAccessibilityLabel("What the marks mean")
         keepButton.toolTip = "Puts the whole change in the song. ⌘Z takes it back."
         discardButton.toolTip = "Leaves the song as it is"
         sideSwitch.selectedSegment = 1
@@ -193,14 +204,20 @@ final class ComparisonView: NSView {
         let (left, right) = (Self.margin, bounds.width - Self.margin)
         let room = max(1, right - left)
         title.sizeToFit()
-        let key = keyView.size(fitting: room)
-        let isKeyBeside = title.frame.width + 16 + key.width <= room
+        helpButton.sizeToFit()
+        let help = helpButton.frame.size
+        let key = keyView.size(fitting: room - 6 - help.width)
+        let isKeyBeside = title.frame.width + 16 + key.width + 6 + help.width <= room
         title.frame.origin = CGPoint(x: left, y: 12)
         title.frame.size.width = min(title.frame.width, room)
         keyView.frame = NSRect(
-            x: isKeyBeside ? right - key.width : left,
+            x: isKeyBeside ? right - help.width - 6 - key.width : left,
             y: isKeyBeside ? 13 : title.frame.maxY + 4, width: key.width, height: key.height)
-        var y = max(title.frame.maxY, keyView.frame.maxY) + 5
+        // In line with the key's first row.
+        helpButton.frame.origin = CGPoint(
+            x: keyView.frame.maxX + 6, y: (keyView.frame.minY + 7.5 - help.height / 2).rounded())
+        var y = [title, keyView, helpButton].map(\.frame.maxY).max() ?? 0
+        y += 5
         func height(of label: NSTextField, _ width: CGFloat) -> CGFloat {
             (label.cell?.cellSize(
                 forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000)
@@ -277,6 +294,7 @@ final class ComparisonView: NSView {
 
     // MARK: Buttons
 
+    @objc private func help() { onHelp?() }
     @objc private func keep() { onKeep?() }
     @objc private func discard() { onDiscard?() }
     @objc private func switchSide() { show(sideSwitch.selectedSegment == 0 ? .before : .after) }
@@ -452,7 +470,7 @@ extension ComparisonView {
 }
 
 extension ChangeMarks.Key {
-    fileprivate var words: String {
+    var words: String {
         switch self {
         case .rang: "Rang before"
         case .rings: "Rings on"
@@ -465,11 +483,14 @@ extension ChangeMarks.Key {
 }
 
 extension ChangeMarks.Colors {
-    fileprivate static func shown(in appearance: NSAppearance) -> Self {
+    /// Over `background`.
+    static func shown(
+        in appearance: NSAppearance, background: NSColor = .textBackgroundColor
+    ) -> Self {
         var colors =
             appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? Self.dark : .light
         appearance.performAsCurrentDrawingAppearance {
-            colors.background = NSColor.textBackgroundColor.cgColor
+            colors.background = background.cgColor
         }
         return colors
     }

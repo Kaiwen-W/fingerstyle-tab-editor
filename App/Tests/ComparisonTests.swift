@@ -141,6 +141,28 @@ import Testing
         }
     }
 
+    /// The small key names the marks that are there; "?" beside it explains them all.
+    @Test func theQuestionMarkOpensTheKeyInSettings() async throws {
+        let one = try await ringing()
+        defer { one.tidy() }
+        let help = one.comparison.helpButton
+        #expect(one.isShown(help) && help.toolTip == "What the marks mean")
+        #expect(help.accessibilityLabel() == "What the marks mean")
+        #expect(one.comparison.headerParts.contains(help))
+        let delegate = try #require(NSApp.delegate as? AppDelegate)
+        help.performClick(nil)
+        let settings = try #require(delegate.settingsWindow)
+        defer { settings.close() }
+        let window = try #require(settings.window)
+        #expect(window.isVisible && window.title == "AI")
+        #expect(settings.assistantPage.marksKey.window === window)
+        // The change still waits.
+        #expect(one.comparison.isOpen && one.session.waitingEdit != nil)
+        // It is there on the other side, too.
+        one.comparison.show(.before)
+        #expect(one.isShown(help))
+    }
+
     @Test func itFollowsTheLookOfTheTab() async throws {
         let one = try await ringing()
         defer { one.tidy() }

@@ -126,6 +126,7 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | `AssistantSession.swift` | One for each song window: the questions and answers, the tokens, and from S9.7 the proposals and the lock. |
 | `AskPanelViewController.swift` | The chat, with `AskExchangeView.swift` (a question and its answer), `QuestionBox.swift` and `AnswerText.swift` (the answer's bold and lists; links are dropped). A fourth tab, **Ask**, in `SidePanelViewController.swift` (Left \| Right \| Bar \| Ask). |
 | `AssistantEditing.swift` | The lock with its notice, and Keep. |
+| `MarksKeyView.swift` | What the marks mean, in Settings › AI; its pieces of tab are `ChangeExample` in `TabRender`. |
 | `ComparisonView.swift` | The comparison, in the song area. From S9.8 it plays through `SoundPlaying` with `PlaybackPerformance(song:track:bars:)`. |
 
 - **Settings:** two pages in `SettingsWindowController.swift`, Tab (what was there) and AI (design B, picked 2026-12-24). The list of models comes from `AssistantModels.swift` in the engine.
@@ -240,6 +241,7 @@ Picked 2026-12-25: a chat in the side panel (A), example questions while the cha
 ### S9.7 Edits and the comparison (UI) — done 2026-12-25
 The mockups cover S9.7 and S9.8 together, and must show a ring-on edit (note lengths) and an edit to the whole song. Covers R3, R4, R6, R7, R9, R16, R17.
 Picked 2026-12-25: one tab with the changes marked, in the tab's place (B); a longer note is a line after its number (1a); an edit to the whole song shows all its changed bars in one scroll (2a).
+Added 2026-12-25 at the user's wish: Settings › AI explains the six marks under its settings (A), and a round “?” beside the small key opens it (1a).
 - [x] From the first tool call until the comparison opens, no key, menu, panel or box changes the song. Each says why. Scrolling, playing and saving work. Stop unlocks at once.
 - [x] The comparison shows only the changed bars, with their own numbers, before and after, with every change in `SongChanges` marked. Colour is never the only sign. **Ring on in Soft Spot is visibly different.**
 - [x] The list in words comes from `SongChanges`. When the AI claims an edit but nothing changed, the chat says nothing changed.

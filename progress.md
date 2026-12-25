@@ -235,7 +235,6 @@ _Last updated: 2026-12-25_
 - S7.5 (C; approved 2026-12-23): Tab Editor › Settings… (⌘,). `SettingsWindowController`, `AppearanceTile`, `FolderPopUp` (shared with the export box), `Song.sample()`, `ExportSetting.didChange`. Red first: `out/s75/red/`. 658 engine and 340 app tests pass; `scripts/check.sh`: `ALL CHECKS PASSED`.
 
 ## Next
-- **A key to the marks in Settings › AI** (asked for by the user 2026-12-25): only the marks, each on a small piece of tab; the small key in the comparison stays and gets a “?” that opens it. Designs first.
 - **S9.8, hear, revise, reopen (UI)**, is next ([plans/ai-assistant/plan.md](plans/ai-assistant/plan.md) §6), once the user starts it. It builds from the design picked in S9.7, so it needs no new mockups.
 - M9's spike (its folder with the runner and sound clips, its branch, and its test key in the Keychain) was deleted on 2026-12-25, as the user asked. What it showed is in the plan, §4, and in `tested-prompt.md`.
 - The user listened to the spike's before and after clips (thumps, ring on, simplify) and they sound right (2026-12-24), so S9.2 and S9.4 keep those rules.
@@ -394,3 +393,11 @@ _Last updated: 2026-12-25_
 - Nothing was asked of a real AI in this slice; all tests use saved answers.
 - The user approved the snapshots `changes` and `changes-dark` on 2026-12-25. Full check: `out/s97/check.log`.
 - Tests: `ChangeMarksTests` (12), `AssistantEditTests` (15), `ComparisonTests` (9), more in `EditingTests` and `SavedAskTests`.
+
+### A key to the marks (done 2026-12-25, after S9.7)
+- Asked for by the user, who picked "A, 1a" (`out/s97-key/key-designs.html`, made by Sonnet; https://claude.ai/artifact/D8KGvVKsr6BHPDKfzXCZLV): Settings › AI explains the six marks under its settings, each on a small piece of tab; a round “?” beside the small key in the comparison opens it.
+- Engine: `ChangeExample`, placed by hand but painted by the code that paints the real marks. App: `MarksKeyView`; `ComparisonView.helpButton`.
+- The page is 540 points high (308 before). The key follows the settings, so there is no gap before anybody is chosen; the room under it is empty then, because the window never changes its size.
+- `SettingsWindowTests.theAIHasAPageOfItsOwn` said the AI page is 200 points shorter than the Tab page. Design A makes that untrue; it now checks for exactly 540 points, and still shorter than the Tab page.
+- The user approved the snapshots `change-examples` and `change-examples-dark` on 2026-12-25. Full check: `out/s97-key/check.log`.
+- Tests: `ChangeExampleTests` (4), more in `SettingsWindowTests` and `ComparisonTests`. Red first: `out/s97-key/red/`. Pictures: `out/s97-key/app/`.

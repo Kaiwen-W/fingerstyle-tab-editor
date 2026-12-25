@@ -241,6 +241,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             score.putIn(edit)
         }
         score.comparison.onDiscard = { [weak session] in session?.discard() }
+        score.comparison.onHelp = {
+            (NSApp.delegate as? AppDelegate)?.openSettings(at: .ai)
+        }
     }
 
     /// The bar's settings, wide enough to use, with the keyboard at `row`.
