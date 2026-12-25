@@ -42,6 +42,7 @@ extension ScoreViewController {
     /// W and ⇧W. Returns false for any other key.
     func handleHitKey(_ key: KeyStroke) -> Bool {
         if key == GuitarHit.askKey {
+            guard !refusesEdit() else { return true }
             playback.pauseToEdit()
             editor.stopTyping()
             statusMessage = nil

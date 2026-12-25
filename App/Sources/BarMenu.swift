@@ -150,7 +150,7 @@ extension ScoreViewController {
         edit(outcome)
         // The bars stay selected, so another feel can be tried on them.
         if case .feel = request, outcome.changed, let selected { select(selected) }
-        return outcome.changed || outcome.message == nil
+        return !isLocked && (outcome.changed || outcome.message == nil)
     }
 
     /// Ticks what the bar has, and greys out what can't be done. Nil for other menus' items.

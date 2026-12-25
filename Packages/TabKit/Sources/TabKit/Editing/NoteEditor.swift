@@ -143,6 +143,22 @@ public struct NoteEditor: Sendable {
         return EditOutcome(song: song, cursor: cursor, changed: true)
     }
 
+    // MARK: A whole edit at once (S9.7)
+
+    /// Puts in another version of the song, as one step for ⌘Z.
+    public mutating func replaceSong(
+        with new: Song, named name: String, at cursor: TabCursor
+    ) -> EditOutcome {
+        waiting = nil
+        let place = CursorMap(song: new, track: track).nearest(to: cursor)
+        guard new != song else {
+            return EditOutcome(song: song, cursor: cursor, changed: false)
+        }
+        // Not `record`, which would put words under other notes than those shown.
+        store(name, after: new, cursorBefore: cursor, cursorAfter: place)
+        return EditOutcome(song: song, cursor: place, changed: true)
+    }
+
     // MARK: Undo and redo
 
     /// Takes back the last edit; returns where the cursor was for it.

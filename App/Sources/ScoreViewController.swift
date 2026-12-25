@@ -46,8 +46,18 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     var onFingerAdded: (() -> Void)?
     /// The sidebar's tuning line, which the tuning box opens beside.
     var tuningLine: (() -> NSView?)?
-    /// The song as edited so far (S3.2), with its undo list.
-    var editor: NoteEditor
+    /// The song as edited so far (S3.2), with its undo list. While it is locked, no edit gets
+    /// through, however it was asked for (S9.7).
+    var editor: NoteEditor {
+        didSet { if isLocked, editor.song != oldValue.song { editor = oldValue } }
+    }
+    /// The AI is preparing a change (AssistantEditing.swift).
+    var isLocked = false {
+        didSet { if isLocked != oldValue { lockChanged() } }
+    }
+    let lockNotice = LockNotice()
+    /// The AI's edit beside the song as it is, in the tab's place (S9.7).
+    let comparison = ComparisonView()
     var song: Song { editor.song }
     private(set) var cursorMap: CursorMap
     /// Moving it redraws it, updates the status bar and scrolls the page to keep it in view.
@@ -178,6 +188,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         messageButtons.isHidden = true
         statusStrip.addSubview(messageButtons)
         connectLyricsBox(in: page)
+        connectComparison(in: page)
         page.addSubview(goTo)
         page.addSubview(graceBox)
         page.addSubview(tuningBox)
@@ -282,6 +293,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// What a key does to the cursor (plan.md §5, "S3.1 Move" and "Go to"). Returns false for
     /// keys the tab doesn't use, so they reach the rest of the app.
     func handle(_ key: KeyStroke) -> Bool {
+        if comparison.isOpen { return handleComparisonKey(key) }
         if lyricsBox.isOpen {  // the keyboard belongs to the box
             lyricsBox.focus()
             return !key.modifiers.contains(.command)
@@ -418,6 +430,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     }
 
     func edit(_ outcome: EditOutcome) {
+        guard !refusesEdit() else { return }
         playback.pauseToEdit()
         waiting = nil
         statusMessage = outcome.message
@@ -441,6 +454,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
         if structureChanged || tuningChanged { showOverview() }
         scoreView.song = editor.song
         tuningBox.show(editor.trackSettings)
+        comparison.songChanged(to: editor.song)
         onSongChange?(editor.song)
     }
 
@@ -509,6 +523,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Edit › Undo (⌘Z): takes back the last edit and puts the cursor back where it was.
     @objc func undoEdit(_ sender: Any?) {
+        guard !refusesEdit() else { return }
         if lyricsBox.isOpen { return lyricsBox.undo() }
         if chordField.restore() { return }  // first what is being typed
         chordField.close(returningKeyboard: true)
@@ -522,6 +537,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
 
     /// Edit › Redo (⇧⌘Z).
     @objc func redoEdit(_ sender: Any?) {
+        guard !refusesEdit() else { return }
         if lyricsBox.isOpen { return lyricsBox.redo() }
         guard let cursor = editor.redo() else { return }
         playback.pauseToEdit()
@@ -728,6 +744,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             guard clamped != scoreView.zoom else { return }
             let bar = topBar
             scoreView.zoom = clamped
+            showLookInComparison()
             if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
                 scroll(toBar: bar, animated: false)
             }
@@ -742,6 +759,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             guard newValue != scoreView.rhythm else { return }
             let bar = topBar
             scoreView.rhythm = newValue
+            showLookInComparison()
             if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
                 scroll(toBar: bar, animated: false)
             }
@@ -768,6 +786,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
             guard newValue != scoreView.tabStyle else { return }
             let bar = topBar
             scoreView.tabStyle = newValue
+            showLookInComparison()
             if let bar, scoreView.layout.lineIndex(ofBar: bar) != 0 {
                 scroll(toBar: bar, animated: false)
             }

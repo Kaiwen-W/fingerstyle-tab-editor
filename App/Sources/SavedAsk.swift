@@ -6,7 +6,11 @@ import TabKit
 ///
 ///     {"provider": "openAI", "model": "gpt-6.2-sol",
 ///      "asks": [{"question": "…", "body": {…as the service answers…}, "status": 200},
-///               {"question": "…", "offline": true}, {"question": "…", "waits": true}]}
+///               {"question": "…", "offline": true}, {"question": "…", "waits": true},
+///               {"question": "…", "bodies": [{…its edit…}, {…its words…}], "then": "keep"}]}
+///
+/// With `waits` the last answer never comes. `then` is what is done after it: "keep", "discard",
+/// or "insert bar", which changes the song.
 ///
 /// Without a provider nothing is set up.
 @MainActor
@@ -34,8 +38,20 @@ struct SavedAsk {
         }
     }
 
+    private struct Question {
+        var text: String
+        var answers: [Answer]
+        var then: Then?
+        var waits: Bool { answers.contains(where: \.waits) }
+    }
+
+    private enum Then: String {
+        case keep, discard
+        case insertBar = "insert bar"
+    }
+
     let session: AssistantSession
-    private let questions: [(text: String, waits: Bool)]
+    private let questions: [Question]
     private let suiteName = "local.tabeditor.saved-ask-\(UUID().uuidString)"
 
     init(contentsOf url: URL) throws {
@@ -45,13 +61,24 @@ struct SavedAsk {
             let asks = file["asks"] as? [[String: Any]],
             let defaults = UserDefaults(suiteName: suiteName)
         else { throw Unreadable() }
-        let answers = try asks.map { ask in
-            Answer(
-                body: try JSONSerialization.data(withJSONObject: ask["body"] ?? [String: Any]()),
-                status: ask["status"] as? Int ?? 200, isOffline: ask["offline"] as? Bool ?? false,
-                waits: ask["waits"] as? Bool ?? false)
+        questions = try asks.map { ask in
+            let waits = ask["waits"] as? Bool ?? false
+            let isOffline = ask["offline"] as? Bool ?? false
+            let bodies = ask["bodies"] as? [Any] ?? ask["body"].map { [$0] } ?? []
+            var answers = try bodies.map {
+                Answer(
+                    body: try JSONSerialization.data(withJSONObject: $0),
+                    status: ask["status"] as? Int ?? 200)
+            }
+            if waits || isOffline { answers.append(Answer(isOffline: isOffline, waits: waits)) }
+            let then = ask["then"] as? String
+            guard !answers.isEmpty, then == nil || Then(rawValue: then ?? "") != nil else {
+                throw Unreadable()
+            }
+            return Question(
+                text: ask["question"] as? String ?? "", answers: answers,
+                then: then.flatMap(Then.init))
         }
-        questions = zip(asks, answers).map { ($0["question"] as? String ?? "", $1.waits) }
         let setting = AssistantSetting(defaults: defaults, keys: MemoryKeyStore())
         if let name = file["provider"] as? String, let model = file["model"] as? String {
             guard let provider = AssistantProvider(rawValue: name) else { throw Unreadable() }
@@ -59,7 +86,7 @@ struct SavedAsk {
             setting.setModels([AssistantModel(id: model)], for: provider)
             setting.provider = provider
         }
-        let connection = Connection(answers)
+        let connection = Connection(questions.flatMap(\.answers))
         session = AssistantSession(setting: setting, connect: { _ in connection })
     }
 
@@ -70,7 +97,20 @@ struct SavedAsk {
         for question in questions {
             guard let context = ask.context?() else { return }
             session.ask(question.text, context)
-            if !question.waits { await session.asking?.value }
+            if !question.waits {
+                await session.asking?.value
+            } else if question.answers.count > 1 {
+                // Until its first change is being made.
+                for _ in 0..<400 where !session.isPreparing {
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+            }
+            switch question.then {
+            case .keep: controller.score.comparison.keepButton.performClick(nil)
+            case .discard: controller.score.comparison.discardButton.performClick(nil)
+            case .insertBar: controller.score.insertBarAfter(nil)
+            case nil: break
+            }
         }
         controller.window?.layoutIfNeeded()
     }

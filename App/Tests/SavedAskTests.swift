@@ -45,12 +45,64 @@ import Testing
         #expect(!session.isSetUp && texts.count == 1)
     }
 
+    /// The window after a saved chat about a real song, with an edit in it.
+    private func edited(
+        _ name: String, song url: URL = TestFiles.softSpot,
+        _ check: (DocumentWindowController, AssistantSession) throws -> Void
+    ) async throws {
+        let saved = try SavedAsk(contentsOf: TestFiles.url("Fixtures/assistant/\(name).json"))
+        defer { saved.tidy() }
+        let song = try GP5.read(Array(Data(contentsOf: url)))
+        let controller = DocumentWindowController(
+            song: song, overview: SongOverview(song, fileName: "A song"), fileName: "A song",
+            assistant: saved.session)
+        controller.window?.layoutIfNeeded()
+        await saved.play(in: controller)
+        try check(controller, saved.session)
+        saved.session.close()
+    }
+
+    @Test func aChatWithAnEditShowsIt() async throws {
+        try await edited("ring-on") { controller, session in
+            #expect(controller.score.comparison.isOpen)
+            #expect(session.exchanges.last?.edit?.outcome == .waiting)
+        }
+        try await edited("thumps", song: TestFiles.noPunctuation) { controller, _ in
+            #expect(controller.score.comparison.marksShown.boxes.count > 50)
+        }
+        try await edited("nothing-changed") { controller, session in
+            #expect(!controller.score.comparison.isOpen && session.exchanges.last?.edit == nil)
+            #expect(
+                controller.sidePanel.ask.shownTexts.contains("Nothing in the song was changed."))
+        }
+    }
+
+    @Test func itCanStopWhileTheChangeIsPrepared() async throws {
+        try await edited("preparing") { controller, session in
+            #expect(session.isPreparing && controller.score.isLocked)
+        }
+    }
+
+    /// What is done after the last answer.
+    @Test func thenItIsKeptOrTheSongChanges() async throws {
+        try await edited("kept") { controller, session in
+            #expect(session.exchanges.last?.edit?.outcome == .kept)
+            #expect(!controller.score.comparison.isOpen)
+            #expect(controller.score.song == session.exchanges.last?.edit?.proposal.after)
+        }
+        try await edited("changed-since") { controller, session in
+            #expect(controller.score.comparison.isOpen)
+            #expect(!controller.score.comparison.keepButton.isEnabled)
+            #expect(session.exchanges.last?.edit?.outcome == .waiting)
+        }
+    }
+
     /// They are in git, so they never hold a key.
     @Test func noKeyIsSaved() throws {
         let folder = TestFiles.url("Fixtures/assistant")
         let files = try FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil)
-        #expect(files.count == 7)
+        #expect(files.count == 13)
         for file in files {
             #expect(!(try String(contentsOf: file, encoding: .utf8)).contains("sk-"))
         }

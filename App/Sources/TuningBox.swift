@@ -314,6 +314,7 @@ extension ScoreViewController {
     @objc func showTuningBox(_ sender: NSMenuItem) { openTuningBox(at: sender.tag) }
 
     func openTuningBox(at row: Int) {
+        guard !refusesEdit() else { return }
         playback.pauseToEdit()
         stopAsking()
         tuningBox.show(editor.trackSettings)

@@ -266,6 +266,7 @@ extension ScoreViewController {
 
     /// Note › Lyrics (⌥L).
     @objc func editLyrics(_ sender: Any?) {
+        guard !refusesEdit() else { return }
         playback.pauseToEdit()
         select(nil)
         editor.stopTyping()
@@ -332,6 +333,7 @@ extension ScoreViewController {
     /// box stays, and says which.
     func finishLyrics() -> Bool {
         guard lyricsBox.isOpen else { return true }
+        guard !refusesEdit() else { return false }
         let outcome = editor.setLyrics(
             lyricsBox.textView.string, from: beforeLyrics ?? cursor, at: cursor)
         guard outcome.changed || outcome.message == nil else {
@@ -343,7 +345,7 @@ extension ScoreViewController {
         return true
     }
 
-    private func cancelLyrics() {
+    func cancelLyrics() {
         guard lyricsBox.isOpen else { return }
         closeLyricsBox()
         if scoreView.song.header != song.header {

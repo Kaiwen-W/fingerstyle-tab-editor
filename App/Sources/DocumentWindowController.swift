@@ -195,6 +195,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             return .init(song: score.song, track: score.editor.track, place: score.placeToAskAbout)
         }
         ask.onLeave = { [weak self] in self?.focusTab() }
+        connectEdits(of: ask.session)
         ask.onOpenSettings = {
             (NSApp.delegate as? AppDelegate)?.openSettings(at: .ai)
         }
@@ -224,6 +225,22 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         NotificationCenter.default.addObserver(
             self, selector: #selector(panelResized),
             name: NSSplitView.didResizeSubviewsNotification, object: split.splitView)
+    }
+
+    /// The AI's edits: the lock while it prepares one, then the comparison (S9.7).
+    private func connectEdits(of session: AssistantSession) {
+        session.onPrepare = { [weak score] in score?.lockForAssistant() }
+        session.onEditChange = { [weak score, weak session] in
+            guard let score, let session else { return }
+            score.isLocked = session.isPreparing
+            score.show(session.waitingEdit, isAnswering: session.isThinking)
+        }
+        score.lockNotice.onStop = { [weak session] in session?.stop() }
+        score.comparison.onKeep = { [weak score, weak session] in
+            guard let score, let edit = session?.keep(in: score.song) else { return }
+            score.putIn(edit)
+        }
+        score.comparison.onDiscard = { [weak session] in session?.discard() }
     }
 
     /// The bar's settings, wide enough to use, with the keyboard at `row`.

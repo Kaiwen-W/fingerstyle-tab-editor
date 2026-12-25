@@ -1,0 +1,46 @@
+{
+  "provider": "openAI",
+  "model": "gpt-6.2-sol",
+  "asks": [
+    {
+      "question": "Make the bass notes ring on in bars 2 to 6",
+      "bodies": [
+        {
+          "status": "completed",
+          "output": [
+            {
+              "type": "function_call",
+              "call_id": "call_1",
+              "name": "edit_song",
+              "arguments": "{\"commands\": [{\"op\": \"ring_on\", \"from_bar\": 2, \"to_bar\": 6}]}"
+            }
+          ],
+          "usage": {
+            "input_tokens": 16700,
+            "output_tokens": 60
+          }
+        },
+        {
+          "status": "completed",
+          "output": [
+            {
+              "type": "message",
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "output_text",
+                  "text": "In bars 2 to 6 every bass note now rings until the next note on its string, or to the end of the bar. The melody is as it was."
+                }
+              ]
+            }
+          ],
+          "usage": {
+            "input_tokens": 17400,
+            "output_tokens": 90
+          }
+        }
+      ],
+      "then": "keep"
+    }
+  ]
+}

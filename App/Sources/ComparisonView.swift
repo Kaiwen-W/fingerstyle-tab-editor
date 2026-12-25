@@ -1,0 +1,476 @@
+import AppKit
+import TabKit
+import TabRender
+
+/// The AI's edit beside the song as it is (S9.7, design B): the changed bars once, with the
+/// changes marked, a switch that flips them between before and after, and the list in words. It
+/// shows an edit and reports the buttons; it never touches the song.
+final class ComparisonView: NSView {
+    /// How the tab is drawn, as in the window's own tab.
+    struct Look: Equatable {
+        var style = TabStyle.standard.forChanges
+        var rhythm: RhythmStyle? = .aboveAndBelow
+        var zoom: CGFloat = 1
+    }
+
+    /// A little smaller than the tab, so that more bars fit beside the chat.
+    private static let scale: CGFloat = 0.85
+    private static let margin: CGFloat = 14
+
+    let sideSwitch = NSSegmentedControl(
+        labels: ["Before", "After"], trackingMode: .selectOne, target: nil, action: nil)
+    let keepButton = NSButton(title: "Keep", target: nil, action: nil)
+    let discardButton = NSButton(title: "Discard", target: nil, action: nil)
+    let scrollView = NSScrollView()
+    private let title = NSTextField(labelWithString: "Proposed Change")
+    private let summaryLabel = NSTextField(wrappingLabelWithString: "")
+    private let keyView = KeyView()
+    private let reasonLabel = NSTextField(wrappingLabelWithString: "")
+    private let reasonBackdrop = Backdrop(radius: 6) { .ask(light: 0xFFF6DD, dark: 0x3A3019) }
+    private let line = NSBox()
+    private let page = Page()
+
+    var onKeep: (() -> Void)?
+    var onDiscard: (() -> Void)?
+    var onClick: (() -> Void)? {
+        didSet { page.onClick = onClick }
+    }
+
+    private(set) var edit: AssistantSession.Edit?
+    private(set) var side = ChangeMarks.Side.after
+    var look = Look() {
+        didSet { if look != oldValue { layOut(keepingPlace: true) } }
+    }
+    /// An answer is on its way, which may change the edit.
+    var isAnswering = false {
+        didSet { if isAnswering != oldValue { showReason() } }
+    }
+    private var hasSongChanged = false
+
+    var isOpen: Bool { edit != nil }
+    var summary: String { summaryLabel.stringValue }
+    /// The list in words.
+    var words: [String] { page.words }
+    /// What stands in for the tab when this side has none of the bars.
+    var emptyText: String? { page.emptyText }
+    var layoutShown: TabLayout { page.layout }
+    var marksShown: ChangeMarks { page.marks }
+    var keyWords: [String] { keyView.keys.map(\.words) }
+    /// Why it can't be kept now.
+    var reason: String? { reasonLabel.isHidden ? nil : reasonLabel.stringValue }
+    /// What must never overlap.
+    var headerParts: [NSView] {
+        [title, summaryLabel, keyView, sideSwitch, discardButton, keepButton, reasonBackdrop]
+    }
+
+    override init(frame: NSRect = .zero) {
+        super.init(frame: frame)
+        title.font = .systemFont(ofSize: 14, weight: .semibold)
+        summaryLabel.font = .systemFont(ofSize: 12.5)
+        summaryLabel.isSelectable = false
+        reasonLabel.font = .systemFont(ofSize: 12)
+        reasonLabel.textColor = .ask(light: 0x6B4A00, dark: 0xF0D48A)
+        reasonLabel.isSelectable = false
+        line.boxType = .separator
+        for (button, action) in [
+            (keepButton, #selector(keep)), (discardButton, #selector(discard)),
+        ] {
+            button.target = self
+            button.action = action
+            button.refusesFirstResponder = true
+        }
+        keepButton.bezelColor = .controlAccentColor
+        keepButton.toolTip = "Puts the whole change in the song. ⌘Z takes it back."
+        discardButton.toolTip = "Leaves the song as it is"
+        sideSwitch.selectedSegment = 1
+        sideSwitch.refusesFirstResponder = true
+        sideSwitch.target = self
+        sideSwitch.action = #selector(switchSide)
+        sideSwitch.setToolTip("The song as it is (←)", forSegment: 0)
+        sideSwitch.setToolTip("With the change (→)", forSegment: 1)
+        scrollView.documentView = page
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.automaticallyAdjustsContentInsets = false
+        for view in headerParts + [reasonLabel, line, scrollView] { addSubview(view) }
+        showReason()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.textBackgroundColor.setFill()
+        dirtyRect.intersection(bounds).fill()
+    }
+
+    /// Clicks beside the buttons don't reach the tab behind it.
+    override func mouseDown(with event: NSEvent) { onClick?() }
+
+    // MARK: What it shows
+
+    func open(_ edit: AssistantSession.Edit) {
+        self.edit = edit
+        side = .after
+        sideSwitch.selectedSegment = 1
+        summaryLabel.stringValue = edit.summary
+        page.words = Self.words(of: edit.proposal.changes)
+        isHidden = false
+        layOut(keepingPlace: false)
+        scroll(by: -.greatestFiniteMagnitude)
+    }
+
+    func close() {
+        edit = nil
+        isHidden = true
+        hasSongChanged = false
+        isAnswering = false
+        page.show(nil, scale: 1)
+    }
+
+    func show(_ side: ChangeMarks.Side) {
+        guard side != self.side else { return }
+        self.side = side
+        sideSwitch.selectedSegment = side == .before ? 0 : 1
+        layOut(keepingPlace: true)
+    }
+
+    /// Keep is only for the song the edit was made for.
+    func songChanged(to song: Song) {
+        guard let edit else { return }
+        hasSongChanged = edit.proposal.problem(keepingIn: song) != nil
+        showReason()
+    }
+
+    private func showReason() {
+        let reason: String? =
+            isAnswering
+            ? "Wait for the answer, or press Stop."
+            : hasSongChanged ? AssistantProblem.songChanged.message : nil
+        keepButton.isEnabled = reason == nil
+        discardButton.isEnabled = !isAnswering
+        reasonLabel.stringValue = reason ?? ""
+        reasonLabel.isHidden = reason == nil
+        reasonBackdrop.isHidden = reason == nil
+        needsLayout = true
+    }
+
+    /// Every change for itself, in the order of the song, after what has no place in a bar.
+    private static func words(of changes: SongChanges) -> [String] {
+        let found =
+            changes.notes.compactMap { change in
+                (change.after ?? change.before).map { (($0.bar, $0.tick), change.text) }
+            }
+            + changes.beats.map { (($0.bar.after ?? $0.bar.before ?? 0, $0.tick), $0.text) }
+        let inOrder = found.enumerated().sorted {
+            ($0.element.0.0, $0.element.0.1, $0.offset)
+                < ($1.element.0.0, $1.element.0.1, $1.offset)
+        }.map(\.element.1)
+        // Settings, and bars that were added or deleted.
+        let count = changes.settings.count
+        let structure = changes.words.dropFirst(count).filter { line in
+            changes.bars.contains { $0.before == nil || $0.after == nil }
+                && (line.hasSuffix(" added") || line.hasSuffix(" deleted"))
+                && line.hasPrefix("Bar") && !line.contains(":")
+        }
+        return changes.settings + structure + inOrder
+    }
+
+    // MARK: Layout
+
+    override func layout() {
+        super.layout()
+        placeHeader()
+        if page.frame.width != scrollView.contentSize.width { layOut(keepingPlace: true) }
+    }
+
+    /// From the top down; what doesn't fit beside something goes under it.
+    private func placeHeader() {
+        guard bounds.width > 0 else { return }
+        let (left, right) = (Self.margin, bounds.width - Self.margin)
+        let room = max(1, right - left)
+        title.sizeToFit()
+        let key = keyView.size(fitting: room)
+        let isKeyBeside = title.frame.width + 16 + key.width <= room
+        title.frame.origin = CGPoint(x: left, y: 12)
+        title.frame.size.width = min(title.frame.width, room)
+        keyView.frame = NSRect(
+            x: isKeyBeside ? right - key.width : left,
+            y: isKeyBeside ? 13 : title.frame.maxY + 4, width: key.width, height: key.height)
+        var y = max(title.frame.maxY, keyView.frame.maxY) + 5
+        func height(of label: NSTextField, _ width: CGFloat) -> CGFloat {
+            (label.cell?.cellSize(
+                forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000)
+            ).height ?? 17).rounded(.up)
+        }
+        summaryLabel.frame = NSRect(
+            x: left, y: y, width: room, height: height(of: summaryLabel, room))
+        y = summaryLabel.frame.maxY + 8
+        for control in [sideSwitch, discardButton, keepButton] as [NSControl] {
+            control.sizeToFit()
+        }
+        let tall = max(sideSwitch.frame.height, keepButton.frame.height)
+        let buttons = discardButton.frame.width + 8 + keepButton.frame.width
+        sideSwitch.frame.origin = CGPoint(x: left, y: y)
+        if sideSwitch.frame.width + 12 + buttons > room { y += tall + 6 }
+        keepButton.frame.origin = CGPoint(x: right - keepButton.frame.width, y: y)
+        discardButton.frame.origin = CGPoint(
+            x: keepButton.frame.minX - 8 - discardButton.frame.width, y: y)
+        y += tall + 10
+        if !reasonBackdrop.isHidden {
+            let needed = height(of: reasonLabel, room - 18)
+            reasonBackdrop.frame = NSRect(x: left, y: y, width: room, height: needed + 10)
+            reasonLabel.frame = reasonBackdrop.frame.insetBy(dx: 9, dy: 5)
+            y = reasonBackdrop.frame.maxY + 9
+        }
+        line.frame = NSRect(x: 0, y: y, width: bounds.width, height: 1)
+        scrollView.frame = NSRect(
+            x: 0, y: y + 1, width: bounds.width, height: max(0, bounds.height - y - 1))
+    }
+
+    /// Draws the tab again, with the same bar at the top.
+    private func layOut(keepingPlace: Bool) {
+        guard let edit else { return }
+        let place = keepingPlace ? page.place(atY: scrollView.contentView.bounds.minY) : nil
+        let changes = edit.proposal.changes
+        let scale = Self.scale * look.zoom
+        let width = max(100, scrollView.contentSize.width)
+        let layout = TabLayout(
+            song: side == .before ? edit.proposal.before : edit.proposal.after, track: edit.track,
+            width: max(100, (width - Page.margin * 2) / scale), style: look.style,
+            rhythm: look.rhythm, bars: changes.shownBars(side))
+        let marks = ChangeMarks(changes, on: layout, side: side)
+        page.emptyText =
+            !layout.lines.isEmpty
+            ? nil
+            : side == .after
+                ? "None of these bars are left in the song."
+                : "None of these bars are in the song yet."
+        if changes.bars.isEmpty { page.emptyText = "The bars are the same." }
+        page.frame.size.width = width
+        page.show((layout, marks), scale: scale)
+        keyView.keys = marks.key
+        placeHeader()
+        page.fill(scrollView.contentSize.height)
+        if let place { scroll(to: page.y(of: place)) }
+    }
+
+    // MARK: Scrolling
+
+    var pageStep: CGFloat { max(40, scrollView.contentView.bounds.height - 40) }
+
+    /// The number of the first bar on the line at the top, 0-based.
+    var topBar: Int? { page.place(atY: scrollView.contentView.bounds.minY)?.bar }
+
+    func scroll(by distance: CGFloat) {
+        scroll(to: scrollView.contentView.bounds.minY + distance)
+    }
+
+    private func scroll(to y: CGFloat) {
+        let most = max(0, page.frame.height - scrollView.contentView.bounds.height)
+        scrollView.contentView.scroll(to: CGPoint(x: 0, y: min(max(0, y), most)))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+    }
+
+    // MARK: Buttons
+
+    @objc private func keep() { onKeep?() }
+    @objc private func discard() { onDiscard?() }
+    @objc private func switchSide() { show(sideSwitch.selectedSegment == 0 ? .before : .after) }
+}
+
+extension ComparisonView {
+    /// The tab with its marks, and the list in words under it.
+    fileprivate final class Page: NSView {
+        static let margin: CGFloat = 12
+        private static let top: CGFloat = 10
+
+        private(set) var layout = TabLayout(song: .blank(), track: 0, width: 0, bars: [])
+        private(set) var marks = ChangeMarks(
+            SongChanges(before: .blank(), after: .blank(), track: 0),
+            on: TabLayout(song: .blank(), track: 0, width: 0, bars: []), side: .after)
+        private var scale: CGFloat = 1
+        var onClick: (() -> Void)?
+        var words: [String] = [] {
+            didSet { if words != oldValue { showWords() } }
+        }
+        var emptyText: String? {
+            didSet { emptyLabel.stringValue = emptyText ?? "" }
+        }
+        private let heading = NSTextField(labelWithString: "In Words")
+        private let list = NSTextField(wrappingLabelWithString: "")
+        private let line = NSBox()
+        private let emptyLabel = NSTextField(wrappingLabelWithString: "")
+        private var contentHeight: CGFloat = 0
+
+        init() {
+            super.init(frame: .zero)
+            heading.font = .systemFont(ofSize: 12, weight: .semibold)
+            list.font = .systemFont(ofSize: 12)
+            list.isSelectable = true
+            emptyLabel.textColor = .secondaryLabelColor
+            line.boxType = .separator
+            for view in [heading, list, line, emptyLabel] { addSubview(view) }
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override var isFlipped: Bool { true }
+
+        override func mouseDown(with event: NSEvent) { onClick?() }
+
+        private func showWords() {
+            let style = NSMutableParagraphStyle()
+            style.paragraphSpacing = 3
+            list.attributedStringValue = NSAttributedString(
+                string: words.joined(separator: "\n"),
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor,
+                    .paragraphStyle: style,
+                ])
+        }
+
+        /// At the page's width, which is set before.
+        func show(_ tab: (TabLayout, ChangeMarks)?, scale: CGFloat) {
+            self.scale = scale
+            guard let tab else { return }
+            (layout, marks) = tab
+            let left: CGFloat = 14
+            let room = max(1, frame.width - left * 2)
+            var y = Self.top + layout.height * scale + 10
+            emptyLabel.isHidden = emptyText == nil
+            if emptyText != nil {
+                emptyLabel.frame = NSRect(x: left, y: 14, width: room, height: 18)
+                y = 44
+            }
+            line.frame = NSRect(x: 0, y: y, width: frame.width, height: 1)
+            heading.sizeToFit()
+            heading.frame.origin = CGPoint(x: left, y: y + 10)
+            let height =
+                list.cell?.cellSize(
+                    forBounds: NSRect(x: 0, y: 0, width: room, height: 1_000_000)
+                ).height ?? 0
+            list.frame = NSRect(
+                x: left, y: heading.frame.maxY + 5, width: room, height: height.rounded(.up))
+            contentHeight = list.frame.maxY + 14
+            frame.size.height = contentHeight
+            needsDisplay = true
+        }
+
+        /// At least as high as the room, so clicks anywhere reach it.
+        func fill(_ height: CGFloat) { frame.size.height = max(contentHeight, height) }
+
+        /// The first bar of the line at this height, and how far down the line it is.
+        func place(atY y: CGFloat) -> (bar: Int, offset: CGFloat)? {
+            guard let index = layout.lineIndex(atY: (y - Self.top) / scale),
+                let bar = layout.lines[index].bars.first?.index
+            else { return nil }
+            return (bar, y - Self.top - layout.lines[index].top * scale)
+        }
+
+        func y(of place: (bar: Int, offset: CGFloat)) -> CGFloat {
+            guard let index = layout.lineIndex(ofBar: place.bar) else { return 0 }
+            let line = layout.lines[index]
+            return Self.top + line.top * scale + min(place.offset, line.height * scale - 1)
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            guard let context = NSGraphicsContext.current?.cgContext else { return }
+            context.saveGState()
+            defer { context.restoreGState() }
+            context.translateBy(x: Self.margin, y: Self.top)
+            context.scaleBy(x: scale, y: scale)
+            let visible = CGRect(
+                x: (dirtyRect.minX - Self.margin) / scale, y: (dirtyRect.minY - Self.top) / scale,
+                width: dirtyRect.width / scale, height: dirtyRect.height / scale)
+            TabDrawing.draw(
+                layout, in: context, colors: ScoreView.colors(for: effectiveAppearance),
+                rect: visible)
+            TabDrawing.draw(
+                marks, on: layout, in: context, colors: .shown(in: effectiveAppearance),
+                rect: visible)
+        }
+
+        override func viewDidChangeEffectiveAppearance() {
+            super.viewDidChangeEffectiveAppearance()
+            needsDisplay = true
+        }
+    }
+
+    /// What the marks mean, only those that are there.
+    fileprivate final class KeyView: NSView {
+        private static let sample = CGSize(width: 24, height: 14)
+        private static let font = NSFont.systemFont(ofSize: 11)
+        var keys: [ChangeMarks.Key] = [] {
+            didSet { if keys != oldValue { needsDisplay = true } }
+        }
+
+        override var isFlipped: Bool { true }
+
+        private func width(of key: ChangeMarks.Key) -> CGFloat {
+            Self.sample.width + 5
+                + (key.words as NSString).size(withAttributes: [.font: Self.font]).width.rounded(
+                    .up)
+        }
+
+        /// Side by side, on as many rows as they need.
+        private func places(in width: CGFloat) -> [CGPoint] {
+            var (x, y): (CGFloat, CGFloat) = (0, 0)
+            return keys.map { key in
+                let own = self.width(of: key)
+                if x > 0, x + own > width { (x, y) = (0, y + 17) }
+                defer { x += own + 12 }
+                return CGPoint(x: x, y: y)
+            }
+        }
+
+        func size(fitting width: CGFloat) -> CGSize {
+            let places = places(in: width)
+            let right = zip(keys, places).map { $1.x + self.width(of: $0) }.max() ?? 0
+            return CGSize(width: min(right, width), height: (places.last?.y ?? 0) + 15)
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            guard let context = NSGraphicsContext.current?.cgContext else { return }
+            for (key, place) in zip(keys, places(in: bounds.width + 0.5)) {
+                context.saveGState()
+                context.translateBy(x: place.x, y: place.y)
+                ChangeMarks.draw(
+                    key, in: context, size: Self.sample, colors: .shown(in: effectiveAppearance))
+                context.restoreGState()
+                (key.words as NSString).draw(
+                    at: CGPoint(x: place.x + Self.sample.width + 5, y: place.y),
+                    withAttributes: [
+                        .font: Self.font, .foregroundColor: NSColor.secondaryLabelColor,
+                    ])
+            }
+        }
+    }
+}
+
+extension ChangeMarks.Key {
+    fileprivate var words: String {
+        switch self {
+        case .rang: "Rang before"
+        case .rings: "Rings on"
+        case .lost: "Rings no more"
+        case .changed: "Changed"
+        case .added: "Added"
+        case .removed: "Removed"
+        }
+    }
+}
+
+extension ChangeMarks.Colors {
+    fileprivate static func shown(in appearance: NSAppearance) -> Self {
+        var colors =
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? Self.dark : .light
+        appearance.performAsCurrentDrawingAppearance {
+            colors.background = NSColor.textBackgroundColor.cgColor
+        }
+        return colors
+    }
+}

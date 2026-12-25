@@ -1,0 +1,45 @@
+{
+  "provider": "openAI",
+  "model": "gpt-6.2-sol",
+  "asks": [
+    {
+      "question": "Add thumps on beats 2 and 4 of the whole song",
+      "bodies": [
+        {
+          "status": "completed",
+          "output": [
+            {
+              "type": "function_call",
+              "call_id": "call_1",
+              "name": "edit_song",
+              "arguments": "{\"commands\": [{\"op\": \"add_mark\", \"from_bar\": 1, \"to_bar\": 83, \"beats\": [2, 4], \"mark\": \"thump\"}]}"
+            }
+          ],
+          "usage": {
+            "input_tokens": 16700,
+            "output_tokens": 60
+          }
+        },
+        {
+          "status": "completed",
+          "output": [
+            {
+              "type": "message",
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "output_text",
+                  "text": "There is now a thump on beats 2 and 4 of every bar that has a note there. The notes are as they were."
+                }
+              ]
+            }
+          ],
+          "usage": {
+            "input_tokens": 17400,
+            "output_tokens": 90
+          }
+        }
+      ]
+    }
+  ]
+}

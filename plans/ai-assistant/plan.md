@@ -125,7 +125,8 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | `AssistantSettingsViewController.swift` | Settings › AI: who answers, the key or address, Check, and the model. |
 | `AssistantSession.swift` | One for each song window: the questions and answers, the tokens, and from S9.7 the proposals and the lock. |
 | `AskPanelViewController.swift` | The chat, with `AskExchangeView.swift` (a question and its answer), `QuestionBox.swift` and `AnswerText.swift` (the answer's bold and lists; links are dropped). A fourth tab, **Ask**, in `SidePanelViewController.swift` (Left \| Right \| Bar \| Ask). |
-| `ComparisonViewController.swift` | The comparison, in the song area. Plays through `SoundPlaying` with `PlaybackPerformance(song:track:bars:)`. |
+| `AssistantEditing.swift` | The lock with its notice, and Keep. |
+| `ComparisonView.swift` | The comparison, in the song area. From S9.8 it plays through `SoundPlaying` with `PlaybackPerformance(song:track:bars:)`. |
 
 - **Settings:** two pages in `SettingsWindowController.swift`, Tab (what was there) and AI (design B, picked 2026-12-24). The list of models comes from `AssistantModels.swift` in the engine.
 - **Lock:** `NoteEditor` is a value and every edit passes through `ScoreViewController.edit(_:)`, `undoEdit` or `redoEdit`, but the editor has already changed by then. So the lock keeps a copy of the editor, puts it back and shows a message.
@@ -149,7 +150,6 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | Key refused (401) | "OpenAI didn't accept this key. Check it in Settings." (in Settings, only the first sentence) |
 | The Keychain doesn't give the key | "The Mac's Keychain didn't give Tirando the key. Try again, and choose Allow." |
 | Another model, key or track chosen during a chat | Its next answer has a note: "GPT-6.3 Astra starts afresh here and hasn't seen the chat above." |
-| The AI changes something before S9.7 is built | The change is dropped, with a note: "Tirando can't change songs from here yet, so this change wasn't made." |
 | Key without the permission (403) | "This key isn't allowed to do that. Give it more permissions at OpenAI, or make a new one." |
 | Spending limit reached | "You've reached the spending limit set at OpenAI." |
 | No model to choose | "This key has no model that Tirando can use." or "LM Studio has no model yet. Download one there first." |
@@ -237,14 +237,15 @@ Picked 2026-12-25: a chat in the side panel (A), example questions while the cha
 - Tests first: `SongFactsTests` (engine), `AskPanelTests` (app)
 - Prove: `scripts/test.sh SongFactsTests` · `scripts/test-app.sh` · `scripts/app-screenshot.sh out/ask.png light gp5-examples/soft-spot.gp5 --ask <answers.json>`
 
-### S9.7 Edits and the comparison (UI)
+### S9.7 Edits and the comparison (UI) — done 2026-12-25
 The mockups cover S9.7 and S9.8 together, and must show a ring-on edit (note lengths) and an edit to the whole song. Covers R3, R4, R6, R7, R9, R16, R17.
-- [ ] From the first tool call until the comparison opens, no key, menu, panel or box changes the song. Each says why. Scrolling, playing and saving work. Stop unlocks at once.
-- [ ] The comparison shows only the changed bars, with their own numbers, before and after, with every change in `SongChanges` marked. Colour is never the only sign. **Ring on in Soft Spot is visibly different.**
-- [ ] The list in words comes from `SongChanges`. When the AI claims an edit but nothing changed, the chat says nothing changed.
-- [ ] Keep puts the whole edit in as one step, and ⌘Z gives back an equal song. Discard leaves it equal. The song counts as unsaved only after Keep.
-- [ ] Keep is greyed out, with the reason, if the song has changed since.
-- [ ] No code in `Assistant/` or the session writes a file.
+Picked 2026-12-25: one tab with the changes marked, in the tab's place (B); a longer note is a line after its number (1a); an edit to the whole song shows all its changed bars in one scroll (2a).
+- [x] From the first tool call until the comparison opens, no key, menu, panel or box changes the song. Each says why. Scrolling, playing and saving work. Stop unlocks at once.
+- [x] The comparison shows only the changed bars, with their own numbers, before and after, with every change in `SongChanges` marked. Colour is never the only sign. **Ring on in Soft Spot is visibly different.**
+- [x] The list in words comes from `SongChanges`. When the AI claims an edit but nothing changed, the chat says nothing changed.
+- [x] Keep puts the whole edit in as one step, and ⌘Z gives back an equal song. Discard leaves it equal. The song counts as unsaved only after Keep.
+- [x] Keep is greyed out, with the reason, if the song has changed since.
+- [x] No code in `Assistant/` or the session writes a file.
 - Tests first: `AssistantEditTests`, `ComparisonTests` (app); snapshots `changes`, `changes-dark` (engine)
 - Prove: `scripts/test-app.sh` · `scripts/review.sh` · screenshots with `--ask`
 

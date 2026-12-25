@@ -11,6 +11,13 @@ public struct AssistantProposal: Equatable, Sendable {
     public var said: String
     public var state = State.waiting
 
+    public init(before: Song, after: Song, changes: SongChanges, said: String) {
+        self.before = before
+        self.after = after
+        self.changes = changes
+        self.said = said
+    }
+
     /// Why it can't be kept in the song as it is now; nil when it can.
     public func problem(keepingIn song: Song) -> AssistantProblem? {
         song == before ? nil : .songChanged
@@ -97,6 +104,9 @@ public actor AssistantConversation {
 
     /// All that this chat has used.
     public private(set) var usage = AssistantUsage()
+
+    /// The edit that the player can still keep or discard.
+    public var waiting: AssistantProposal? { memory.waiting }
 
     private var memory = Memory()
     private var isAsking = false

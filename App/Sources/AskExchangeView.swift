@@ -59,6 +59,11 @@ final class AskExchangeView: NSView {
                 + (answer.isEmpty
                     ? [] : [Self.text(AskPanelViewController.formatted(answer), size: 13)])
             texts = notes + (answer.isEmpty ? [] : [answer])
+            if let edit = exchange.edit {
+                let card = EditCard(edit)
+                rows.append(card)
+                texts += card.texts
+            }
         case .problem(let problem):
             let isStopped = problem == .stopped
             rows = [
@@ -89,6 +94,7 @@ final class AskExchangeView: NSView {
             switch row {
             case let text as NSTextField: height = Self.size(of: text, width: width).height
             case let row as IconRow: height = row.arrange(width: width)
+            case let card as EditCard: height = card.arrange(width: width)
             default: height = row.fittingSize.height
             }
             row.frame = NSRect(x: 0, y: y, width: width, height: height)
@@ -160,6 +166,48 @@ final class AskExchangeView: NSView {
             label.frame = NSRect(origin: CGPoint(x: left, y: margin.height), size: size)
             icon?.frame = NSRect(x: margin.width, y: margin.height, width: 16, height: 16)
             return size.height + margin.height * 2
+        }
+    }
+
+    /// An edit the answer came with: what it changed, and what became of it (S9.7).
+    private final class EditCard: NSView {
+        private let backdrop = Backdrop(radius: 9) { .ask(light: 0xF2F2F5, dark: 0x2C2C2E) }
+        private let summary: NSTextField
+        private let state: IconRow
+        let texts: [String]
+
+        init(_ edit: AssistantSession.Edit) {
+            let (words, symbol): (String, String?) =
+                switch edit.outcome {
+                case .waiting: ("Shown beside this chat", nil)
+                case .kept: ("Kept", "checkmark")
+                case .discarded: ("Discarded", "xmark")
+                case .replaced: ("Replaced by the next change", nil)
+                }
+            texts = [edit.summary, words]
+            summary = AskExchangeView.text(
+                NSAttributedString(
+                    string: edit.summary,
+                    attributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]),
+                size: 12.5)
+            state = IconRow(words, symbol: symbol, size: 11.5, color: .secondaryLabelColor)
+            super.init(frame: .zero)
+            for view in [backdrop, summary, state] { addSubview(view) }
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override var isFlipped: Bool { true }
+
+        func arrange(width: CGFloat) -> CGFloat {
+            let inner = width - 20
+            let size = AskExchangeView.size(of: summary, width: inner)
+            summary.frame = NSRect(x: 10, y: 8, width: inner, height: size.height)
+            let height = state.arrange(width: inner)
+            state.frame = NSRect(
+                x: 10, y: summary.frame.maxY + 4, width: inner, height: height)
+            backdrop.frame = NSRect(x: 0, y: 0, width: width, height: state.frame.maxY + 9)
+            return backdrop.frame.height
         }
     }
 

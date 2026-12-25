@@ -10,35 +10,6 @@ import Testing
 @Suite final class AskPanelTests {
     private static let secret = "sk-proj-VerySecret123456789"
 
-    /// Gives the saved answers in turn, the last one again and again, and keeps what was sent.
-    private actor SavedAnswers: AssistantConnection {
-        enum Saved: Sendable {
-            case json(String, status: Int = 200)
-            case failure(URLError.Code)
-            /// Never answers.
-            case silence
-        }
-
-        private var answers: [Saved]
-        private(set) var sent: [String] = []
-        private(set) var stopped = 0
-        init(_ answers: [Saved]) { self.answers = answers }
-
-        func send(_ request: URLRequest) async throws -> (data: Data, status: Int) {
-            sent.append(String(decoding: request.httpBody ?? Data(), as: UTF8.self))
-            switch answers.count > 1 ? answers.removeFirst() : answers[0] {
-            case .json(let text, let status): return (Data(text.utf8), status)
-            case .failure(let code): throw URLError(code)
-            case .silence:
-                do { try await Task.sleep(for: .seconds(600)) } catch {
-                    stopped += 1
-                    throw error
-                }
-                throw URLError(.timedOut)
-            }
-        }
-    }
-
     private let suiteName = "TabEditorTests-\(UUID().uuidString)"
     private let defaults: UserDefaults
     private let keys = MemoryKeyStore()
@@ -127,20 +98,7 @@ import Testing
     private func says(_ text: String, sent: Int = 12_000, received: Int = 345)
         -> SavedAnswers.Saved
     {
-        output(
-            [
-                "type": "message", "role": "assistant",
-                "content": [["type": "output_text", "text": text]],
-            ], sent, received)
-    }
-
-    private func output(_ item: [String: Any], _ sent: Int, _ received: Int) -> SavedAnswers.Saved {
-        let answer: [String: Any] = [
-            "status": "completed", "output": [item],
-            "usage": ["input_tokens": sent, "output_tokens": received],
-        ]
-        let data = (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
-        return .json(String(decoding: data, as: UTF8.self))
+        SavedAnswers.says(text, sent: sent, received: received)
     }
 
     private func isShown(_ view: NSView) -> Bool {
@@ -460,31 +418,6 @@ import Testing
                 "What key?", "Bar 1",
                 "This song has no chord names, so this may name chords wrongly.", "It is in G.",
             ])
-    }
-
-    /// Changes come in S9.7; until then an answer never touches the song, and says so.
-    @Test func aChangeItMakesIsNotUsed() async throws {
-        try setUp()
-        let change = output(
-            [
-                "type": "function_call", "call_id": "call_1", "name": "edit_song",
-                "arguments":
-                    #"{"commands": [{"op": "add_mark", "from_bar": 1, "beats": [1], "mark": "thump"}]}"#,
-            ], 10, 1)
-        let saved = SavedAnswers([change, says("I added a thump."), says("Sorry.")])
-        let (controller, _, ask) = try open(saved)
-        defer { tidy(controller) }
-        let before = controller.score.song
-        await self.ask("Add a thump", ask)
-        #expect(controller.score.song == before)
-        #expect(
-            ask.shownTexts == [
-                "Add a thump", "Bar 1",
-                "Tirando can't change songs from here yet, so this change wasn't made.",
-                "I added a thump.",
-            ])
-        await self.ask("Did you?", ask)
-        #expect(await saved.sent.last?.contains("The player discarded your change") == true)
     }
 
     @Test func anotherModelStartsAfreshAndSaysSo() async throws {

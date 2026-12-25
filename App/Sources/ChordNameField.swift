@@ -283,6 +283,7 @@ extension ScoreViewController {
 
     /// Where a name can go; the reason is in the status bar where it can't.
     func openChordField() {
+        guard !refusesEdit() else { return }
         playback.pauseToEdit()
         select(nil)
         editor.stopTyping()
@@ -311,6 +312,7 @@ extension ScoreViewController {
     }
 
     private func saveChordName(_ name: String, then next: ChordNameField.Next) -> Bool {
+        guard !refusesEdit() else { return false }
         let outcome = editor.setChordName(name, at: cursor)
         if !outcome.changed, let message = outcome.message {
             show(refusal: message)
@@ -332,6 +334,7 @@ extension ScoreViewController {
 
     /// Note › Convert Text Chords.
     @objc func convertTextChords(_ sender: Any?) {
+        guard !refusesEdit() else { return }
         select(nil)
         edit(editor.convertTextChords(at: cursor))
     }

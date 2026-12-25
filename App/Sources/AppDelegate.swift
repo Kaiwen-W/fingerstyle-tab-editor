@@ -199,13 +199,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             controller.score.isPracticeStripOpen = true
             window.layoutIfNeeded()
         }
+        await saved?.play(in: controller)
         if !options.keys.isEmpty {
             // Drawn as in the front window, then the keys pressed as if typed.
             controller.score.scoreView.isActive = true
             KeyReplay.press(options.keys, in: window)
             window.layoutIfNeeded()
         }
-        await saved?.play(in: controller)
         if let seconds = options.playSeconds {
             let player = StillPlayer()
             player.position = seconds

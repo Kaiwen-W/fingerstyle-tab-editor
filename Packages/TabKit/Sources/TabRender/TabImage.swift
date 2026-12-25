@@ -6,10 +6,11 @@ import UniformTypeIdentifiers
 /// The tab as a PNG, for `tabtool render` and snapshot tests.
 public enum TabImage {
     /// Draws the layout's lines `lines` (all when nil) at `scale` pixels per point, with `margin`
-    /// points of background around them. The image is sRGB, so it looks the same on any Mac.
+    /// points of background around them, and `marks` over them. The image is sRGB, so it looks the same on any Mac.
     public static func render(
         _ layout: TabLayout, lines: Range<Int>? = nil, colors: TabColors, background: CGColor,
-        scale: CGFloat = 2, margin: CGFloat = 16
+        scale: CGFloat = 2, margin: CGFloat = 16, marks: ChangeMarks? = nil,
+        markColors: ChangeMarks.Colors = .light
     ) -> CGImage? {
         let range = lines ?? layout.lines.indices
         guard !range.isEmpty, range.lowerBound >= 0, range.upperBound <= layout.lines.count,
@@ -35,6 +36,7 @@ public enum TabImage {
         TabDrawing.draw(
             layout, in: context, colors: colors,
             rect: CGRect(x: 0, y: top, width: layout.width, height: height))
+        if let marks { TabDrawing.draw(marks, on: layout, in: context, colors: markColors) }
         return context.makeImage()
     }
 

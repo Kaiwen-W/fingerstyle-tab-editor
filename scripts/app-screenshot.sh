@@ -13,6 +13,7 @@
 #   --bar-lengths: show bars that don't add up as "quiet" or "ruler" (default: the saved setting)
 #   --keys:      then press these keys in the window (names as in plan.md §5: right, opt+left,
 #                cmd+down, tab, cmd+f, return, esc, or a single character), e.g. "cmd+f 2 5"
+#                With --ask they come after the answers: "esc left" shows an edit's Before.
 #   --play:      as it looks while playing at this second of the song (silently)
 #   --sections:  new sections on a new line ("newline", as without it) or running on ("flow")
 #   --staff:     with the staff above the tab (without it, the tab alone)

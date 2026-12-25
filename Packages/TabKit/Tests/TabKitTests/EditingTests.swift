@@ -351,4 +351,48 @@ import Testing
             #expect(try GP5.read(GP5.write(edited)) == edited)
         }
     }
+
+    // MARK: A whole edit at once (S9.7)
+
+    @Test func anotherVersionOfTheSongGoesInAsOneStep() throws {
+        let original = try softSpot()
+        var editor = NoteEditor(song: original, track: 0)
+        _ = editor.type(digit: 9, at: onFive, time: 0)
+        let start = editor.song
+        var other = NoteEditor(song: start, track: 0)
+        for bar in 1...5 { _ = other.deleteNote(at: at(bar, 0, string: 6, voice: 1, beat: 0)) }
+        _ = other.type(digit: 7, at: at(2, 0, string: 1, voice: 0, beat: 0), time: 0)
+        try #require(other.song != start)
+
+        let outcome = editor.replaceSong(with: other.song, named: "AI Edit", at: onFive)
+        #expect(outcome.changed && outcome.message == nil && outcome.cursor == onFive)
+        #expect(editor.song == other.song && editor.undoName == "AI Edit")
+        #expect(editor.undo() == onFive)
+        #expect(editor.song == start && editor.undoName == "Typing")
+        #expect(editor.redo() == onFive)
+        #expect(editor.song == other.song)
+        _ = editor.undo()
+        _ = editor.undo()
+        #expect(editor.song == original)
+        // The same song again is no edit.
+        #expect(!editor.replaceSong(with: original, named: "AI Edit", at: onFive).changed)
+        #expect(editor.undoName == nil)
+    }
+
+    @Test func theCursorStandsOnABeatAfterAWholeEdit() throws {
+        let crotchets = (0..<4).map { _ in beat(0, note(1, 3)) }
+        let before = try song([(crotchets, emptyVoice), (crotchets, emptyVoice)])
+        let after = try song([([beat(-1, note(1, 3)), beat(-1, note(1, 5))], emptyVoice)])
+        var editor = NoteEditor(song: before, track: 0)
+        var there = editor.replaceSong(
+            with: after, named: "AI Edit", at: at(0, 2880, string: 1, voice: 0, beat: 3)
+        ).cursor
+        #expect(there == at(0, 1920, string: 1, voice: 0, beat: 1))
+        _ = editor.undo()
+        there =
+            editor.replaceSong(
+                with: after, named: "AI Edit", at: at(1, 0, string: 1, voice: 0, beat: 0)
+            ).cursor
+        #expect(there == at(0, 0, string: 1, voice: 0, beat: 0))
+    }
 }

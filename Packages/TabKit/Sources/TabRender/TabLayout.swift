@@ -122,10 +122,11 @@ public struct TabLayout: Sendable, Equatable {
 
     /// Lays out track `track` of `song` in lines `width` points wide, with rhythm drawn in
     /// `rhythm`'s style (none when nil). `warningRows` asks for room above some bars (0-based),
-    /// in points, for words or a ruler about bars that don't add up.
+    /// in points, for words or a ruler about bars that don't add up. `bars` lays out only those
+    /// (0-based, in order): bars that aren't neighbours go on lines of their own.
     public init(
         song: Song, track: Int, width: CGFloat, style: TabStyle = .standard,
-        rhythm: RhythmStyle? = nil, warningRows: [Int: CGFloat] = [:]
+        rhythm: RhythmStyle? = nil, warningRows: [Int: CGFloat] = [:], bars: [Int]? = nil
     ) {
         self.width = width
         self.style = style
@@ -136,7 +137,7 @@ public struct TabLayout: Sendable, Equatable {
             rhythm: style.showNotation ? nil : rhythm,
             words: song.lyricWords(track: track), warningRows: warningRows,
             notation: style.showNotation ? StaffNotes(song: song, track: track) : nil)
-        lines = builder.lines(width: width)
+        lines = builder.lines(width: width, only: bars)
     }
 
     public var height: CGFloat { lines.last.map { $0.top + $0.height } ?? 0 }
@@ -283,7 +284,7 @@ struct LayoutBuilder {
         stringCount = track.openStrings.count
     }
 
-    mutating func lines(width: CGFloat) -> [TabLayout.Line] {
+    mutating func lines(width: CGFloat, only wanted: [Int]? = nil) -> [TabLayout.Line] {
         guard stringCount > 0 else { return [] }
         let frets = track.resolvedFrets()
         let count = min(song.measureHeaders.count, track.measures.count)
@@ -306,7 +307,8 @@ struct LayoutBuilder {
         let available = max(1, width - style.stringNamesWidth)
         var lines: [TabLayout.Line] = []
         var top: CGFloat = 0
-        for group in groups(bars, available: max(1, available - header)) {
+        let shown = wanted.map { $0.filter(bars.indices.contains) } ?? Array(bars.indices)
+        for group in groups(of: shown, in: bars, available: max(1, available - header)) {
             var (measured, plans) = (group.map { bars[$0] }, group.map { plans[$0] })
             if let first = plans.first, first.keyRoom > 0 {
                 // The line's own key signature shows the change.
@@ -319,7 +321,7 @@ struct LayoutBuilder {
                 arriving: group.flatMap { arriving[$0] ?? [] }.filter {
                     !group.contains($0.from.bar)
                 }, top: top, available: available,
-                isFirstLine: lines.isEmpty)
+                isFirstLine: group.first == 0)
             lines.append(line)
             top += line.height
         }
@@ -482,6 +484,27 @@ struct LayoutBuilder {
         return 3 + number + 6 + name + 8
     }
 
+    /// Bar indices per line, each run of neighbours for itself.
+    private func groups(
+        of shown: [Int], in bars: [MeasuredBar], available: CGFloat
+    ) -> [[Int]] {
+        var runs: [Range<Int>] = []
+        for bar in shown {
+            if let last = runs.last, last.upperBound == bar {
+                runs[runs.count - 1] = last.lowerBound..<(bar + 1)
+            } else {
+                runs.append(bar..<(bar + 1))
+            }
+        }
+        return runs.flatMap { run in
+            style.sectionsStartLines
+                ? sectionGroups(bars, run, available: available)
+                : runningGroups(Array(bars[run]), available: available).map { line in
+                    line.map { $0 + run.lowerBound }
+                }
+        }
+    }
+
     /// Bar indices per line where sections run on: as few lines as hold the bars, filled as
     /// evenly as they can be.
     private func runningGroups(_ bars: [MeasuredBar], available: CGFloat) -> [[Int]] {
@@ -515,14 +538,15 @@ struct LayoutBuilder {
 
     /// Bar indices per line. Each section (from one marker to the next) starts a new line, and
     /// its bars are shared evenly between as few lines as hold them.
-    private func groups(_ bars: [MeasuredBar], available: CGFloat) -> [[Int]] {
-        guard style.sectionsStartLines else { return runningGroups(bars, available: available) }
-        var starts =
-            [0] + song.measureHeaders.indices.filter { song.measureHeaders[$0].marker != nil }
-        starts = Array(Set(starts.filter { $0 < bars.count })).sorted()
+    private func sectionGroups(
+        _ bars: [MeasuredBar], _ run: Range<Int>, available: CGFloat
+    ) -> [[Int]] {
+        let starts =
+            [run.lowerBound]
+            + run.dropFirst().filter { song.measureHeaders[$0].marker != nil }
         var groups: [[Int]] = []
         for (number, start) in starts.enumerated() {
-            let end = number + 1 < starts.count ? starts[number + 1] : bars.count
+            let end = number + 1 < starts.count ? starts[number + 1] : run.upperBound
             let section = Array(start..<end)
             let natural = section.reduce(0) { $0 + bars[$1].spacing.naturalWidth }
             var count = max(1, Int((natural / available).rounded(.up)))

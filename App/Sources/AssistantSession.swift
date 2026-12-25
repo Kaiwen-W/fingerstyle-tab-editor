@@ -1,8 +1,9 @@
 import Foundation
 import TabKit
 
-/// The chat about one open song (S9.6). It only ever reads the song. The key stays in memory from
-/// the first question until the settings change or the song closes.
+/// The chat about one open song (S9.6), with the edits it made on copies (S9.7). It only ever
+/// reads the song: Keep gives an edit to the window, which puts it in. The key stays in memory
+/// from the first question until the settings change or the song closes.
 @MainActor
 final class AssistantSession {
     struct Exchange: Equatable {
@@ -15,6 +16,30 @@ final class AssistantSession {
         let question: String
         var place: AssistantConversation.Place
         var state: State
+        /// When the answer changed something.
+        var edit: Edit?
+    }
+
+    /// A change to a copy of the song, and what became of it.
+    struct Edit: Equatable {
+        enum Outcome: Equatable {
+            case waiting, kept, discarded
+            /// The next answer went on from it.
+            case replaced
+        }
+
+        let proposal: AssistantProposal
+        /// The track it is about.
+        let track: Int
+        var outcome = Outcome.waiting
+
+        /// "Bars 2–6: 13 bass notes ring longer, by up to 2½ beats".
+        var summary: String {
+            let words = proposal.changes.words
+            let rest = words.count - 1
+            return (words.first ?? "")
+                + (rest > 0 ? ", and \(rest) more \(rest == 1 ? "change" : "changes")" : "")
+        }
     }
 
     /// The song as it is when a question is sent.
@@ -37,7 +62,13 @@ final class AssistantSession {
     /// Someone has been chosen to answer, with a model and, for OpenAI, a key.
     private(set) var isSetUp = false
     private(set) var asking: Task<Void, Never>?
+    /// The assistant is changing a copy, so the song has to stay as it is.
+    private(set) var isPreparing = false
+    /// For the panel, and for the tab.
     var onChange: (() -> Void)?
+    var onEditChange: (() -> Void)?
+    /// Locks the tab, and gives the song as it is then.
+    var onPrepare: (() -> Song?)?
 
     private let setting: AssistantSetting
     private let connect: (AssistantService) -> any AssistantConnection
@@ -65,6 +96,15 @@ final class AssistantSession {
     }
 
     var isThinking: Bool { exchanges.last?.state == .thinking }
+
+    /// The edit that waits for Keep or Discard.
+    var waitingEdit: Edit? { waitingIndex.flatMap { exchanges[$0].edit } }
+    private var waitingIndex: Int? { exchanges.lastIndex { $0.edit?.outcome == .waiting } }
+
+    private func changed() {
+        onChange?()
+        onEditChange?()
+    }
 
     /// "GPT-6.2 Sol", "qwen/qwen4-35b-a3b · on this Mac".
     var modelLine: String {
@@ -128,9 +168,9 @@ final class AssistantSession {
     /// Shows at once; the request ends as soon as it can.
     func stop() {
         guard isThinking else { return }
-        finish(.problem(.stopped))
         end()
-        onChange?()
+        finish(.problem(.stopped))
+        changed()
     }
 
     func startNewChat() {
@@ -138,7 +178,7 @@ final class AssistantSession {
         exchanges = []
         tokens = 0
         (conversation, partner) = (nil, nil)
-        onChange?()
+        changed()
     }
 
     /// The song's window closed.
@@ -146,16 +186,18 @@ final class AssistantSession {
         startNewChat()
         service = nil
         isSetUp = false
-        onChange = nil
+        (onChange, onEditChange, onPrepare) = (nil, nil, nil)
         NotificationCenter.default.removeObserver(self)
     }
 
     private func end() {
         turn += 1
+        isPreparing = false
         asking?.cancel()
     }
 
     private func finish(_ state: Exchange.State) {
+        isPreparing = false
         guard let last = exchanges.indices.last else { return }
         exchanges[last].state = state
     }
@@ -167,22 +209,29 @@ final class AssistantSession {
             await earlier?.value  // one that was stopped may still be ending
             await self?.answer(question, context, turn: own)
         }
-        onChange?()
+        changed()
     }
 
     private func answer(_ question: String, _ context: Context, turn own: Int) async {
         guard turn == own else { return }
         let state: Exchange.State
+        var edit: Edit?
         var used: (before: Int, chat: AssistantConversation)?
         do throws(AssistantProblem) {
             let (chat, isAfresh) = try await conversation(for: context, turn: own)
             used = (await chat.usage.total, chat)
-            var reply = try await chat.ask(question, about: context.place, song: context.song)
-            if reply.proposal != nil {
-                await chat.decide(.discarded)
-                reply.notes.insert(
-                    "Tirando can't change songs from here yet, so this change wasn't made.", at: 0)
+            var reply = try await chat.ask(
+                question, about: context.place, song: context.song,
+                startEditing: { [weak self] in
+                    await self?.prepare(context.song, turn: own) ?? context.song
+                })
+            let stillWaits = await chat.waiting != nil
+            if turn == own, reply.proposal != nil {
+                decide(.replaced)
+            } else if turn == own, !isAfresh, !stillWaits {
+                decide(.discarded)  // the song has changed since, or it was taken back
             }
+            edit = reply.proposal.map { Edit(proposal: $0, track: context.track) }
             if isAfresh, let name = partner?.model.name {
                 reply.notes.insert(
                     "\(name) starts afresh here and hasn't seen the chat above.", at: 0)
@@ -196,13 +245,55 @@ final class AssistantSession {
             // Stopped: what it had used by then still belongs to this chat.
             if let used, used.chat === conversation {
                 tokens += spent
-                onChange?()
+                changed()
             }
             return
         }
         tokens += spent
+        if let last = exchanges.indices.last { exchanges[last].edit = edit }
         finish(state)
-        onChange?()
+        changed()
+    }
+
+    /// The first tool call: from here until the answer the song stays as it is.
+    private func prepare(_ song: Song, turn own: Int) -> Song {
+        guard turn == own else { return song }  // stopped
+        isPreparing = true
+        let now = onPrepare?() ?? song
+        changed()
+        return now
+    }
+
+    // MARK: Keep and Discard
+
+    /// The edit to put in, once; nil when it can't be: `song` isn't the one it was made for, or an
+    /// answer is on its way.
+    func keep(in song: Song) -> Edit? {
+        guard !isThinking, let edit = waitingEdit, edit.proposal.problem(keepingIn: song) == nil
+        else { return nil }
+        tell(.kept)
+        return edit
+    }
+
+    func discard() {
+        guard !isThinking, waitingEdit != nil else { return }
+        tell(.discarded)
+    }
+
+    /// The assistant hears of it with the next question.
+    private func tell(_ state: AssistantProposal.State) {
+        decide(state == .kept ? .kept : .discarded)
+        let (earlier, chat) = (asking, conversation)
+        asking = Task {
+            await earlier?.value
+            await chat?.decide(state)
+        }
+        changed()
+    }
+
+    private func decide(_ outcome: Edit.Outcome) {
+        guard let waitingIndex else { return }
+        exchanges[waitingIndex].edit?.outcome = outcome
     }
 
     /// The chat so far, or a new one when someone else answers now or the track is another.

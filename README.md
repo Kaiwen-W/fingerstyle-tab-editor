@@ -76,9 +76,11 @@ Every technique is also in the menus, with its shortcut.
 
 ## AI assistant
 
-> **Being built.** You can ask questions about the open song. Asking for changes to it comes next.
+> **Being built.** You can ask questions about the open song, and ask for changes to its notes, lengths, marks and hits. Hearing a change before you keep it comes next.
 
-Press `⌘J` to open Ask beside the tab, and type a question such as “Why is this chord progression used?”. “This bar” means the bar the cursor is in, or the bars you've selected. The AI only reads the song. Its answers can be wrong.
+Press `⌘J` to open Ask beside the tab, and type a question such as “Why is this chord progression used?”. “This bar” means the bar the cursor is in, or the bars you've selected. Its answers can be wrong.
+
+When you ask for a change, such as “Add thumps on beats 2 and 4”, the AI works on a copy. The tab is locked while it does; Stop unlocks it. Then the changed bars take the tab's place, with every change marked and listed in words, and Before and After (`←` and `→`) switch between them. Nothing in your song changes until you press Keep, and `⌘Z` takes the whole change back. Discard leaves the song as it was.
 
 It's off until you choose who answers: OpenAI, which costs money, or a model that runs on your own Mac, which is free.
 

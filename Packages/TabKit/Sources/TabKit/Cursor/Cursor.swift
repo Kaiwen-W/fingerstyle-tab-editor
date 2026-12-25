@@ -179,6 +179,16 @@ public struct CursorMap: Sendable {
         bars.indices.contains(bar) ? stay(cursor, bar: bar, tick: tick) : cursor
     }
 
+    /// The cursor in another version of the song: at the last moment that isn't after it, keeping
+    /// its string and voice.
+    func nearest(to cursor: TabCursor) -> TabCursor {
+        guard !bars.isEmpty else { return cursor }
+        let bar = min(max(0, cursor.bar), bars.count - 1)
+        let tick = bar == cursor.bar ? cursor.tick : 0
+        let moments = bars[bar].stops(cursor.voice)
+        return following(cursor, bar: bar, tick: moments.last { $0 <= tick } ?? 0)
+    }
+
     /// Where `move` takes the cursor; the cursor itself when it can go no further.
     public func moved(_ cursor: TabCursor, _ move: CursorMove) -> TabCursor {
         guard bars.indices.contains(cursor.bar) else { return cursor }

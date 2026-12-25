@@ -68,7 +68,7 @@ final class GraceNoteBox: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(fretField)
     }
 
-    private func close(returningKeyboard: Bool) {
+    func close(returningKeyboard: Bool) {
         guard isOpen else { return }
         isOpen = false  // first: giving the keyboard back ends the field's editing
         isHidden = true
@@ -122,6 +122,7 @@ final class GraceNoteBox: NSView, NSTextFieldDelegate {
 
 extension ScoreViewController {
     func openGraceBox() {
+        guard !refusesEdit() else { return }
         playback.pauseToEdit()
         placeGraceBox()
         graceBox.open()
@@ -148,6 +149,6 @@ extension ScoreViewController {
     func addGrace(fret: Int?, join: GraceJoin) -> Bool {
         let outcome = editor.setGrace(fret: fret ?? -1, join: join, at: cursor)
         edit(outcome)
-        return outcome.message == nil
+        return !isLocked && outcome.message == nil
     }
 }

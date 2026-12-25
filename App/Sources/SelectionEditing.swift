@@ -62,6 +62,7 @@ extension ScoreViewController {
     }
 
     @objc func cut(_ sender: Any?) {
+        guard !refusesEdit() else { return }
         let (outcome, clip) = editor.cut(selection, at: cursor)
         if let clip { clipboard.clip = clip }
         edit(outcome)
@@ -69,6 +70,7 @@ extension ScoreViewController {
 
     /// At the selection's start if there is one, otherwise at the cursor.
     @objc func paste(_ sender: Any?) {
+        guard !refusesEdit() else { return }
         var place = cursor
         if let selection {
             place = selection.ends.first
