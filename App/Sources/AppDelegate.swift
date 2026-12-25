@@ -211,7 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             player.position = seconds
             controller.score.scoreView.isActive = true
             controller.score.playback.player = player
-            controller.score.playback.toggle()
+            controller.score.togglePlaying(nil)
         }
         if options.showsExportBox {
             controller.exportPDF(nil)

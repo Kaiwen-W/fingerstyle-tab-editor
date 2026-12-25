@@ -78,10 +78,16 @@ public struct PlaybackEvents: Equatable, Sendable {
     /// The whole song, or only `bars` as they stand on the page, without the repeats and jumps in
     /// them (a loop). `swing`: how strongly swung bars swing, 50 (light) to 100 (as the sign says).
     public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil, swing: Int = 100) {
+        self.init(
+            song: song, track: track,
+            playing: bars.map { bars in Array(song.measureHeaders.indices).filter(bars.contains) }
+                ?? PlaybackOrder.bars(of: song), swing: swing)
+    }
+
+    /// Exactly these bars, one after the other; those the song doesn't have are left out.
+    public init(song: Song, track: Int, playing bars: [Int], swing: Int = 100) {
         guard song.tracks.indices.contains(track) else { return }
-        order =
-            bars.map { bars in Array(song.measureHeaders.indices).filter(bars.contains) }
-            ?? PlaybackOrder.bars(of: song)
+        order = bars.filter(song.measureHeaders.indices.contains)
         signatures = order.map {
             let signature = song.timeSignature(ofBar: $0)
             return Signature(beat: signature.beatTicks, bar: signature.ticks)

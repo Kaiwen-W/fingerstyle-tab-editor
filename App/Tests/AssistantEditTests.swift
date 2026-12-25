@@ -334,7 +334,7 @@ import Testing
             at: engine, includingPropertiesForKeys: nil)
         files += [
             "AssistantSession", "AskPanelViewController", "AskExchangeView", "ComparisonView",
-            "AssistantEditing",
+            "AssistantEditing", "ComparisonPlayback",
         ].map { TestFiles.url("App/Sources/\($0).swift") }
         #expect(files.count > 15)
         for file in files {

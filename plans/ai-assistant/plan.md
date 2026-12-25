@@ -127,7 +127,8 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | `AskPanelViewController.swift` | The chat, with `AskExchangeView.swift` (a question and its answer), `QuestionBox.swift` and `AnswerText.swift` (the answer's bold and lists; links are dropped). A fourth tab, **Ask**, in `SidePanelViewController.swift` (Left \| Right \| Bar \| Ask). |
 | `AssistantEditing.swift` | The lock with its notice, and Keep. |
 | `MarksKeyView.swift` | What the marks mean, in Settings › AI; its pieces of tab are `ChangeExample` in `TabRender`. |
-| `ComparisonView.swift` | The comparison, in the song area. From S9.8 it plays through `SoundPlaying` with `PlaybackPerformance(song:track:bars:)`. |
+| `ComparisonView.swift` | The comparison, in the song area. |
+| `ComparisonPlayback.swift` | Plays the changed bars of the version shown, through `SoundPlaying` with `PlaybackPerformance(song:track:playing:)`. |
 
 - **Settings:** two pages in `SettingsWindowController.swift`, Tab (what was there) and AI (design B, picked 2026-12-24). The list of models comes from `AssistantModels.swift` in the engine.
 - **Lock:** `NoteEditor` is a value and every edit passes through `ScoreViewController.edit(_:)`, `undoEdit` or `redoEdit`, but the editor has already changed by then. So the lock keeps a copy of the editor, puts it back and shows a message.
@@ -251,12 +252,12 @@ Added 2026-12-25 at the user's wish: Settings › AI explains the six marks unde
 - Tests first: `AssistantEditTests`, `ComparisonTests` (app); snapshots `changes`, `changes-dark` (engine)
 - Prove: `scripts/test-app.sh` · `scripts/review.sh` · screenshots with `--ask`
 
-### S9.8 Hear, revise, reopen (UI)
+### S9.8 Hear, revise, reopen (UI) — done 2026-12-25
 Uses the look chosen in S9.7. Covers R5, R6.
-- [ ] Before and After each play the changed passage, and playing one stops the other.
-- [ ] A reply gives a new comparison, still against the original song.
-- [ ] The next message tells the AI whether the last edit was kept or discarded.
-- [ ] Every edit in the chat can be reopened while the song is open. One already kept or discarded says so and can't be kept again.
+- [x] Before and After each play the changed passage, and playing one stops the other.
+- [x] A reply gives a new comparison, still against the original song.
+- [x] The next message tells the AI whether the last edit was kept or discarded.
+- [x] Every edit in the chat can be reopened while the song is open. One already kept or discarded says so and can't be kept again.
 - Tests first: `ComparisonTests`, `AssistantConversationTests`
 - Prove: `scripts/test.sh AssistantConversationTests` · `scripts/test-app.sh`; the user listens
 

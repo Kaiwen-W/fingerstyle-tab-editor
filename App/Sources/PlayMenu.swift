@@ -41,8 +41,21 @@ enum PlayMenu {
 }
 
 extension ScoreViewController {
-    @objc func togglePlaying(_ sender: Any?) { playback.toggle() }
-    @objc func pauseAndGoBack(_ sender: Any?) { playback.toggle(goingBack: true) }
+    /// While a comparison is in the tab's place, that is what plays.
+    @objc func togglePlaying(_ sender: Any?) {
+        if comparison.isOpen, !playback.isPlaying {
+            comparisonPlayback.toggle()
+        } else {
+            playback.toggle()
+        }
+    }
+    @objc func pauseAndGoBack(_ sender: Any?) {
+        if comparison.isOpen, !playback.isPlaying {
+            comparisonPlayback.toggle()
+        } else {
+            playback.toggle(goingBack: true)
+        }
+    }
     @objc func goBackToStart(_ sender: Any?) { playback.backToStart() }
 
     @objc func toggleLoop(_ sender: Any?) { playback.toggleLoop() }
@@ -86,7 +99,10 @@ extension ScoreViewController {
 
     func connectPlayBar() {
         connectPracticeStrip()
-        playBar.onPlay = { [weak self] in self?.playback.toggle() }
+        playBar.onPlay = { [weak self] in self?.togglePlaying(nil) }
+        comparisonPlayback.score = self
+        comparison.onPlay = { [weak self] in self?.comparisonPlayback.toggle() }
+        comparison.onSideChange = { [weak self] in self?.comparisonPlayback.sideChanged() }
         playBar.onStart = { [weak self] in self?.playback.backToStart() }
         playBar.songLine.onMove = { [weak self] share in self?.playback.move(toShare: share) }
         playBar.songLine.onStep = { [weak self] bars in
@@ -122,7 +138,8 @@ extension ScoreViewController {
     /// Nil for other menus' items.
     func validatePlayItem(_ item: NSMenuItem) -> Bool? {
         switch item.action {
-        case #selector(togglePlaying(_:)): item.title = playback.isPlaying ? "Pause" : "Play"
+        case #selector(togglePlaying(_:)):
+            item.title = playback.isPlaying || comparisonPlayback.isPlaying ? "Pause" : "Play"
         case #selector(pauseAndGoBack(_:)): return playback.isPlaying && !isTypingElsewhere
         case #selector(goBackToStart(_:)), #selector(playSlower(_:)), #selector(playFaster(_:)),
             #selector(playAtNormalTempo(_:)):

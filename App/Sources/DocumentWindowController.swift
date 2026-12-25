@@ -168,6 +168,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
 
     @objc private func windowWillClose(_ notification: Notification) {
         score.playback.stop()
+        score.comparisonPlayback.stop()
         sidePanel.ask.session.close()
         closeExportBox()
     }
@@ -233,7 +234,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
         session.onEditChange = { [weak score, weak session] in
             guard let score, let session else { return }
             score.isLocked = session.isPreparing
-            score.show(session.waitingEdit, isAnswering: session.isThinking)
+            score.show(session.shownEdit, isAnswering: session.isThinking)
         }
         score.lockNotice.onStop = { [weak session] in session?.stop() }
         score.comparison.onKeep = { [weak score, weak session] in
@@ -241,6 +242,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate,
             score.putIn(edit)
         }
         score.comparison.onDiscard = { [weak session] in session?.discard() }
+        score.comparison.onClose = { [weak session] in session?.stopLooking() }
         score.comparison.onHelp = {
             (NSApp.delegate as? AppDelegate)?.openSettings(at: .ai)
         }

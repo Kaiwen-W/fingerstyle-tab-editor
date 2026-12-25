@@ -22,15 +22,30 @@ final class ComparisonView: NSView {
     let keepButton = NSButton(title: "Keep", target: nil, action: nil)
     let discardButton = NSButton(title: "Discard", target: nil, action: nil)
     let helpButton = NSButton(title: "", target: nil, action: nil)
+    let playButton = NSButton(title: "", target: nil, action: nil)
+    let closeButton = NSButton(title: "Close", target: nil, action: nil)
+    /// The version that is heard now.
+    var playing: ChangeMarks.Side? {
+        didSet { if playing != oldValue { showPlaying() } }
+    }
+    var playingText: String? { playing == nil ? nil : playingLabel.stringValue }
     let scrollView = NSScrollView()
     private let title = NSTextField(labelWithString: "Proposed Change")
     private let summaryLabel = NSTextField(wrappingLabelWithString: "")
     private let keyView = KeyView()
     private let reasonLabel = NSTextField(wrappingLabelWithString: "")
     private let reasonBackdrop = Backdrop(radius: 6) { .ask(light: 0xFFF6DD, dark: 0x3A3019) }
+    /// What became of an edit that is looked at again: no warning.
+    private let outcomeBackdrop = Backdrop(radius: 6) { .ask(light: 0xF2F2F5, dark: 0x2C2C2E) }
+    private let playingLabel = NSTextField(labelWithString: "")
+    private let playingIcon = NSImageView()
+    private let playingBackdrop = Backdrop(radius: 0) { .ask(light: 0xF2F2F5, dark: 0x2C2C2E) }
     private let line = NSBox()
     private let page = Page()
 
+    var onPlay: (() -> Void)?
+    var onSideChange: (() -> Void)?
+    var onClose: (() -> Void)?
     var onKeep: (() -> Void)?
     var onDiscard: (() -> Void)?
     /// What the marks mean, in Settings.
@@ -64,8 +79,8 @@ final class ComparisonView: NSView {
     /// What must never overlap.
     var headerParts: [NSView] {
         [
-            title, summaryLabel, keyView, helpButton, sideSwitch, discardButton, keepButton,
-            reasonBackdrop,
+            title, summaryLabel, keyView, helpButton, sideSwitch, playButton, discardButton,
+            keepButton, closeButton, reasonBackdrop, outcomeBackdrop, playingBackdrop,
         ]
     }
 
@@ -80,7 +95,8 @@ final class ComparisonView: NSView {
         line.boxType = .separator
         for (button, action) in [
             (keepButton, #selector(keep)), (discardButton, #selector(discard)),
-            (helpButton, #selector(help)),
+            (helpButton, #selector(help)), (playButton, #selector(play)),
+            (closeButton, #selector(closeClicked)),
         ] {
             button.target = self
             button.action = action
@@ -104,7 +120,16 @@ final class ComparisonView: NSView {
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.automaticallyAdjustsContentInsets = false
-        for view in headerParts + [reasonLabel, line, scrollView] { addSubview(view) }
+        closeButton.toolTip = "Back to the tab (Esc)"
+        playButton.imagePosition = .imageLeading
+        playingIcon.image = NSImage(
+            systemSymbolName: "play.fill", accessibilityDescription: nil)
+        playingIcon.symbolConfiguration = .init(pointSize: 10, weight: .regular)
+        playingIcon.contentTintColor = .controlAccentColor
+        for view in headerParts + [reasonLabel, playingLabel, playingIcon, line, scrollView] {
+            addSubview(view)
+        }
+        showPlaying()
         showReason()
     }
 
@@ -128,6 +153,9 @@ final class ComparisonView: NSView {
         side = .after
         sideSwitch.selectedSegment = 1
         summaryLabel.stringValue = edit.summary
+        hasSongChanged = false
+        showReason()
+        showPlaying()
         page.words = Self.words(of: edit.proposal.changes)
         isHidden = false
         layOut(keepingPlace: false)
@@ -147,6 +175,8 @@ final class ComparisonView: NSView {
         self.side = side
         sideSwitch.selectedSegment = side == .before ? 0 : 1
         layOut(keepingPlace: true)
+        showPlaying()
+        onSideChange?()
     }
 
     /// Keep is only for the song the edit was made for.
@@ -157,16 +187,93 @@ final class ComparisonView: NSView {
     }
 
     private func showReason() {
+        /// For one that is looked at again.
+        let outcome: String? =
+            switch edit?.outcome {
+            case .kept: "You kept this change."
+            case .discarded: "You discarded this change."
+            case .replaced: "Your next message changed this further."
+            case .waiting, nil: nil
+            }
         let reason: String? =
-            isAnswering
-            ? "Wait for the answer, or press Stop."
-            : hasSongChanged ? AssistantProblem.songChanged.message : nil
+            outcome
+            ?? (isAnswering
+                ? "Wait for the answer, or press Stop."
+                : hasSongChanged ? AssistantProblem.songChanged.message : nil)
+        for button in [keepButton, discardButton] { button.isHidden = outcome != nil }
+        closeButton.isHidden = outcome == nil
         keepButton.isEnabled = reason == nil
         discardButton.isEnabled = !isAnswering
         reasonLabel.stringValue = reason ?? ""
         reasonLabel.isHidden = reason == nil
-        reasonBackdrop.isHidden = reason == nil
+        reasonBackdrop.isHidden = reason == nil || outcome != nil
+        outcomeBackdrop.isHidden = outcome == nil
+        reasonLabel.textColor =
+            outcome == nil ? .ask(light: 0x6B4A00, dark: 0xF0D48A) : .labelColor
         needsLayout = true
+    }
+
+    /// "Play After", "Stop Before".
+    private static func playTitle(_ side: ChangeMarks.Side, isPlaying: Bool) -> String {
+        (isPlaying ? "Stop " : "Play ") + (side == .before ? "Before" : "After")
+    }
+
+    /// A symbol as a plain picture: beside a real one AppKit draws a button's words lower than
+    /// its neighbours'. Always the same size, so that the button is too.
+    private static func plainSymbol(_ name: String) -> NSImage? {
+        guard
+            let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
+        else { return nil }
+        let image = NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+            symbol.draw(
+                in: NSRect(
+                    x: rect.midX - symbol.size.width / 2, y: rect.midY - symbol.size.height / 2,
+                    width: symbol.size.width, height: symbol.size.height))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    private func showPlaying() {
+        let isPlaying = playing != nil
+        playButton.title = Self.playTitle(side, isPlaying: isPlaying)
+        playButton.image = Self.plainSymbol(isPlaying ? "stop.fill" : "play.fill")
+        let isEmpty = edit?.proposal.changes.shownBars(side).isEmpty != false
+        playButton.isEnabled = isPlaying || !isEmpty
+        playButton.toolTip =
+            isEmpty ? "There is nothing to play here" : "Only the changed bars (Space)"
+        let words = NSMutableAttributedString(
+            string: "Playing",
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
+                .foregroundColor: NSColor.controlAccentColor,
+            ])
+        words.append(
+            NSAttributedString(
+                string: " the \(playing == .before ? "Before" : "After") version",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 12),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                ]))
+        playingLabel.attributedStringValue = words
+        for view in [playingBackdrop, playingLabel, playingIcon] { view.isHidden = !isPlaying }
+        needsLayout = true
+    }
+
+    /// The widest it gets, so that nothing moves when it is pressed.
+    private func widestPlayButton() -> NSSize {
+        let title = playButton.title
+        defer { playButton.title = title }
+        return [ChangeMarks.Side.before, .after].flatMap { side in
+            [false, true].map { isPlaying in
+                playButton.title = Self.playTitle(side, isPlaying: isPlaying)
+                return playButton.intrinsicContentSize
+            }
+        }.reduce(.zero) {
+            NSSize(width: max($0.width, $1.width), height: max($0.height, $1.height))
+        }
     }
 
     /// Every change for itself, in the order of the song, after what has no place in a bar.
@@ -226,24 +333,42 @@ final class ComparisonView: NSView {
         summaryLabel.frame = NSRect(
             x: left, y: y, width: room, height: height(of: summaryLabel, room))
         y = summaryLabel.frame.maxY + 8
-        for control in [sideSwitch, discardButton, keepButton] as [NSControl] {
+        for control in [sideSwitch, discardButton, keepButton, closeButton] as [NSControl] {
             control.sizeToFit()
         }
-        let tall = max(sideSwitch.frame.height, keepButton.frame.height)
-        let buttons = discardButton.frame.width + 8 + keepButton.frame.width
+        playButton.frame.size = widestPlayButton()
+        let tall = max(sideSwitch.frame.height, keepButton.frame.height, playButton.frame.height)
+        let buttons =
+            closeButton.isHidden
+            ? discardButton.frame.width + 8 + keepButton.frame.width : closeButton.frame.width
         sideSwitch.frame.origin = CGPoint(x: left, y: y)
-        if sideSwitch.frame.width + 12 + buttons > room { y += tall + 6 }
+        var x = sideSwitch.frame.maxX + 8
+        if x + playButton.frame.width > right {
+            (x, y) = (left, y + tall + 6)
+        }
+        playButton.frame.origin = CGPoint(x: x, y: y)
+        if playButton.frame.maxX + 12 + buttons > right { y += tall + 6 }
+        closeButton.frame.origin = CGPoint(x: right - closeButton.frame.width, y: y)
         keepButton.frame.origin = CGPoint(x: right - keepButton.frame.width, y: y)
         discardButton.frame.origin = CGPoint(
             x: keepButton.frame.minX - 8 - discardButton.frame.width, y: y)
         y += tall + 10
-        if !reasonBackdrop.isHidden {
+        if !reasonLabel.isHidden {
             let needed = height(of: reasonLabel, room - 18)
             reasonBackdrop.frame = NSRect(x: left, y: y, width: room, height: needed + 10)
             reasonLabel.frame = reasonBackdrop.frame.insetBy(dx: 9, dy: 5)
+            outcomeBackdrop.frame = reasonBackdrop.frame
             y = reasonBackdrop.frame.maxY + 9
         }
         line.frame = NSRect(x: 0, y: y, width: bounds.width, height: 1)
+        if playing != nil {
+            playingBackdrop.frame = NSRect(x: 0, y: y + 1, width: bounds.width, height: 22)
+            playingIcon.frame = NSRect(x: left, y: y + 5, width: 12, height: 14)
+            playingLabel.sizeToFit()
+            playingLabel.frame = NSRect(
+                x: left + 15, y: y + 4, width: max(0, room - 15), height: 16)
+            y += 22
+        }
         scrollView.frame = NSRect(
             x: 0, y: y + 1, width: bounds.width, height: max(0, bounds.height - y - 1))
     }
@@ -295,6 +420,8 @@ final class ComparisonView: NSView {
     // MARK: Buttons
 
     @objc private func help() { onHelp?() }
+    @objc private func play() { onPlay?() }
+    @objc private func closeClicked() { onClose?() }
     @objc private func keep() { onKeep?() }
     @objc private func discard() { onDiscard?() }
     @objc private func switchSide() { show(sideSwitch.selectedSegment == 0 ? .before : .after) }

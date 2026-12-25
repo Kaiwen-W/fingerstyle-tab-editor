@@ -138,18 +138,26 @@ final class AskPanelViewController: NSViewController {
         let isSetUp = session.isSetUp
         let buttons = AskExchangeView.Buttons(
             stop: stopButton, tryAgain: tryAgainButton, settings: settingsButton)
-        var isNew = false
+        var (isNew, hasMoved) = (false, false)
         let all = session.exchanges
         while exchanges.count > all.count { exchanges.removeLast().removeFromSuperview() }
         for (index, exchange) in all.enumerated() {
             if index == exchanges.count {
-                let view = AskExchangeView(exchange, buttons: buttons)
+                let view = AskExchangeView(
+                    exchange, buttons: buttons, isShown: index == session.shownIndex
+                ) { [weak self] in self?.session.look(at: index) }
                 page.addSubview(view)
                 exchanges.append(view)
                 isNew = true
             } else if exchanges[index].exchange != exchange {
-                exchanges[index].show(exchange, buttons: buttons)
+                exchanges[index].show(
+                    exchange, buttons: buttons, isShown: index == session.shownIndex)
                 isNew = true
+            } else if exchanges[index].isShown != (index == session.shownIndex) {
+                // Looking at an edit again leaves the chat where it was scrolled to.
+                exchanges[index].show(
+                    exchange, buttons: buttons, isShown: index == session.shownIndex)
+                hasMoved = true
             }
         }
         if !isSetUp, settingsButton.superview !== view { view.addSubview(settingsButton) }
@@ -169,10 +177,8 @@ final class AskPanelViewController: NSViewController {
         modelLabel.toolTip = session.modelLine
         tokensLabel.stringValue =
             "\(session.tokens.formatted(.number.locale(.init(identifier: "en_GB")))) tokens in this chat"
-        if isNew {
-            place()
-            showNewest()
-        }
+        if isNew || hasMoved { place() }
+        if isNew { showNewest() }
         view.needsLayout = true
     }
 
@@ -273,6 +279,9 @@ final class AskPanelViewController: NSViewController {
         box.start(with: "")
         session.ask(question, context)
     }
+
+    /// "Look again", for each edit that isn't shown now.
+    var lookButtons: [NSButton] { exchanges.compactMap(\.lookButton) }
 
     /// Only fills in the box, so it can be changed first.
     @objc private func exampleClicked(_ sender: NSButton) {

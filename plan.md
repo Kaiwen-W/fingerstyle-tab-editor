@@ -900,5 +900,5 @@ Proposed in S3.1 (`out/s31/cursor-designs.html`) and approved by you, with ⌘F 
 | M4 Text on the page | W wrist thump · C chord name… · ⌥B bar text… · ⌥L lyrics (⌘Return done · Esc cancel) |
 | M5 Playback | Space play/pause from the cursor · ⇧Space pause and go back to where play was pressed (S5.4) · ⌘L loop the selected bars · ⌥M metronome · ⌥C count-in · ⌥[ slower · ⌥] faster · ⌥0 normal tempo (S5.5) · ⌘, settings (sound) |
 | M7 | ⇧⌘E export PDF |
-| M9 | ⌘J ask about the song (Return sends · ⌥Return new line · Esc back to the tab) |
+| M9 | ⌘J ask about the song (Return sends · ⌥Return new line · Esc back to the tab) · with a change shown: ← → before and after, Space plays the one shown (S9.8), Esc closes one that is looked at again |
 | M8 | ⇧, louder · ⇧. softer · set a dynamic: menu · triplet feel for the bar: menu · ⇧W then K knock, G golpe or N nail snare |

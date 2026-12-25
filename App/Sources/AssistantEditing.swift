@@ -67,6 +67,7 @@ extension ScoreViewController {
     func show(_ edit: AssistantSession.Edit?, isAnswering: Bool) {
         if let edit {
             if comparison.edit != edit {
+                comparisonPlayback.stop()
                 select(nil)
                 stopAsking()
                 comparison.open(edit)
@@ -74,6 +75,7 @@ extension ScoreViewController {
             }
             comparison.isAnswering = isAnswering
         } else if comparison.isOpen {
+            comparisonPlayback.stop()
             comparison.close()
         }
         showLockNotice()
@@ -100,6 +102,7 @@ extension ScoreViewController {
         case (.pageDown, []): comparison.scroll(by: comparison.pageStep)
         case (.home, []), (.up, [.command]): comparison.scroll(by: -.greatestFiniteMagnitude)
         case (.end, []), (.down, [.command]): comparison.scroll(by: .greatestFiniteMagnitude)
+        case (.escape, []): if !comparison.closeButton.isHidden { comparison.onClose?() }
         case (.character("j"), [.command]): onAsk?()
         case (.character("z"), [.command]): undoEdit(nil)
         case (.character("z"), [.shift, .command]): redoEdit(nil)

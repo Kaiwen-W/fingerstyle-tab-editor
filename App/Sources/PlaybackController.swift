@@ -312,7 +312,7 @@ final class PlaybackController: NSObject {
     }
 
     func practiceChanged() {
-        if isPlaying {
+        if isPlaying || score?.comparisonPlayback.isPlaying == true {
             (player.speed, player.isMetronomeOn) = (practice.speed, practice.isMetronomeOn)
         }
         showPractice()
@@ -427,7 +427,7 @@ final class PlaybackController: NSObject {
 
     private func showBar(at seconds: Double?) {
         guard let score else { return }
-        score.playBar.isPlaying = isPlaying
+        score.playBar.isPlaying = isPlaying || score.comparisonPlayback.isPlaying
         score.playBar.show(
             bar: score.cursor.bar + 1, of: score.cursorMap.barCount,
             time: seconds.map(Self.clock) ?? "–:––", length: Self.clock(length),
@@ -454,7 +454,7 @@ final class PlaybackController: NSObject {
         "Bar \(cursor.bar + 1) is never played: the repeats and jumps go past it"
     }
 
-    private static func explanation(of failure: GuitarPlayer.Failure) -> String {
+    static func explanation(of failure: GuitarPlayer.Failure) -> String {
         switch failure {
         case .recordings(let file):
             "Can't play: the guitar recording “\((file as NSString).lastPathComponent)” is "

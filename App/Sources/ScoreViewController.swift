@@ -58,6 +58,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     let lockNotice = LockNotice()
     /// The AI's edit beside the song as it is, in the tab's place (S9.7).
     let comparison = ComparisonView()
+    let comparisonPlayback = ComparisonPlayback()
     var song: Song { editor.song }
     private(set) var cursorMap: CursorMap
     /// Moving it redraws it, updates the status bar and scrolls the page to keep it in view.
@@ -720,6 +721,7 @@ final class ScoreViewController: NSViewController, NSMenuItemValidation {
     /// Shows another guitar track.
     func show(_ track: SongOverview.GuitarTrack) {
         playback.stop()
+        comparisonPlayback.stop()
         tuningBox.close(returningKeyboard: true)
         chordField.close(returningKeyboard: true)
         waiting = nil

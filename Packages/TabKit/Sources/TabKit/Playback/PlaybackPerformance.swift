@@ -100,9 +100,21 @@ public struct PlaybackPerformance: Equatable, Sendable {
 
     /// The whole song, or only `bars` (a loop). `swing`: 50 (light) to 100 (full).
     public init(song: Song, track: Int, bars: ClosedRange<Int>? = nil, swing: Int = 100) {
+        self.init(
+            of: song, track: track,
+            events: PlaybackEvents(song: song, track: track, bars: bars, swing: swing))
+    }
+
+    /// Exactly these bars, one after the other: the ones an edit changed.
+    public init(song: Song, track: Int, playing bars: [Int], swing: Int = 100) {
+        self.init(
+            of: song, track: track,
+            events: PlaybackEvents(song: song, track: track, playing: bars, swing: swing))
+    }
+
+    private init(of song: Song, track: Int, events: PlaybackEvents) {
         guard song.tracks.indices.contains(track) else { return }
-        events = PlaybackEvents(song: song, track: track, bars: bars, swing: swing)
-        let events = events
+        self.events = events
         let guitar = song.tracks[track]
         hits = Self.hits(in: guitar, events: events)
         let strings = Dictionary(

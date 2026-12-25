@@ -79,6 +79,8 @@ final class AssistantSession {
     /// Counts what makes an answer that is on its way unwanted: Stop, New Chat, closing.
     private var turn = 0
     private var hasLooked = false
+    /// The exchange whose edit is looked at again (S9.8).
+    private var lookedAt: Int?
     /// Counts changes in the settings.
     private var settingsAge = 0
 
@@ -99,6 +101,9 @@ final class AssistantSession {
 
     /// The edit that waits for Keep or Discard.
     var waitingEdit: Edit? { waitingIndex.flatMap { exchanges[$0].edit } }
+    /// The edit in the tab's place: one that is looked at again, or the one that waits.
+    var shownEdit: Edit? { shownIndex.flatMap { exchanges[$0].edit } }
+    var shownIndex: Int? { lookedAt ?? waitingIndex }
     private var waitingIndex: Int? { exchanges.lastIndex { $0.edit?.outcome == .waiting } }
 
     private func changed() {
@@ -176,6 +181,7 @@ final class AssistantSession {
     func startNewChat() {
         end()
         exchanges = []
+        lookedAt = nil
         tokens = 0
         (conversation, partner) = (nil, nil)
         changed()
@@ -251,6 +257,7 @@ final class AssistantSession {
         }
         tokens += spent
         if let last = exchanges.indices.last { exchanges[last].edit = edit }
+        if edit != nil { lookedAt = nil }  // the new one is shown
         finish(state)
         changed()
     }
@@ -269,15 +276,30 @@ final class AssistantSession {
     /// The edit to put in, once; nil when it can't be: `song` isn't the one it was made for, or an
     /// answer is on its way.
     func keep(in song: Song) -> Edit? {
-        guard !isThinking, let edit = waitingEdit, edit.proposal.problem(keepingIn: song) == nil
+        guard !isThinking, lookedAt == nil, let edit = waitingEdit,
+            edit.proposal.problem(keepingIn: song) == nil
         else { return nil }
         tell(.kept)
         return edit
     }
 
     func discard() {
-        guard !isThinking, waitingEdit != nil else { return }
+        guard !isThinking, lookedAt == nil, waitingEdit != nil else { return }
         tell(.discarded)
+    }
+
+    /// Shows an edit of this chat again, whatever became of it.
+    func look(at index: Int) {
+        guard exchanges.indices.contains(index), exchanges[index].edit != nil else { return }
+        lookedAt = index == waitingIndex ? nil : index
+        changed()
+    }
+
+    /// Back to the edit that waits, or to the tab.
+    func stopLooking() {
+        guard lookedAt != nil else { return }
+        lookedAt = nil
+        changed()
     }
 
     /// The assistant hears of it with the next question.

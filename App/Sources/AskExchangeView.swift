@@ -18,24 +18,37 @@ final class AskExchangeView: NSView {
     private var rows: [NSView] = []
     /// What it says, from top to bottom.
     private(set) var texts: [String] = []
+    /// Its edit is in the tab's place now.
+    private(set) var isShown: Bool
+    private let onLook: () -> Void
+    private var card: EditCard?
+    /// "Look again", unless its edit is shown now.
+    var lookButton: NSButton? { card?.lookButton }
 
-    init(_ exchange: AssistantSession.Exchange, buttons: Buttons) {
+    init(
+        _ exchange: AssistantSession.Exchange, buttons: Buttons, isShown: Bool,
+        onLook: @escaping () -> Void
+    ) {
         self.exchange = exchange
+        self.isShown = isShown
+        self.onLook = onLook
         question = Self.text(NSAttributedString(string: exchange.question), size: 13)
         place = NSTextField(labelWithString: "")
         super.init(frame: .zero)
         place.font = .systemFont(ofSize: 11)
         place.textColor = .tertiaryLabelColor
         for view in [bubble, question, place] { addSubview(view) }
-        show(exchange, buttons: buttons)
+        show(exchange, buttons: buttons, isShown: isShown)
     }
 
     required init?(coder: NSCoder) { nil }
 
     override var isFlipped: Bool { true }
 
-    func show(_ exchange: AssistantSession.Exchange, buttons: Buttons) {
+    func show(_ exchange: AssistantSession.Exchange, buttons: Buttons, isShown: Bool) {
         self.exchange = exchange
+        self.isShown = isShown
+        card = nil
         place.stringValue = AskPanelViewController.name(of: exchange.place)
         for row in rows { row.removeFromSuperview() }
         switch exchange.state {
@@ -60,7 +73,8 @@ final class AskExchangeView: NSView {
                     ? [] : [Self.text(AskPanelViewController.formatted(answer), size: 13)])
             texts = notes + (answer.isEmpty ? [] : [answer])
             if let edit = exchange.edit {
-                let card = EditCard(edit)
+                let card = EditCard(edit, isShown: isShown, onLook: onLook)
+                self.card = card
                 rows.append(card)
                 texts += card.texts
             }
@@ -174,12 +188,16 @@ final class AskExchangeView: NSView {
         private let backdrop = Backdrop(radius: 9) { .ask(light: 0xF2F2F5, dark: 0x2C2C2E) }
         private let summary: NSTextField
         private let state: IconRow
+        let lookButton: NSButton?
         let texts: [String]
+        private let onLook: () -> Void
 
-        init(_ edit: AssistantSession.Edit) {
+        init(_ edit: AssistantSession.Edit, isShown: Bool, onLook: @escaping () -> Void) {
+            self.onLook = onLook
             let (words, symbol): (String, String?) =
                 switch edit.outcome {
-                case .waiting: ("Shown beside this chat", nil)
+                case .waiting:
+                    (isShown ? "Shown beside this chat" : "Waits for Keep or Discard", nil)
                 case .kept: ("Kept", "checkmark")
                 case .discarded: ("Discarded", "xmark")
                 case .replaced: ("Replaced by the next change", nil)
@@ -191,9 +209,24 @@ final class AskExchangeView: NSView {
                     attributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]),
                 size: 12.5)
             state = IconRow(words, symbol: symbol, size: 11.5, color: .secondaryLabelColor)
+            lookButton = isShown ? nil : NSButton(title: "Look again", target: nil, action: nil)
             super.init(frame: .zero)
             for view in [backdrop, summary, state] { addSubview(view) }
+            guard let lookButton else { return }
+            lookButton.isBordered = false
+            lookButton.attributedTitle = NSAttributedString(
+                string: lookButton.title,
+                attributes: [
+                    .foregroundColor: NSColor.linkColor, .font: NSFont.systemFont(ofSize: 11.5),
+                ])
+            lookButton.setAccessibilityLabel("Look again: \(edit.summary)")
+            lookButton.refusesFirstResponder = true
+            lookButton.target = self
+            lookButton.action = #selector(look)
+            addSubview(lookButton)
         }
+
+        @objc private func look() { onLook() }
 
         required init?(coder: NSCoder) { nil }
 
@@ -203,9 +236,14 @@ final class AskExchangeView: NSView {
             let inner = width - 20
             let size = AskExchangeView.size(of: summary, width: inner)
             summary.frame = NSRect(x: 10, y: 8, width: inner, height: size.height)
-            let height = state.arrange(width: inner)
-            state.frame = NSRect(
-                x: 10, y: summary.frame.maxY + 4, width: inner, height: height)
+            lookButton?.sizeToFit()
+            let link = lookButton?.frame.size ?? .zero
+            let room = inner - (lookButton == nil ? 0 : link.width + 8)
+            let height = state.arrange(width: room)
+            state.frame = NSRect(x: 10, y: summary.frame.maxY + 4, width: room, height: height)
+            lookButton?.frame.origin = CGPoint(
+                x: 10 + inner - link.width, y: state.frame.minY + ((15 - link.height) / 2).rounded()
+            )
             backdrop.frame = NSRect(x: 0, y: 0, width: width, height: state.frame.maxY + 9)
             return backdrop.frame.height
         }

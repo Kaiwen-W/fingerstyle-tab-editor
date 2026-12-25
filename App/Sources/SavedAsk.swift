@@ -10,7 +10,7 @@ import TabKit
 ///               {"question": "…", "bodies": [{…its edit…}, {…its words…}], "then": "keep"}]}
 ///
 /// With `waits` the last answer never comes. `then` is what is done after it: "keep", "discard",
-/// or "insert bar", which changes the song.
+/// "keep and look again", or "insert bar", which changes the song.
 ///
 /// Without a provider nothing is set up.
 @MainActor
@@ -47,6 +47,7 @@ struct SavedAsk {
 
     private enum Then: String {
         case keep, discard
+        case lookAgain = "keep and look again"
         case insertBar = "insert bar"
     }
 
@@ -108,6 +109,9 @@ struct SavedAsk {
             switch question.then {
             case .keep: controller.score.comparison.keepButton.performClick(nil)
             case .discard: controller.score.comparison.discardButton.performClick(nil)
+            case .lookAgain:
+                controller.score.comparison.keepButton.performClick(nil)
+                ask.lookButtons.last?.performClick(nil)
             case .insertBar: controller.score.insertBarAfter(nil)
             case nil: break
             }

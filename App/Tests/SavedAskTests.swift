@@ -90,6 +90,11 @@ import Testing
             #expect(!controller.score.comparison.isOpen)
             #expect(controller.score.song == session.exchanges.last?.edit?.proposal.after)
         }
+        try await edited("looked-at-again") { controller, session in
+            #expect(session.exchanges.map { $0.edit?.outcome } == [.discarded, .kept])
+            #expect(controller.score.comparison.edit?.outcome == .kept)
+            #expect(controller.sidePanel.ask.lookButtons.count == 1)
+        }
         try await edited("changed-since") { controller, session in
             #expect(controller.score.comparison.isOpen)
             #expect(!controller.score.comparison.keepButton.isEnabled)
@@ -102,7 +107,7 @@ import Testing
         let folder = TestFiles.url("Fixtures/assistant")
         let files = try FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil)
-        #expect(files.count == 13)
+        #expect(files.count == 14)
         for file in files {
             #expect(!(try String(contentsOf: file, encoding: .utf8)).contains("sk-"))
         }
