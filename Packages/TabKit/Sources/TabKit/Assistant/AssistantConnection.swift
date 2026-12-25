@@ -29,6 +29,9 @@ public struct LocalAddress: Sendable, Equatable {
     /// Ends in /v1. Built anew from the parts that were checked, never the text as typed.
     public let url: URL
 
+    /// As the player types it: "http://localhost:1234".
+    public var text: String { String(url.absoluteString.dropLast("/v1".count)) }
+
     public static let lmStudio = LocalAddress(host: "localhost", port: 1234)
 
     /// "localhost:1234", "http://127.0.0.1:8080/v1".

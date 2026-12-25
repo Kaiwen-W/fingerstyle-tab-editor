@@ -122,14 +122,15 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 |---|---|
 | `AssistantSetting.swift` | Provider, model for each provider, local address. Same pattern as `ExportSetting.swift`; stored in `AppSettings.store`. |
 | `KeyStore.swift` | The key in the Keychain, behind a protocol. Tests use one in memory (the switch in `AppSettings.swift`). |
+| `AssistantSettingsViewController.swift` | Settings › AI: who answers, the key or address, Check, and the model. |
 | `AssistantSession.swift` | One for each song window: the conversation, the proposals, the lock. |
 | `AskPanelViewController.swift` | The chat: a fourth tab, **Ask**, in `SidePanelViewController.swift` (Left \| Right \| Bar \| Ask). |
 | `ComparisonViewController.swift` | The comparison, in the song area. Plays through `SoundPlaying` with `PlaybackPerformance(song:track:bars:)`. |
 
-- **Settings:** an AI section in `SettingsWindowController.swift`.
+- **Settings:** two pages in `SettingsWindowController.swift`, Tab (what was there) and AI (design B, picked 2026-12-24). The list of models comes from `AssistantModels.swift` in the engine.
 - **Lock:** `NoteEditor` is a value and every edit passes through `ScoreViewController.edit(_:)`, `undoEdit` or `redoEdit`, but the editor has already changed by then. So the lock keeps a copy of the editor, puts it back and shows a message.
 - **Screenshots:** `--ask <saved-answers.json>` in `LaunchOptions.swift` and `scripts/app-screenshot.sh` shows a chat or comparison without going online. Saved answers live in the new `Fixtures/assistant/`.
-- **Local servers:** the app has no sandbox, so it needs no network permission. Plain `http://localhost` may need `NSAllowsLocalNetworking` in `project.yml` (S9.5 finds out).
+- **Local servers:** the app has no sandbox, so it needs no network permission. Plain `http://localhost` works without `NSAllowsLocalNetworking` (S9.5's test inside the app).
 
 ### How a conversation works
 1. The first message holds the rules, the facts and the whole song (about 21,000 tokens with the tools). It never changes, so OpenAI caches it.
@@ -145,7 +146,10 @@ Bars are matched as a diff matches lines, so one inserted bar is one change, not
 | What happens | What the player sees; the song is unchanged in every case |
 |---|---|
 | No internet | "There's no internet connection." |
-| Key refused (401) | "OpenAI didn't accept this key. Check it in Settings." |
+| Key refused (401) | "OpenAI didn't accept this key. Check it in Settings." (in Settings, only the first sentence) |
+| Key without the permission (403) | "This key isn't allowed to do that. Give it more permissions at OpenAI, or make a new one." |
+| Spending limit reached | "You've reached the spending limit set at OpenAI." |
+| No model to choose | "This key has no model that Tirando can use." or "LM Studio has no model yet. Download one there first." |
 | No credit (429, `insufficient_quota`) | "Your OpenAI account has no credit left." |
 | Too many requests, or server trouble | Two quiet retries, then "OpenAI is busy. Try again in a minute." |
 | Local server not running | "LM Studio isn't answering. Open it and start its server." |
@@ -207,13 +211,13 @@ The whole path without any UI. Covers R1, R9, R10, R12, R13, R14. **From here th
 - Tests first: `AssistantConversationTests`
 - Prove: `scripts/test.sh AssistantConversationTests` · `scripts/tabtool ask gp5-examples/soft-spot.gp5 "Simplify this bar" --bar 17 --out out/x.gp5` · `scripts/ai-check.py --limit 1.00` (about $0.30 for the edits in the spike)
 
-### S9.5 Settings for AI (UI)
+### S9.5 Settings for AI (UI) — done 2026-12-25
 Covers R10, R11, R12, R13, R15, R16.
-- [ ] Choose OpenAI or This Mac; paste a key; Check says whether it works; choose a model from the account's or server's own list. GPT-6.2 Sol is preselected when the account has it.
-- [ ] The key is in the Keychain and not in the app's preferences file. Remove Key deletes it. Tests never touch the real Keychain.
-- [ ] A test inside the app reaches a small server on `http://localhost`. This settles `NSAllowsLocalNetworking`.
-- [ ] Opening the app, a song or Settings sends nothing.
-- [ ] README: "It never goes online" is replaced. It covers getting a key, setting a spending limit, what is sent and what OpenAI keeps, setting up LM Studio (model, context size), and why macOS may ask for the Keychain again after a rebuild.
+- [x] Choose OpenAI or This Mac; paste a key; Check says whether it works; choose a model from the account's or server's own list. GPT-6.2 Sol is preselected when the account has it.
+- [x] The key is in the Keychain and not in the app's preferences file. Remove Key deletes it. Tests never touch the real Keychain.
+- [x] A test inside the app reaches a small server on `http://localhost`. This settles `NSAllowsLocalNetworking`.
+- [x] Opening the app, a song or Settings sends nothing.
+- [x] README: "It never goes online" is replaced. It covers getting a key, setting a spending limit, what is sent and what OpenAI keeps, setting up LM Studio (model, context size), and why macOS may ask for the Keychain again after a rebuild.
 - Tests first: `AssistantSettingTests`; more in `SettingsWindowTests`
 - Prove: `scripts/test-app.sh` · install with `scripts/build-app.sh` twice, and note what the Keychain asks
 
@@ -319,8 +323,7 @@ Covers §1.
 - Edits work as well with notes given as shapes as they did with sounding notes: S9.4
 - One prompt works for both questions and edits; the spike used two: S9.6
 - Ollama behaves like LM Studio, including effort `none` (only its documentation was read): S9.13
-- macOS asks for Keychain access after each rebuild, because the app has no signing identity: S9.5
-- Plain `http://localhost` needs `NSAllowsLocalNetworking`: S9.5
+- macOS asks for Keychain access after each rebuild, because the app has no signing identity. S9.5 only saves, finds and deletes the key and never reads it, so this shows at the first question: S9.6
 - The key signature stored in a file is right. If it isn't, the facts are wrong too, so they say "according to the file": S9.6
 - The chat fits the side panel, which is 340 points wide at most: S9.6's mockups
-- OpenAI's prices, model names and data rules are as read on 2026-12-24 (data not used for training by default, abuse logs kept up to 30 days). Check again when writing the README: S9.5
+- OpenAI's data rules and spending limits were read again for the README on 2026-12-24 (S9.5). The user's own key worked in the installed app on 2026-12-25

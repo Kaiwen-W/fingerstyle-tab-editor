@@ -6,7 +6,8 @@ import Testing
 @testable import TabEditor
 
 /// Tirando › Settings… (S7.5, C): every remembered setting on one page, with a sample beside
-/// it. Each test has its own settings store and folders, never the real ones.
+/// it, and a page of its own for the AI (S9.5, B; more in AssistantSettingTests). Each test has
+/// its own settings store and folders, never the real ones.
 @MainActor
 @Suite final class SettingsWindowTests {
     private let suiteName = "TabEditorTests-\(UUID().uuidString)"
@@ -18,6 +19,7 @@ import Testing
     private let rhythm: RhythmSetting
     private let barLengths: BarLengthSetting
     private let exports: ExportSetting
+    private let assistant: AssistantSetting
     private var chosen: URL?
 
     init() throws {
@@ -34,6 +36,7 @@ import Testing
         rhythm = RhythmSetting(defaults: defaults)
         barLengths = BarLengthSetting(defaults: defaults)
         exports = ExportSetting(defaults: defaults)
+        assistant = AssistantSetting(defaults: defaults, keys: MemoryKeyStore())
     }
 
     private func tidy() {
@@ -44,7 +47,7 @@ import Testing
     private func settings() throws -> SettingsWindowController {
         let settings = SettingsWindowController(
             appearance: appearance, techniques: techniques, rhythm: rhythm, barLengths: barLengths,
-            exports: exports,
+            exports: exports, assistant: assistant,
             place: ExportPlace(
                 folder: folders[0], reveal: { _ in }, open: { _ in }, common: folders,
                 choose: { [weak self] _, _, done in done(self?.chosen) }))
@@ -68,7 +71,7 @@ import Testing
     @Test func everySettingIsThereInTheWordsOfTheMenus() throws {
         defer { tidy() }
         let settings = try settings()
-        #expect(settings.window?.title == "Settings")
+        #expect(settings.window?.title == "Tab")
         #expect(settings.appearanceTiles.map(\.title) == ["Match System", "Light", "Dark"])
         #expect(try buttons(.show, settings).map(\.title) == ["Tab", "Staff + Tab"])
         #expect(
@@ -273,6 +276,78 @@ import Testing
             rhythm.style = .underTab
             try WindowSnapshot.write(
                 window, to: TestFiles.url("out/s75/settings-\(staff ? "staff" : "tab")-other.png"))
+        }
+    }
+
+    /// Two pages, as in many Mac apps. The Tab page is what it was.
+    @Test func theAIHasAPageOfItsOwn() throws {
+        defer { tidy() }
+        let settings = try settings()
+        let window = try #require(settings.window)
+        let items = try #require(window.toolbar?.items)
+        #expect(window.toolbarStyle == .preference)
+        #expect(items.map(\.label) == ["Tab", "AI"] && items.allSatisfy { $0.image != nil })
+        #expect(window.toolbar?.selectedItemIdentifier == items[0].itemIdentifier)
+        #expect(settings.sample.window === window && settings.assistantPage.view.window == nil)
+        window.setFrameOrigin(NSPoint(x: 100, y: 100))
+        let (top, height) = (window.frame.maxY, window.frame.height)
+
+        func click(_ item: NSToolbarItem) throws {
+            #expect(NSApp.sendAction(try #require(item.action), to: item.target, from: item))
+        }
+        try click(items[1])
+        #expect(window.title == "AI" && settings.assistantPage.view.window === window)
+        #expect(window.toolbar?.selectedItemIdentifier == items[1].itemIdentifier)
+        #expect(settings.sample.window == nil)
+        // It gets shorter from below, and no narrower.
+        #expect(window.frame.maxY == top && window.frame.height < height - 200)
+        #expect(window.frame.width == 800)
+        try click(items[0])
+        #expect(window.title == "Tab" && window.frame.maxY == top)
+        #expect(window.frame.height == height && settings.sample.window === window)
+    }
+
+    /// Pictures of every state for review (out/ isn't in git). The window never jumps, and
+    /// everything can be read.
+    @Test func theAIPageFitsWhateverItSays() throws {
+        defer { tidy() }
+        let settings = try settings()
+        let window = try #require(settings.window)
+        settings.show(.ai)
+        let page = settings.assistantPage
+        let size = window.frame.size
+        let states: [(String, AssistantProvider?, AssistantSettingsViewController.Message?)] = [
+            ("none", nil, nil), ("openai-new", .openAI, nil), ("checking", .openAI, .checking),
+            ("refused", .openAI, .problem(.keyRefused)),
+            ("not-allowed", .openAI, .problem(.keyNotAllowed)),
+            ("working", .openAI, .works), ("mac-working", .thisMac, .works),
+            ("mac-off", .thisMac, .problem(.serverNotRunning("LM Studio"))),
+            ("mac-address", .thisMac, .problem(.notThisMac)),
+        ]
+        for (name, provider, message) in states {
+            assistant.provider = provider
+            if name == "working" {
+                try assistant.saveKey("sk-test")
+                assistant.setModels(
+                    ["gpt-6.3-astra", "gpt-6.2-sol"].map(AssistantModel.init(id:)), for: .openAI)
+            }
+            if name == "mac-working" {
+                assistant.setModels([AssistantModel(id: "qwen/qwen4-35b-a3b")], for: .thisMac)
+            }
+            page.message = message
+            window.layoutIfNeeded()
+            #expect(window.frame.size == size, "\(name)")
+            for view in [page.messageLabel, page.privacyNote, page.helpLink] as [NSView]
+            where !view.isHiddenOrHasHiddenAncestor {
+                let place = page.view.convert(view.bounds, from: view)
+                #expect(page.view.bounds.contains(place), "\(name): \(view)")
+                #expect(view.frame.height >= view.intrinsicContentSize.height - 0.5, "\(name)")
+            }
+            for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                window.appearance = NSAppearance(named: appearance)
+                try WindowSnapshot.write(
+                    window, to: TestFiles.url("out/s95/app/\(name)-\(look).png"))
+            }
         }
     }
 

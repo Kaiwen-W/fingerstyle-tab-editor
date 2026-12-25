@@ -16,4 +16,11 @@ enum AppSettings {
         store.removePersistentDomain(forName: name)  // left by an older run with this number
         return store
     }
+
+    /// Where the assistant's key is kept. Test runs never touch the real Keychain.
+    static let keys = keys(environment: ProcessInfo.processInfo.environment)
+
+    static func keys(environment: [String: String]) -> any KeyStore {
+        environment[testSwitch] == nil ? KeychainStore() : MemoryKeyStore()
+    }
 }

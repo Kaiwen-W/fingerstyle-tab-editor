@@ -3,7 +3,11 @@
 public enum AssistantProblem: Error, Equatable, Sendable {
     case noInternet
     case keyRefused
+    /// The key works, but not for this.
+    case keyNotAllowed
     case noCredit
+    /// A limit the player set at OpenAI, which then stops answering.
+    case spendingLimit
     /// The service's name, here and below.
     case busy(String)
     case tooSlow(String)
@@ -12,6 +16,7 @@ public enum AssistantProblem: Error, Equatable, Sendable {
     /// How many tokens the song and an answer need.
     case contextTooSmall(String, tokens: Int)
     case modelMissing(String, model: String)
+    case noModels(String)
     case cutOff
     case tooManyRounds
     case stopped
@@ -26,6 +31,9 @@ public enum AssistantProblem: Error, Equatable, Sendable {
         switch self {
         case .noInternet: "There's no internet connection."
         case .keyRefused: "OpenAI didn't accept this key. Check it in Settings."
+        case .keyNotAllowed:
+            "This key isn't allowed to do that. Give it more permissions at OpenAI, or make a new one."
+        case .spendingLimit: "You've reached the spending limit set at OpenAI."
         case .noCredit: "Your OpenAI account has no credit left."
         case .busy(let name): "\(name) is busy. Try again in a minute."
         case .tooSlow(let name): "\(name) took too long to answer."
@@ -38,6 +46,10 @@ public enum AssistantProblem: Error, Equatable, Sendable {
             name == AssistantService.openAIName
                 ? "\(name) doesn't have the model \(model) for this key. Choose another in Settings."
                 : "\(name) doesn't have the model \(model). Choose another in Settings."
+        case .noModels(let name):
+            name == AssistantService.openAIName
+                ? "This key has no model that Tirando can use."
+                : "\(name) has no model yet. Download one there first."
         case .cutOff:
             "The answer was cut off, so nothing was changed. Try again, or ask for less at once."
         case .tooManyRounds:

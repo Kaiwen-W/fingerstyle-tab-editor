@@ -338,19 +338,7 @@ public actor AssistantConversation {
         do {
             return try await connection.send(request)
         } catch {
-            throw problem(for: error)
-        }
-    }
-
-    private func problem(for error: any Error) -> AssistantProblem {
-        if Task.isCancelled || error is CancellationError { return .stopped }
-        switch (error as? URLError)?.code {
-        case .cancelled: return .stopped
-        case .timedOut: return .tooSlow(service.name)
-        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
-            .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed:
-            return service.isLocal ? .serverNotRunning(service.name) : .noInternet
-        default: return .unreachable(service.name)
+            throw service.problem(for: error)
         }
     }
 

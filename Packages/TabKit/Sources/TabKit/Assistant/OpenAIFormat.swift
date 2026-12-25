@@ -59,15 +59,6 @@ enum OpenAIFormat {
         _ messages: [AssistantMessage], tools: [AssistantTool], service: AssistantService,
         model: String
     ) throws(AssistantProblem) -> URLRequest {
-        let base: String
-        var headers = ["Content-Type": "application/json"]
-        switch service {
-        case .openAI(let key):
-            guard key.isPossible else { throw .keyRefused }
-            base = openAI
-            headers["Authorization"] = "Bearer \(key.secret)"
-        case .thisMac(let address): base = address.url.absoluteString
-        }
         var body: [String: Any] = [
             "model": model, "max_output_tokens": mostOutput(service),
             // The local models tried take "low" and "medium" for minutes of thinking.
@@ -87,15 +78,38 @@ enum OpenAIFormat {
             body["store"] = false
             body["include"] = ["reasoning.encrypted_content"]
         }
-        guard let url = URL(string: base + "/responses"),
+        guard
             // In a fixed order: the cache only knows what is letter for letter the same.
             let data = try? JSONSerialization.data(
                 withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])
         else { throw .unreadable(service.name) }
-        var request = URLRequest(url: url)
+        var request = try request(to: "/responses", service)
         request.httpMethod = "POST"
-        request.allHTTPHeaderFields = headers
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
+        return request
+    }
+
+    /// Asks for the list of models.
+    static func modelsRequest(
+        _ service: AssistantService
+    ) throws(AssistantProblem) -> URLRequest { try request(to: "/models", service) }
+
+    /// The only place that puts the key in a request.
+    private static func request(
+        to path: String, _ service: AssistantService
+    ) throws(AssistantProblem) -> URLRequest {
+        let base =
+            switch service {
+            case .openAI: openAI
+            case .thisMac(let address): address.url.absoluteString
+            }
+        guard let url = URL(string: base + path) else { throw .unreadable(service.name) }
+        var request = URLRequest(url: url)
+        if case .openAI(let key) = service {
+            guard key.isPossible else { throw .keyRefused }
+            request.setValue("Bearer \(key.secret)", forHTTPHeaderField: "Authorization")
+        }
         return request
     }
 
@@ -153,6 +167,37 @@ enum OpenAIFormat {
         return answer
     }
 
+    /// The models that can hold a chat: OpenAI's from GPT-6 on, the newest first, as older ones
+    /// don't know all that is asked of them; a local server's as it lists them.
+    static func models(
+        from data: Data, service: AssistantService
+    ) throws(AssistantProblem) -> [AssistantModel] {
+        guard let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            let items = all["data"] as? [[String: Any]]
+        else { throw .unreadable(service.name) }
+        let models = items.compactMap { item in
+            (item["id"] as? String).map { (id: $0, made: item["created"] as? Double ?? 0) }
+        }
+        if service.isLocal {
+            return models.filter { !$0.id.lowercased().contains("embed") }
+                .map { AssistantModel(id: $0.id) }
+        }
+        return models.filter { isForChats($0.id) }.sorted { $0.made > $1.made }
+            .map { AssistantModel(id: $0.id) }
+    }
+
+    /// "gpt-6.2-sol", but not "gpt-6-image" or a dated copy, "gpt-6.2-sol-2026-09-30".
+    private static func isForChats(_ id: String) -> Bool {
+        let parts = id.split(separator: "-", omittingEmptySubsequences: false)
+        guard (2...3).contains(parts.count), parts[0] == "gpt", let version = Double(parts[1]),
+            version >= 6
+        else { return false }
+        let others: Set<Substring> = [
+            "image", "audio", "realtime", "transcribe", "tts", "search", "live",
+        ]
+        return parts.count == 2 || !others.contains(parts[2])
+    }
+
     private static func usage(_ answer: [String: Any]) -> AssistantUsage {
         let usage = answer["usage"] as? [String: Any] ?? [:]
         let details = usage["input_tokens_details"] as? [String: Any] ?? [:]
@@ -187,6 +232,12 @@ enum OpenAIFormat {
                 || codes.contains("billing_hard_limit_reached")
             {
                 return .noCredit
+            }
+            if codes.contains(where: { $0.hasSuffix("spend_limit_exceeded") }) {
+                return .spendingLimit
+            }
+            if status == 403 || (status == 401 && words.contains("scope")) {
+                return .keyNotAllowed
             }
             if status == 401 { return .keyRefused }
             if codes.contains("model_not_found") {

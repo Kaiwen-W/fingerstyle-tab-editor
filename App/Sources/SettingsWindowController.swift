@@ -4,8 +4,16 @@ import TabRender
 
 /// Tirando › Settings… (S7.5, C): every setting the app remembers, on one page, with a sample
 /// of tab beside it that follows them. A change works at once in every open song; the menus and
-/// buttons do the same, and both always agree.
-final class SettingsWindowController: NSWindowController {
+/// buttons do the same, and both always agree. The AI has a page of its own (S9.5, B).
+final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
+    enum Page: String, CaseIterable {
+        case tab, ai
+
+        var title: String { self == .tab ? "Tab" : "AI" }
+        var symbol: String { self == .tab ? "slider.horizontal.3" : "sparkles" }
+        var identifier: NSToolbarItem.Identifier { .init(rawValue) }
+    }
+
     /// The settings with a list of choices.
     enum Row: CaseIterable {
         case show, rhythm, newSections, barLengths, hits, guitarHits
@@ -24,6 +32,9 @@ final class SettingsWindowController: NSWindowController {
     let folderPopUp: FolderPopUp
     let sample: ScoreView
 
+    let assistantPage: AssistantSettingsViewController
+    private var tabPage = NSView()
+
     private let appearance: AppearanceSetting
     private let techniques: TechniqueSetting
     private let rhythm: RhythmSetting
@@ -34,7 +45,8 @@ final class SettingsWindowController: NSWindowController {
     init(
         appearance: AppearanceSetting = .shared, techniques: TechniqueSetting = .shared,
         rhythm: RhythmSetting = .shared, barLengths: BarLengthSetting = .shared,
-        exports: ExportSetting = .shared, place: ExportPlace = .downloads
+        exports: ExportSetting = .shared, assistant: AssistantSetting = .shared,
+        place: ExportPlace = .downloads
     ) {
         self.appearance = appearance
         self.techniques = techniques
@@ -42,6 +54,7 @@ final class SettingsWindowController: NSWindowController {
         self.barLengths = barLengths
         self.exports = exports
         self.place = place
+        assistantPage = AssistantSettingsViewController(setting: assistant)
         folderPopUp = FolderPopUp(usualFolders: place.common)
         let song = Song.sample()
         sample = ScoreView(song: song, overview: SongOverview(song, fileName: ""))
@@ -50,13 +63,18 @@ final class SettingsWindowController: NSWindowController {
         let window = SettingsWindow(
             contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
             styleMask: [.titled, .closable], backing: .buffered, defer: true)
-        window.title = "Settings"
         window.isReleasedWhenClosed = false
         super.init(window: window)
 
         connect()
-        window.contentView = makeContent()
-        window.setContentSize(window.contentView?.fittingSize ?? window.frame.size)
+        tabPage = makeContent()
+        let toolbar = NSToolbar(identifier: "Settings")
+        toolbar.delegate = self
+        toolbar.allowsUserCustomization = false
+        toolbar.displayMode = .iconAndLabel
+        window.toolbar = toolbar
+        window.toolbarStyle = .preference
+        show(.tab)
         window.center()
         showSettings()
         let changes: [(Notification.Name, AnyObject)] = [
@@ -65,6 +83,9 @@ final class SettingsWindowController: NSWindowController {
             (ExportSetting.didChange, exports),
             (NSWindow.didBecomeKeyNotification, window),  // the folder may be gone meanwhile
         ]
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(stopChecking), name: NSWindow.willCloseNotification,
+            object: window)
         for (name, object) in changes {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(showSettings), name: name, object: object)
@@ -72,6 +93,55 @@ final class SettingsWindowController: NSWindowController {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    // MARK: Its pages
+
+    /// The window's top stays where it is.
+    func show(_ page: Page) {
+        guard let window else { return }
+        let view = page == .tab ? tabPage : assistantPage.view
+        window.title = page.title
+        window.toolbar?.selectedItemIdentifier = page.identifier
+        guard window.contentView !== view else { return }
+        let size = page == .tab ? tabPage.fittingSize : AssistantSettingsViewController.size
+        // First out of the way: a page doesn't let the window be smaller than it is.
+        window.contentView = NSView()
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        window.setFrame(frame, display: true)
+        window.contentView = view
+    }
+
+    @objc private func pageClicked(_ sender: NSToolbarItem) {
+        if let page = Page(rawValue: sender.itemIdentifier.rawValue) { show(page) }
+    }
+
+    @objc private func stopChecking() { assistantPage.stop() }
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        Page.allCases.map(\.identifier)
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        Page.allCases.map(\.identifier)
+    }
+
+    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        Page.allCases.map(\.identifier)
+    }
+
+    func toolbar(
+        _ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
+        guard let page = Page(rawValue: identifier.rawValue) else { return nil }
+        let item = NSToolbarItem(itemIdentifier: identifier)
+        item.label = page.title
+        item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: page.title)
+        item.target = self
+        item.action = #selector(pageClicked)
+        return item
+    }
 
     // MARK: What it shows
 
@@ -181,7 +251,7 @@ final class SettingsWindowController: NSWindowController {
 
     // MARK: Layout
 
-    private static func note(_ text: String) -> NSTextField {
+    static func note(_ text: String) -> NSTextField {
         let label = NSTextField(labelWithString: text)
         label.font = .systemFont(ofSize: 11)
         label.textColor = .secondaryLabelColor
